@@ -1,0 +1,14 @@
+name: Good first issue
+description: A small, well described task for new contributors
+labels: ["good first issue"]
+body:
+  - type: textarea
+    attributes:
+      label: Task
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Where to start
+    validations:
+      required: true

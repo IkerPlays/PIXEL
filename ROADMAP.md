@@ -1,0 +1,21 @@
+# Roadmap
+
+## Now
+- [x] Shared core
+- [x] PIXEL Draw, first version
+- [x] PIXEL Hub
+- [x] Updater, website, packaging
+
+## Next
+- [ ] PIXEL Motion: frames, timeline, playback, GIF export
+- [ ] PIXEL Video: timeline editing and FFmpeg export
+- [ ] PIXEL Audio: tracks, waveforms, mixing
+- [ ] PIXEL Assets: library, tags, previews
+
+The media and timeline foundations for these already live in `core/pixel-media`.
+
+## PIXEL Draw later
+Pressure curves, selections, transforms, masks, more blend modes, PSD interoperability.
+
+## Platform later
+Signed releases, a touch-first mobile layout, Android storage picker, iOS distribution.
