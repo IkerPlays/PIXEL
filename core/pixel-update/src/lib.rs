@@ -116,7 +116,15 @@ fn api_base() -> String {
 }
 
 fn agent() -> ureq::Agent {
+    // rustls prefers aws-lc for post-quantum support, but it needs extra build tools
+    // on Windows ARM64, Android and iOS.
+    #[allow(deprecated)]
+    let provider = std::sync::Arc::new(rustls::crypto::ring::default_provider());
+    let tls = ureq::tls::TlsConfig::builder()
+        .unversioned_rustls_crypto_provider(provider)
+        .build();
     ureq::Agent::config_builder()
+        .tls_config(tls)
         .https_only(!cfg!(debug_assertions))
         .timeout_global(Some(Duration::from_secs(900)))
         .user_agent("pixel-updater")
