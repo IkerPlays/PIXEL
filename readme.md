@@ -62,7 +62,8 @@ PIXEL/
 
 ## Development Status
 
-\<details> \<summary>\<strong>PIXEL v0.1.0-dev — Initial Development\</strong>\</summary>
+<details>
+<summary><strong>PIXEL v0.1.0-dev — Initial Development</strong></summary>
 
 The initial development milestone focuses on establishing a functional foundation for all five applications.
 
@@ -77,7 +78,7 @@ The initial development milestone focuses on establishing a functional foundatio
 
 The applications will be developed progressively, with each receiving dedicated improvements and releases.
 
-\</details>
+</details>
 
 ## Releases
 
