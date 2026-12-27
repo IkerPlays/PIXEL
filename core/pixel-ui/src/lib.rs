@@ -7,10 +7,12 @@ pub mod icons;
 pub mod jobs;
 mod launch;
 pub mod media;
+pub mod motion;
 mod shell;
 pub mod testing;
 pub mod theme;
 mod updates;
+pub mod widgets;
 
 pub use launch::run;
 #[cfg(target_os = "android")]

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Releases — PIXEL</title>
+<meta name="description" content="PIXEL: free and open source creative suite by Iker's Studio.">
+<link rel="icon" href="img/pixel.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/site.js" defer></script>
+<script src="js/releases.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html"><img src="img/pixel.svg" alt="" width="28" height="28">PIXEL</a>
+  <nav><a href="index.html"><span data-es="Inicio">Home</span></a><a href="download.html"><span data-es="Descargar">Download</span></a><a href="releases.html" aria-current="page"><span data-es="Versiones">Releases</span></a><a href="store.html"><span data-es="Asset Store">Asset Store</span></a><a href="docs.html"><span data-es="Guía">Docs</span></a><a href="community.html"><span data-es="Comunidad">Community</span></a></nav>
+  <button id="lang" type="button">ES</button>
+</header>
+<main>
+
+<h1><span data-es="Todas las versiones">All releases</span></h1>
+<p class="lead"><span data-es="Cada versión publicada, con sus notas y todos sus archivos.">Every published version, with its notes and all of its files.</span></p>
+<div class="filters">
+  <input type="search" id="query" aria-label="Search" placeholder="0.1.0…">
+  <select id="kind" aria-label="Channel">
+    <option value="all" data-es="Todas">All</option>
+    <option value="stable" data-es="Estables">Stable</option>
+    <option value="pre" data-es="Desarrollo">Development</option>
+  </select>
+  <select id="os" aria-label="Platform">
+    <option value="" data-es="Todas las plataformas">All platforms</option>
+    <option>Windows</option><option>Linux</option><option>macOS</option><option>Android</option><option>iOS</option>
+  </select>
+</div>
+<p id="status" class="note" aria-live="polite"></p>
+<div id="list"></div>
+<button id="more" type="button" hidden><span data-es="Ver más versiones">Show more releases</span></button>
+
+</main>
+<footer>
+  <p><strong>PIXEL</strong> — Free. Open Source. Built for Creators.</p>
+  <p><span data-es="Un proyecto de Iker's Studio. Código bajo Apache-2.0.">A project by Iker's Studio. Code under Apache-2.0.</span>
+  <a href="https://github.com/IkerPlays/PIXEL">GitHub</a></p>
+</footer>
+</body>
+</html>

@@ -8,7 +8,7 @@ use pixel_media::{documents, images, kind_of, MediaKind, IMAGE_EXTENSIONS};
 use pixel_project::Project;
 use pixel_renderer::{Document, History, Raster};
 use pixel_ui::canvas::CanvasEditor;
-use pixel_ui::{Dock, PanelSpec, PixelApp, Shell};
+use pixel_ui::{widgets, Dock, PanelSpec, PixelApp, Shell};
 use std::path::{Path, PathBuf};
 
 pub const ICON: &[u8] = include_bytes!("../../../shared/icons/pixel-draw.png");
@@ -137,16 +137,14 @@ impl App {
         let mut done = None;
         egui::Modal::new(egui::Id::unique("pixel-draw-canvas")).show(ctx, |ui| {
             ui.heading(shell.t(title));
-            ui.add(
-                egui::Slider::new(&mut d.width, 16..=max)
-                    .logarithmic(true)
-                    .text(shell.t("Width")),
-            );
-            ui.add(
-                egui::Slider::new(&mut d.height, 16..=max)
-                    .logarithmic(true)
-                    .text(shell.t("Height")),
-            );
+            for (label, value) in [("Width", &mut d.width), ("Height", &mut d.height)] {
+                let mut pixels = *value as f32;
+                let range = 16.0..=max as f32;
+                let text = |v: f32| format!("{v:.0} px");
+                if widgets::slider(ui, &shell.t(label), &mut pixels, range, true, text).changed() {
+                    *value = pixels.round() as usize;
+                }
+            }
             if !d.resize {
                 ui.checkbox(&mut d.white, shell.t("White background"));
             }
@@ -155,7 +153,7 @@ impl App {
                     done = Some(false);
                 }
                 let confirm = if d.resize { "OK" } else { "Create" };
-                if ui.button(shell.t(confirm)).clicked() {
+                if widgets::primary_button(ui, &shell.t(confirm)).clicked() {
                     done = Some(true);
                 }
             });

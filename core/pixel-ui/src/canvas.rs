@@ -2,6 +2,7 @@
 
 use crate::icons::{icon_button, Icon};
 use crate::shell::Shell;
+use crate::widgets;
 use egui::{
     pos2, vec2, Color32, ColorImage, Event, PointerButton, Pos2, Rect, Sense, TextureHandle,
     TextureOptions, Vec2,
@@ -21,6 +22,12 @@ pub struct CanvasEditor {
     pub zoom: f32,
     pub pan: Vec2,
     fit: bool,
+    /// Set once the user zooms or pans; until then the canvas follows the window size.
+    moved: bool,
+    area: Vec2,
+    /// What is on screen; it eases towards `zoom` and `pan`.
+    view_zoom: f32,
+    view_pan: Vec2,
     stroke: Option<Stroke>,
     composite: Option<Raster>,
     texture: Option<TextureHandle>,
@@ -36,6 +43,10 @@ impl Default for CanvasEditor {
             zoom: 1.0,
             pan: Vec2::ZERO,
             fit: true,
+            moved: false,
+            area: Vec2::ZERO,
+            view_zoom: 1.0,
+            view_pan: Vec2::ZERO,
             stroke: None,
             composite: None,
             texture: None,
@@ -57,6 +68,7 @@ impl CanvasEditor {
 
     pub fn fit(&mut self) {
         self.fit = true;
+        self.moved = false;
     }
 
     pub fn is_painting(&self) -> bool {
@@ -64,6 +76,7 @@ impl CanvasEditor {
     }
 
     pub fn zoom_by(&mut self, factor: f32) {
+        self.moved = true;
         self.zoom = (self.zoom * factor).clamp(0.02, 64.0);
     }
 
@@ -105,11 +118,16 @@ impl CanvasEditor {
         let response = ui.allocate_rect(area, Sense::click_and_drag());
         let ctx = ui.ctx().clone();
         let size = vec2(doc.width as f32, doc.height as f32);
-        if std::mem::take(&mut self.fit) {
-            self.zoom = ((area.width() - 32.0) / size.x)
-                .min((area.height() - 32.0) / size.y)
+        // Room is left at the top for the floating toolbar.
+        let top = 56.0;
+        let first = self.texture.is_none();
+        let mut snap = first;
+        let resized = std::mem::replace(&mut self.area, area.size()) != area.size();
+        if std::mem::take(&mut self.fit) || (resized && !self.moved) {
+            self.zoom = ((area.width() - 48.0) / size.x)
+                .min((area.height() - top - 48.0) / size.y)
                 .clamp(0.02, 16.0);
-            self.pan = Vec2::ZERO;
+            self.pan = vec2(0.0, top / 2.0);
         }
         self.sync_texture(&ctx, doc);
 
@@ -123,6 +141,7 @@ impl CanvasEditor {
                     i.pointer.hover_pos(),
                 )
             });
+            snap |= zoom != 1.0 || scroll != Vec2::ZERO || touches.is_some();
             if zoom != 1.0 {
                 let anchor = touches
                     .map(|t| t.center_pos)
@@ -133,6 +152,7 @@ impl CanvasEditor {
                 let from_center = anchor - area.center() - self.pan;
                 self.pan -= from_center * (self.zoom / before - 1.0);
             }
+            self.moved |= scroll != Vec2::ZERO || touches.is_some();
             self.pan += match touches {
                 Some(t) => t.translation_delta,
                 None => scroll,
@@ -143,10 +163,24 @@ impl CanvasEditor {
             || (panning && response.dragged_by(PointerButton::Primary))
         {
             self.pan += response.drag_delta();
+            self.moved = true;
+            snap = true;
         }
 
-        let image_rect = Rect::from_center_size(area.center() + self.pan, size * self.zoom);
-        let zoom = self.zoom;
+        let animate = ui.style().animation_time > 0.0;
+        let far = (self.view_zoom / self.zoom - 1.0).abs() > 0.002
+            || (self.view_pan - self.pan).length() > 0.5;
+        if snap || !animate || !far || self.stroke.is_some() {
+            self.view_zoom = self.zoom;
+            self.view_pan = self.pan;
+        } else {
+            let k = 1.0 - (-ctx.input(|i| i.stable_dt).min(0.05) * 16.0).exp();
+            self.view_zoom *= (self.zoom / self.view_zoom).powf(k);
+            self.view_pan += (self.pan - self.view_pan) * k;
+            ctx.request_repaint();
+        }
+        let zoom = self.view_zoom;
+        let image_rect = Rect::from_center_size(area.center() + self.view_pan, size * zoom);
         let to_canvas = move |p: Pos2| (p - image_rect.min) / zoom;
 
         if touches.is_some() {
@@ -201,6 +235,13 @@ impl CanvasEditor {
         }
 
         let painter = ui.painter_at(area);
+        let shadow = egui::epaint::Shadow {
+            offset: [0, 10],
+            blur: 36,
+            spread: 0,
+            color: Color32::from_black_alpha(90),
+        };
+        painter.add(shadow.as_shape(image_rect, 2.0));
         let checker = self.checker.get_or_insert_with(|| {
             let (a, b) = (Color32::from_gray(255), Color32::from_gray(214));
             ctx.load_texture(
@@ -222,7 +263,7 @@ impl CanvasEditor {
         }
         if !panning {
             if let Some(pointer) = response.hover_pos() {
-                let radius = self.brush.size * 0.5 * self.zoom;
+                let radius = self.brush.size * 0.5 * zoom;
                 painter.circle_stroke(pointer, radius, (1.0, Color32::BLACK));
                 painter.circle_stroke(pointer, radius + 1.0, (1.0, Color32::WHITE));
             }
@@ -261,7 +302,10 @@ impl CanvasEditor {
         if icon_button(ui, Icon::Minus, &shell.t("Zoom out"), false).clicked() {
             self.zoom_by(0.8);
         }
-        ui.label(format!("{:.0}%", self.zoom * 100.0));
+        ui.add_sized(
+            [46.0, 20.0],
+            egui::Label::new(format!("{:.0}%", self.zoom * 100.0)),
+        );
         if icon_button(ui, Icon::Plus, &shell.t("Zoom in"), false).clicked() {
             self.zoom_by(1.25);
         }
@@ -312,33 +356,13 @@ impl CanvasEditor {
 
     pub fn color_panel(&mut self, ui: &mut egui::Ui) {
         let [r, g, b, _] = self.brush.color;
-        let (rect, _) =
-            ui.allocate_exact_size(vec2(ui.available_width().min(200.0), 28.0), Sense::hover());
-        ui.painter()
-            .rect_filled(rect, 5.0, Color32::from_rgb(r, g, b));
-        // Hue is remembered so that dragging through black or grey does not lose it.
-        let current = egui::ecolor::Hsva::from_srgb([r, g, b]);
-        let id = ui.scope_id().with("hsv");
-        let mut hsv = ui
-            .data(|d| d.get_temp::<egui::ecolor::Hsva>(id))
-            .filter(|h| h.to_srgb() == [r, g, b])
-            .unwrap_or(current);
-        let mut changed = false;
-        for (value, name) in [(&mut hsv.h, "H"), (&mut hsv.s, "S"), (&mut hsv.v, "V")] {
-            changed |= ui
-                .add(
-                    egui::Slider::new(value, 0.0..=1.0)
-                        .show_value(false)
-                        .text(name),
-                )
-                .changed();
-        }
-        if changed {
-            let [r, g, b] = hsv.to_srgb();
+        let mut rgb = [r, g, b];
+        if widgets::color_picker(ui, &mut rgb) {
+            let [r, g, b] = rgb;
             self.brush.color = [r, g, b, 255];
         }
-        ui.data_mut(|d| d.insert_temp(id, hsv));
         ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
             for [r, g, b] in [
                 [20, 20, 24],
                 [255, 255, 255],
@@ -351,10 +375,8 @@ impl CanvasEditor {
                 [60, 100, 230],
                 [160, 80, 220],
             ] {
-                let swatch = egui::Button::new("")
-                    .fill(Color32::from_rgb(r, g, b))
-                    .min_size(vec2(24.0, 24.0));
-                if ui.add(swatch).clicked() {
+                let selected = self.brush.color[..3] == [r, g, b];
+                if widgets::swatch(ui, Color32::from_rgb(r, g, b), selected).clicked() {
                     self.brush.color = [r, g, b, 255];
                 }
             }
@@ -362,28 +384,53 @@ impl CanvasEditor {
     }
 
     pub fn brush_panel(&mut self, ui: &mut egui::Ui, shell: &Shell) {
-        ui.horizontal_wrapped(|ui| {
-            for (name, size, hardness, opacity) in [
+        ui.columns(2, |columns| {
+            for (index, (name, size, hardness, opacity)) in [
                 ("Pencil", 4.0, 1.0, 1.0),
                 ("Ink", 12.0, 0.9, 1.0),
                 ("Soft", 48.0, 0.0, 0.6),
                 ("Marker", 28.0, 0.8, 0.45),
-            ] {
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let ui = &mut columns[index % 2];
                 let selected = (self.brush.size, self.brush.hardness, self.brush.opacity)
                     == (size, hardness, opacity);
-                if ui.selectable_label(selected, name).clicked() {
+                let button = egui::Button::selectable(selected, shell.t(name))
+                    .frame_when_inactive(true)
+                    .min_size(vec2(ui.available_width(), ui.spacing().interact_size.y));
+                if ui.add(button).clicked() {
                     (self.brush.size, self.brush.hardness, self.brush.opacity) =
                         (size, hardness, opacity);
                 }
             }
         });
-        ui.add(
-            egui::Slider::new(&mut self.brush.size, 1.0..=300.0)
-                .logarithmic(true)
-                .text(shell.t("Size")),
+        let percent = |v: f32| format!("{:.0}%", v * 100.0);
+        widgets::slider(
+            ui,
+            &shell.t("Size"),
+            &mut self.brush.size,
+            1.0..=300.0,
+            true,
+            |v| format!("{v:.0} px"),
         );
-        ui.add(egui::Slider::new(&mut self.brush.hardness, 0.0..=1.0).text(shell.t("Hardness")));
-        ui.add(egui::Slider::new(&mut self.brush.opacity, 0.05..=1.0).text(shell.t("Opacity")));
+        widgets::slider(
+            ui,
+            &shell.t("Hardness"),
+            &mut self.brush.hardness,
+            0.0..=1.0,
+            false,
+            percent,
+        );
+        widgets::slider(
+            ui,
+            &shell.t("Opacity"),
+            &mut self.brush.opacity,
+            0.05..=1.0,
+            false,
+            percent,
+        );
     }
 
     pub fn layers_panel(
@@ -394,6 +441,7 @@ impl CanvasEditor {
         history: &mut History,
     ) {
         ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 2.0;
             type Action = fn(&mut Document);
             let actions: [(Icon, &str, Action); 5] = [
                 (Icon::Plus, "Add layer", |d| {
@@ -417,34 +465,31 @@ impl CanvasEditor {
             }
         });
         let mut changed = false;
-        for index in (0..doc.layers.len()).rev() {
-            ui.horizontal(|ui| {
-                let layer = &mut doc.layers[index];
-                let eye = if layer.visible {
-                    Icon::Eye
-                } else {
-                    Icon::EyeOff
-                };
-                if icon_button(ui, eye, &shell.t("Show or hide"), false).clicked() {
-                    layer.visible = !layer.visible;
-                    changed = true;
-                }
-                if ui
-                    .selectable_label(doc.active == index, layer.name.as_str())
-                    .clicked()
-                {
-                    doc.active = index;
-                }
+        let count = doc.layers.len();
+        for index in (0..count).rev() {
+            // Keyed from the bottom so that a new layer on top animates in.
+            let id = ui.scope_id().with(("layer", index));
+            crate::motion::appear(ui, id, 0.0, |ui| {
+                changed |= layer_row(ui, shell, doc, index);
             });
         }
+        ui.add_space(4.0);
         let layer = &mut doc.layers[doc.active];
-        ui.horizontal(|ui| {
-            ui.label(shell.t("Name"));
-            ui.text_edit_singleline(&mut layer.name);
-        });
-        changed |= ui
-            .add(egui::Slider::new(&mut layer.opacity, 0.0..=1.0).text(shell.t("Opacity")))
-            .changed();
+        ui.add(
+            egui::TextEdit::singleline(&mut layer.name)
+                .hint_text(shell.t("Name"))
+                .margin(egui::Margin::symmetric(10, 6))
+                .desired_width(f32::INFINITY),
+        );
+        changed |= widgets::slider(
+            ui,
+            &shell.t("Opacity"),
+            &mut layer.opacity,
+            0.0..=1.0,
+            false,
+            |v| format!("{:.0}%", v * 100.0),
+        )
+        .changed();
         egui::ComboBox::from_label(shell.t("Blend"))
             .selected_text(format!("{:?}", layer.blend))
             .show_ui(ui, |ui| {
@@ -458,4 +503,70 @@ impl CanvasEditor {
             self.invalidate();
         }
     }
+}
+
+/// One layer: highlighted when active, with its visibility toggle. Returns true when
+/// the visibility changed.
+fn layer_row(ui: &mut egui::Ui, shell: &Shell, doc: &mut Document, index: usize) -> bool {
+    let height = ui.spacing().interact_size.y + 10.0;
+    let (rect, response) =
+        ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
+    let selected = doc.active == index;
+    let on = ui.ctx().animate_bool(response.id.with("on"), selected);
+    let hover = ui.ctx().animate_bool(response.id, response.hovered());
+    let visuals = ui.visuals();
+    let accent = visuals.selection.stroke.color;
+    ui.painter().rect_filled(
+        rect,
+        10.0,
+        visuals
+            .widgets
+            .inactive
+            .weak_bg_fill
+            .gamma_multiply(0.5 + 0.5 * hover),
+    );
+    ui.painter()
+        .rect_filled(rect, 10.0, accent.gamma_multiply(0.2 * on));
+    let mark = Rect::from_center_size(
+        pos2(rect.left() + 2.0, rect.center().y),
+        vec2(3.0, (height - 14.0) * on),
+    );
+    ui.painter().rect_filled(mark, 2.0, accent);
+
+    let layer = &mut doc.layers[index];
+    let text = if layer.visible {
+        visuals.text_color()
+    } else {
+        visuals.weak_text_color()
+    };
+    ui.painter().text(
+        pos2(rect.left() + 46.0, rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        &layer.name,
+        egui::TextStyle::Body.resolve(ui.style()),
+        text,
+    );
+    let enabled = ui.is_enabled();
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::Button, enabled, selected, &layer.name)
+    });
+    if response.clicked() {
+        doc.active = index;
+    }
+    let eye_rect = Rect::from_center_size(
+        pos2(rect.left() + 24.0, rect.center().y),
+        Vec2::splat(height - 4.0),
+    );
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(eye_rect).id_salt(index));
+    let layer = &mut doc.layers[index];
+    let eye = if layer.visible {
+        Icon::Eye
+    } else {
+        Icon::EyeOff
+    };
+    let clicked = icon_button(&mut child, eye, &shell.t("Show or hide"), false).clicked();
+    if clicked {
+        layer.visible = !layer.visible;
+    }
+    clicked
 }

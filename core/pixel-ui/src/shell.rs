@@ -3,8 +3,10 @@
 
 use crate::dialogs::{self, Browser, DialogKind, Request};
 use crate::i18n::{languages, Strings};
+use crate::motion::{appear, entrance};
 use crate::theme::Palette;
 use crate::updates::{artifact_name, Updater};
+use crate::widgets;
 use egui::{Key, KeyboardShortcut, Modifiers};
 use pixel_core::AppInfo;
 use pixel_settings::{Settings, ThemeChoice};
@@ -53,6 +55,7 @@ pub trait PixelApp: 'static {
 struct Toast {
     text: String,
     error: bool,
+    born: f64,
     until: f64,
 }
 
@@ -68,6 +71,8 @@ pub struct Shell {
     about: bool,
     compact: bool,
     mobile_tab: Option<&'static str>,
+    /// Kept while the sheet slides closed.
+    sheet_tab: Option<&'static str>,
     updater: Updater,
     /// The application whose package is installed (the Hub hosts several).
     package: Option<&'static str>,
@@ -87,6 +92,7 @@ impl Shell {
             about: false,
             compact: false,
             mobile_tab: None,
+            sheet_tab: None,
             updater: Updater::Idle,
             package: None,
         }
@@ -230,6 +236,7 @@ impl Shell {
                 let mut keep = true;
                 let mut install = false;
                 egui::Panel::top("pixel-update").show(ui, |ui| {
+                    ui.add_space(3.0);
                     ui.horizontal_wrapped(|ui| {
                         ui.strong(format!(
                             "{} {}",
@@ -254,6 +261,7 @@ impl Shell {
             Updater::Installing(job, update) => match job.poll() {
                 None => {
                     egui::Panel::top("pixel-update").show(ui, |ui| {
+                        ui.add_space(3.0);
                         ui.horizontal(|ui| {
                             ui.spinner();
                             ui.label(self.t("Downloading update…"));
@@ -275,6 +283,7 @@ impl Shell {
             Updater::Ready(program) => {
                 let mut restart = false;
                 egui::Panel::top("pixel-update").show(ui, |ui| {
+                    ui.add_space(3.0);
                     ui.horizontal_wrapped(|ui| {
                         ui.strong(self.t("Update installed. Save your work, then restart."));
                         restart = ui.button(self.t("Restart")).clicked();
@@ -289,6 +298,10 @@ impl Shell {
                 self.updater = Updater::Ready(program);
             }
         }
+    }
+
+    fn animations(&self) -> bool {
+        self.settings.extra.get("animations") != Some(&false.into())
     }
 
     fn persist(&mut self) {
@@ -337,7 +350,8 @@ impl<A: PixelApp> Host<A> {
         let info = self.app.info();
         let mobile = pixel_platform::is_mobile();
         if std::mem::take(&mut self.shell.restyle) {
-            Palette::load(self.shell.settings.theme).apply(&ctx, info.accent, mobile);
+            let motion = self.shell.animations();
+            Palette::load(self.shell.settings.theme).apply(&ctx, info.accent, mobile, motion);
             ctx.set_zoom_factor(self.shell.settings.ui_scale.clamp(0.6, 2.5));
         }
         self.shell.compact = ui.available_width() < 700.0;
@@ -357,33 +371,44 @@ impl<A: PixelApp> Host<A> {
             self.app.update(&ctx, &mut self.shell);
         }
 
+        let palette = Palette::load(self.shell.settings.theme);
+        let bar = |margin: egui::Margin| {
+            egui::Frame::new()
+                .fill(palette.panel())
+                .inner_margin(margin)
+        };
         let [r, g, b] = info.accent;
-        egui::Panel::top("pixel-menu").show(ui, |ui| {
-            egui::MenuBar::new().ui(ui, |ui| {
-                ui.label(
-                    egui::RichText::new(info.name)
-                        .strong()
-                        .color(egui::Color32::from_rgb(r, g, b)),
-                );
-                self.app.menus(ui, &mut self.shell);
-                self.shared_menus(ui);
+        egui::Panel::top("pixel-menu")
+            .frame(bar(egui::Margin::symmetric(12, 7)))
+            .show(ui, |ui| {
+                egui::MenuBar::new().ui(ui, |ui| {
+                    let (dot, _) =
+                        ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
+                    ui.painter()
+                        .rect_filled(dot, 4.0, egui::Color32::from_rgb(r, g, b));
+                    ui.label(
+                        egui::RichText::new(info.name)
+                            .family(crate::theme::strong_family())
+                            .size(14.5),
+                    );
+                    ui.add_space(10.0);
+                    self.app.menus(ui, &mut self.shell);
+                    self.shared_menus(ui);
+                });
             });
-        });
-        if self.app.has_toolbar() {
-            egui::Panel::top("pixel-toolbar").show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| self.app.toolbar(ui, &mut self.shell));
+        egui::Panel::bottom("pixel-status")
+            .frame(bar(egui::Margin::symmetric(12, 4)))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.weak(egui::RichText::new(self.app.status()).small());
+                    if !self.shell.compact {
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            let version = format!("PIXEL {}", pixel_core::build_version());
+                            ui.weak(egui::RichText::new(version).small());
+                        });
+                    }
+                });
             });
-        }
-        egui::Panel::bottom("pixel-status").show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.small(self.app.status());
-                if !self.shell.compact {
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.small(format!("PIXEL {}", pixel_core::build_version()));
-                    });
-                }
-            });
-        });
         self.shell.update_banner(ui);
         let panels = self.app.panels();
         if self.shell.compact {
@@ -391,10 +416,19 @@ impl<A: PixelApp> Host<A> {
         } else {
             self.docked_panels(ui, &panels);
         }
-        let background = Palette::load(self.shell.settings.theme).background();
-        egui::CentralPanel::default()
-            .frame(egui::Frame::default().fill(background))
-            .show(ui, |ui| self.app.workspace(ui, &mut self.shell));
+        let center = egui::CentralPanel::default()
+            .frame(egui::Frame::default().fill(palette.background()))
+            .show(ui, |ui| {
+                // Cross-fade when the Hub switches between its applications.
+                appear(ui, egui::Id::unique(("pixel-view", info.id)), 0.0, |ui| {
+                    self.app.workspace(ui, &mut self.shell)
+                });
+            })
+            .response
+            .rect;
+        if self.app.has_toolbar() {
+            self.floating_toolbar(&ctx, center);
+        }
 
         self.overlays(&ctx, info);
 
@@ -426,7 +460,45 @@ impl<A: PixelApp> Host<A> {
         format!("{}.panel.{panel}", self.app.info().id)
     }
 
+    fn floating_toolbar(&mut self, ctx: &egui::Context, center: egui::Rect) {
+        let t = entrance(ctx, egui::Id::unique("pixel-toolbar-in"), 0.05);
+        let position = center.center_top() + egui::vec2(0.0, 12.0 - (1.0 - t) * 18.0);
+        egui::Area::new(egui::Id::unique("pixel-toolbar"))
+            .order(egui::Order::Middle)
+            .pivot(egui::Align2::CENTER_TOP)
+            .fixed_pos(position)
+            .show(ctx, |ui| {
+                ui.multiply_opacity(t);
+                widgets::card(ui)
+                    .inner_margin(egui::Margin::same(6))
+                    .show(ui, |ui| {
+                        ui.set_max_width((center.width() - 32.0).max(200.0));
+                        ui.horizontal_wrapped(|ui| {
+                            ui.spacing_mut().item_spacing.x = 4.0;
+                            self.app.toolbar(ui, &mut self.shell);
+                        });
+                    });
+            });
+    }
+
+    fn panel_card(&mut self, ui: &mut egui::Ui, spec: PanelSpec, order: usize) {
+        let id = egui::Id::unique(("pixel-card", spec.id));
+        appear(ui, id, order as f64 * 0.05, |ui| {
+            widgets::card(ui).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                widgets::title(ui, &self.shell.t(spec.title));
+                ui.add_space(2.0);
+                ui.push_id(spec.id, |ui| self.app.panel(spec.id, ui, &mut self.shell));
+            });
+        });
+        ui.add_space(2.0);
+    }
+
     fn docked_panels(&mut self, ui: &mut egui::Ui, panels: &[PanelSpec]) {
+        let background = Palette::load(self.shell.settings.theme).background();
+        let frame = egui::Frame::new()
+            .fill(background)
+            .inner_margin(egui::Margin::same(8));
         // The bottom panel goes first so that it spans the whole window.
         for dock in [Dock::Bottom, Dock::Left, Dock::Right] {
             let here: Vec<PanelSpec> = panels
@@ -434,7 +506,8 @@ impl<A: PixelApp> Host<A> {
                 .filter(|p| self.dock_of(p) == Some(dock))
                 .copied()
                 .collect();
-            let Some(size) = here.iter().map(|p| p.size).reduce(f32::max) else {
+            let fallback = panels.iter().find(|p| p.dock == dock).map(|p| p.size);
+            let Some(size) = here.iter().map(|p| p.size).reduce(f32::max).or(fallback) else {
                 continue;
             };
             let id = ("pixel-dock", dock as u8);
@@ -443,21 +516,30 @@ impl<A: PixelApp> Host<A> {
                 Dock::Right => egui::Panel::right(id),
                 Dock::Bottom => egui::Panel::bottom(id),
             };
-            panel.resizable(true).default_size(size).show(ui, |ui| {
-                egui::ScrollArea::vertical()
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        for spec in here {
-                            ui.strong(self.shell.t(spec.title));
-                            ui.push_id(spec.id, |ui| self.app.panel(spec.id, ui, &mut self.shell));
-                            ui.separator();
-                        }
-                    });
-            });
+            // Slides in and out when panels are shown, hidden or moved.
+            let mut open = !here.is_empty();
+            panel
+                .frame(frame)
+                .show_separator_line(false)
+                .resizable(true)
+                .drag_to_open(false)
+                .default_size(size)
+                .show_collapsible(ui, &mut open, |ui| {
+                    egui::ScrollArea::vertical()
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            for (order, spec) in here.into_iter().enumerate() {
+                                self.panel_card(ui, spec, order + dock as usize);
+                            }
+                        });
+                });
         }
     }
 
     fn mobile_panels(&mut self, ui: &mut egui::Ui, panels: &[PanelSpec]) {
+        if panels.is_empty() {
+            return;
+        }
         egui::Panel::bottom("pixel-tabs").show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 for spec in panels {
@@ -471,16 +553,25 @@ impl<A: PixelApp> Host<A> {
                 }
             });
         });
-        if let Some(spec) = panels.iter().find(|p| Some(p.id) == self.shell.mobile_tab) {
-            let height = ui.available_height() * 0.45;
-            egui::Panel::bottom("pixel-sheet")
-                .exact_size(height)
-                .show(ui, |ui| {
-                    egui::ScrollArea::vertical()
-                        .auto_shrink([false, false])
-                        .show(ui, |ui| self.app.panel(spec.id, ui, &mut self.shell));
-                });
+        let mut open = self.shell.mobile_tab.is_some();
+        if open {
+            self.shell.sheet_tab = self.shell.mobile_tab;
         }
+        let Some(spec) = panels
+            .iter()
+            .find(|p| Some(p.id) == self.shell.sheet_tab)
+            .copied()
+        else {
+            return;
+        };
+        let height = ui.available_height() * 0.45;
+        egui::Panel::bottom("pixel-sheet")
+            .exact_size(height)
+            .show_collapsible(ui, &mut open, |ui| {
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| self.panel_card(ui, spec, 0));
+            });
     }
 
     fn shared_menus(&mut self, ui: &mut egui::Ui) {
@@ -540,6 +631,16 @@ impl<A: PixelApp> Host<A> {
                     shell.strings = Strings::load(code);
                     changed = true;
                 }
+            }
+            ui.separator();
+            let mut motion = shell.animations();
+            if ui.checkbox(&mut motion, shell.t("Animations")).changed() {
+                shell
+                    .settings
+                    .extra
+                    .insert("animations".into(), motion.into());
+                changed = true;
+                shell.restyle = true;
             }
             ui.separator();
             ui.label(shell.t("Interface scale"));
@@ -613,29 +714,64 @@ impl<A: PixelApp> Host<A> {
         let shell = &mut self.shell;
         for (text, error) in shell.pending_toasts.drain(..) {
             let until = now + if error { 8.0 } else { 3.5 };
-            shell.toasts.push(Toast { text, error, until });
+            shell.toasts.push(Toast {
+                text,
+                error,
+                born: now,
+                until,
+            });
         }
         shell.toasts.retain(|t| t.until > now);
         if shell.toasts.is_empty() {
             return;
         }
+        let fade = f64::from(ctx.global_style().animation_time) * 1.5;
+        let accent = egui::Color32::from_rgb(info.accent[0], info.accent[1], info.accent[2]);
+        let mut moving = false;
         egui::Area::new(egui::Id::unique("pixel-toasts"))
-            .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-12.0, -40.0))
+            .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -44.0))
             .order(egui::Order::Foreground)
             .interactable(false)
+            .fade_in(false)
             .show(ctx, |ui| {
                 for toast in &shell.toasts {
-                    egui::Frame::popup(ui.style()).show(ui, |ui| {
-                        ui.set_max_width(360.0);
-                        if toast.error {
-                            ui.colored_label(ui.visuals().error_fg_color, &toast.text);
-                        } else {
-                            ui.label(&toast.text);
-                        }
+                    let t = if fade > 0.0 {
+                        let edge = (now - toast.born).min(toast.until - now);
+                        egui::emath::easing::cubic_out((edge / fade).clamp(0.0, 1.0) as f32)
+                    } else {
+                        1.0
+                    };
+                    moving |= t < 1.0;
+                    let slide = egui::emath::TSTransform::from_translation(egui::vec2(
+                        (1.0 - t) * 40.0,
+                        0.0,
+                    ));
+                    ui.with_visual_transform(slide, |ui| {
+                        ui.multiply_opacity(t);
+                        widgets::card(ui).show(ui, |ui| {
+                            ui.set_max_width(340.0);
+                            ui.horizontal(|ui| {
+                                let (dot, _) = ui.allocate_exact_size(
+                                    egui::vec2(8.0, 8.0),
+                                    egui::Sense::hover(),
+                                );
+                                let color = if toast.error {
+                                    ui.visuals().error_fg_color
+                                } else {
+                                    accent
+                                };
+                                ui.painter().circle_filled(dot.center(), 4.0, color);
+                                ui.label(&toast.text);
+                            });
+                        });
                     });
                 }
             });
-        ctx.request_repaint_after(std::time::Duration::from_millis(500));
+        if moving {
+            ctx.request_repaint();
+        } else {
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        }
     }
 }
 

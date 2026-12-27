@@ -169,24 +169,44 @@ fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
 
 /// Toolbar button with an icon; `label` is the tooltip and accessibility name.
 pub fn icon_button(ui: &mut Ui, icon: Icon, label: &str, selected: bool) -> Response {
-    let side = ui.spacing().interact_size.y.max(28.0);
+    let side = ui.spacing().interact_size.y.max(32.0);
     let (rect, response) = ui.allocate_exact_size(vec2(side, side), Sense::click());
     let enabled = ui.is_enabled();
     response
         .widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, enabled, selected, label));
-    let visuals = ui.style().interact_selectable(&response, selected);
-    ui.painter().rect(
-        rect,
-        visuals.corner_radius,
-        visuals.weak_bg_fill,
-        visuals.bg_stroke,
-        egui::StrokeKind::Inside,
+    let ctx = ui.ctx();
+    let hover = ctx.animate_bool(response.id.with("hover"), response.hovered() && enabled);
+    let on = ctx.animate_bool(response.id.with("on"), selected);
+    let press = ctx.animate_bool_with_time(
+        response.id.with("press"),
+        response.is_pointer_button_down_on(),
+        ui.style().animation_time * 0.4,
     );
-    let color = if enabled {
-        ui.visuals().text_color()
+    let visuals = ui.visuals();
+    let accent = visuals.selection.stroke.color;
+    let background = rect.shrink(1.5 * press);
+    ui.painter().rect_filled(
+        background,
+        10.0,
+        visuals
+            .widgets
+            .hovered
+            .weak_bg_fill
+            .gamma_multiply(hover * (1.0 - on)),
+    );
+    ui.painter()
+        .rect_filled(background, 10.0, accent.gamma_multiply(on));
+    let base = if !enabled {
+        visuals.weak_text_color().gamma_multiply(0.6)
     } else {
-        ui.visuals().weak_text_color()
+        visuals.text_color()
     };
-    paint(ui.painter(), rect.shrink(side * 0.24), icon, color);
+    let color = base.lerp_to_gamma(Color32::from_rgb(20, 16, 18), on);
+    paint(
+        ui.painter(),
+        rect.shrink(side * (0.27 - 0.015 * hover)),
+        icon,
+        color,
+    );
     response.on_hover_text(label)
 }

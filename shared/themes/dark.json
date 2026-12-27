@@ -1,1 +1,1 @@
-{ "dark": true, "background": "#141418", "panel": "#1d1d23", "widget": "#2a2a33", "border": "#34343f", "text": "#e4e4ea" }
+{ "dark": true, "background": "#0e0f13", "panel": "#17181f", "widget": "#22232d", "hover": "#2d2f3b", "border": "#282a35", "text": "#ecedf3", "muted": "#9395a8" }
