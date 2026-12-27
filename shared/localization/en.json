@@ -156,5 +156,12 @@
   "Open in PIXEL Draw": "Open in PIXEL Draw",
   "Export a copy…": "Export a copy…",
   "Delete for good?": "Delete for good?",
-  "Copy exported": "Copy exported"
+  "Copy exported": "Copy exported",
+  "Video exported": "Video exported",
+  "Exporting…": "Exporting…",
+  "Export": "Export",
+  "Add video track": "Add video track",
+  "Add audio track": "Add audio track",
+  "PIXEL Video needs FFmpeg installed.": "PIXEL Video needs FFmpeg installed.",
+  "PIXEL Video is not available on iOS.": "PIXEL Video is not available on iOS."
 }

@@ -184,6 +184,11 @@ impl Shell {
         }
     }
 
+    /// Call when a file written in the background is complete.
+    pub fn exported(&mut self, path: &std::path::Path) {
+        Self::publish(&[path.to_path_buf()]);
+    }
+
     pub fn open(&mut self, tag: &'static str, title: &str, extensions: &'static [&'static str]) {
         self.ask(DialogKind::Open, tag, title, extensions, "");
     }
@@ -413,15 +418,12 @@ impl<A: PixelApp> Host<A> {
                 .fill(palette.panel())
                 .inner_margin(margin)
         };
-        let [r, g, b] = info.accent;
         egui::Panel::top("pixel-menu")
             .frame(bar(egui::Margin::symmetric(12, 7)))
             .show(ui, |ui| {
                 egui::MenuBar::new().ui(ui, |ui| {
-                    let (dot, _) =
-                        ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
-                    ui.painter()
-                        .rect_filled(dot, 4.0, egui::Color32::from_rgb(r, g, b));
+                    let logo = crate::brand::icon(&ctx, info.id);
+                    ui.add(egui::Image::new((logo.id(), egui::vec2(22.0, 22.0))));
                     ui.label(
                         egui::RichText::new(info.name)
                             .family(crate::theme::strong_family())
@@ -593,17 +595,64 @@ impl<A: PixelApp> Host<A> {
             return;
         }
         egui::Panel::bottom("pixel-tabs").show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                for spec in panels {
-                    let open = self.shell.mobile_tab == Some(spec.id);
-                    if ui
-                        .selectable_label(open, self.shell.t(spec.title))
-                        .clicked()
-                    {
-                        self.shell.mobile_tab = (!open).then_some(spec.id);
-                    }
+            // Equal segments with a highlight that slides to the open one.
+            let height = ui.spacing().interact_size.y + 6.0;
+            let (bar, _) = ui.allocate_exact_size(
+                egui::vec2(ui.available_width(), height),
+                egui::Sense::hover(),
+            );
+            let width = bar.width() / panels.len() as f32;
+            let active = panels
+                .iter()
+                .position(|p| self.shell.mobile_tab == Some(p.id));
+            let on = ui
+                .ctx()
+                .animate_bool(egui::Id::unique("pixel-tab-on"), active.is_some());
+            let time = ui.style().animation_time;
+            if let Some(index) = active {
+                let x = ui.ctx().animate_value_with_time(
+                    egui::Id::unique("pixel-tab-x"),
+                    index as f32,
+                    time,
+                );
+                let pill = egui::Rect::from_min_size(
+                    bar.min + egui::vec2(x * width, 2.0),
+                    egui::vec2(width, height - 4.0),
+                );
+                ui.painter().rect_filled(
+                    pill.shrink2(egui::vec2(4.0, 0.0)),
+                    height / 2.0,
+                    ui.visuals().selection.bg_fill.gamma_multiply(on),
+                );
+            }
+            for (i, spec) in panels.iter().enumerate() {
+                let cell = egui::Rect::from_min_size(
+                    bar.min + egui::vec2(i as f32 * width, 0.0),
+                    egui::vec2(width, height),
+                );
+                let id = ui.scope_id().with(("tab", i));
+                let response = ui.interact(cell, id, egui::Sense::click());
+                let open = active == Some(i);
+                let title = self.shell.t(spec.title);
+                response.widget_info(|| {
+                    egui::WidgetInfo::selected(egui::Role::Button, true, open, &title)
+                });
+                crate::motion::ripple(ui, &response, cell, ui.visuals().text_color());
+                ui.painter().text(
+                    cell.center(),
+                    egui::Align2::CENTER_CENTER,
+                    &title,
+                    egui::TextStyle::Button.resolve(ui.style()),
+                    if open {
+                        ui.visuals().text_color()
+                    } else {
+                        ui.visuals().weak_text_color()
+                    },
+                );
+                if response.clicked() {
+                    self.shell.mobile_tab = (!open).then_some(spec.id);
                 }
-            });
+            }
         });
         let mut open = self.shell.mobile_tab.is_some();
         if open {
@@ -742,6 +791,8 @@ impl<A: PixelApp> Host<A> {
         let shell = &mut self.shell;
         if shell.about {
             let close = egui::Modal::new(egui::Id::unique("pixel-about")).show(ctx, |ui| {
+                let logo = crate::brand::icon(ui.ctx(), info.id);
+                ui.add(egui::Image::new((logo.id(), egui::vec2(72.0, 72.0))));
                 ui.heading(info.name);
                 ui.label(info.tagline);
                 ui.label(format!("Version {}", pixel_core::build_version()));

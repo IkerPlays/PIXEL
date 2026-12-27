@@ -46,3 +46,10 @@ pub(crate) fn insets() -> Option<[f32; 4]> {
     let mut next = || values.next()?.ok();
     Some([next()?, next()?, next()?, next()?])
 }
+
+/// Folder of the native libraries, where the bundled programs are.
+#[cfg(target_os = "android")]
+pub(crate) fn library_dir() -> Option<PathBuf> {
+    let text = std::fs::read_to_string(dir().join("libdir")).ok()?;
+    Some(PathBuf::from(text.trim()))
+}

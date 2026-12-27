@@ -1,6 +1,6 @@
 //! Interactive paint canvas plus the brush and layer panels shared by Draw and Motion.
 
-use crate::icons::{icon_button, Icon};
+use crate::icons::{icon_button, tool_group, Icon};
 use crate::shell::Shell;
 use crate::widgets;
 use egui::{
@@ -278,14 +278,15 @@ impl CanvasEditor {
         doc: &mut Document,
         history: &mut History,
     ) {
-        for (tool, icon, label) in [
-            (Tool::Brush, Icon::Brush, "Brush"),
-            (Tool::Eraser, Icon::Eraser, "Eraser"),
-            (Tool::Pan, Icon::Hand, "Pan"),
-        ] {
-            if icon_button(ui, icon, &shell.t(label), self.tool == tool).clicked() {
-                self.tool = tool;
-            }
+        let tools = [Tool::Brush, Tool::Eraser, Tool::Pan];
+        let buttons = [
+            (Icon::Brush, shell.t("Brush")),
+            (Icon::Eraser, shell.t("Eraser")),
+            (Icon::Hand, shell.t("Pan")),
+        ];
+        let current = tools.iter().position(|t| *t == self.tool).unwrap_or(0);
+        if let Some(i) = tool_group(ui, &buttons, current) {
+            self.tool = tools[i];
         }
         ui.separator();
         ui.add_enabled_ui(history.can_undo(), |ui| {

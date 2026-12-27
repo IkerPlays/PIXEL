@@ -70,6 +70,8 @@ public class PixelActivity extends NativeActivity {
             }
         };
         requests.startWatching();
+        // Where the bundled FFmpeg lives; native code reads it as soon as it starts.
+        write("libdir", getApplicationInfo().nativeLibraryDir);
         super.onCreate(state);
         watchInsets();
     }

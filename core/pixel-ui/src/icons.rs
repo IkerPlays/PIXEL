@@ -234,6 +234,7 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, label: &str, selected: bool) -> Resp
     );
     ui.painter()
         .rect_filled(background, 10.0, accent.gamma_multiply(on));
+    crate::motion::ripple(ui, &response, background, visuals.text_color());
     let base = if !enabled {
         visuals.weak_text_color().gamma_multiply(0.6)
     } else {
@@ -247,4 +248,60 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, label: &str, selected: bool) -> Resp
         color,
     );
     response.on_hover_text(label)
+}
+
+/// Exclusive tools with one highlight that slides from the old choice to the new one.
+pub fn tool_group(ui: &mut Ui, tools: &[(Icon, String)], selected: usize) -> Option<usize> {
+    let side = ui.spacing().interact_size.y.max(32.0);
+    let gap = 4.0;
+    let size = vec2((side + gap) * tools.len() as f32 - gap, side);
+    let (area, _) = ui.allocate_exact_size(size, Sense::hover());
+    let x = ui.ctx().animate_value_with_time(
+        ui.scope_id().with("tool-x"),
+        selected as f32,
+        ui.style().animation_time,
+    );
+    let accent = ui.visuals().selection.stroke.color;
+    let pill = Rect::from_min_size(area.min + vec2(x * (side + gap), 0.0), vec2(side, side));
+    ui.painter().rect_filled(pill, 10.0, accent);
+    let mut chosen = None;
+    for (i, (icon, label)) in tools.iter().enumerate() {
+        let rect = Rect::from_min_size(
+            area.min + vec2(i as f32 * (side + gap), 0.0),
+            vec2(side, side),
+        );
+        let response = ui.interact(rect, ui.scope_id().with(("tool", i)), Sense::click());
+        let active = i == selected;
+        response
+            .widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, active, label));
+        let hover = ui.ctx().animate_bool(response.id, response.hovered());
+        if !active {
+            ui.painter().rect_filled(
+                rect,
+                10.0,
+                ui.visuals()
+                    .widgets
+                    .hovered
+                    .weak_bg_fill
+                    .gamma_multiply(hover),
+            );
+        }
+        crate::motion::ripple(ui, &response, rect, ui.visuals().text_color());
+        // The icon darkens as the highlight arrives under it.
+        let under = (1.0 - (x - i as f32).abs()).clamp(0.0, 1.0);
+        let color = ui
+            .visuals()
+            .text_color()
+            .lerp_to_gamma(Color32::from_rgb(20, 16, 18), under);
+        paint(
+            ui.painter(),
+            rect.shrink(side * (0.27 - 0.02 * hover)),
+            *icon,
+            color,
+        );
+        if response.on_hover_text(label).clicked() {
+            chosen = Some(i);
+        }
+    }
+    chosen
 }

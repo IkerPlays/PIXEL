@@ -75,7 +75,15 @@ pub fn run_android<A: PixelApp>(android: AndroidApp, make: impl FnOnce() -> A, i
         .external_data_path()
         .or_else(|| android.internal_data_path())
     {
+        // Android's default temporary folder cannot be written by applications.
+        let tmp = dir.join("tmp");
+        if std::fs::create_dir_all(&tmp).is_ok() {
+            std::env::set_var("TMPDIR", tmp);
+        }
         pixel_platform::set_sandbox_dir(dir);
+    }
+    if let Some(libs) = crate::bridge::library_dir() {
+        std::env::set_var("PIXEL_FFMPEG", libs.join("libffmpeg.so"));
     }
     let app = make();
     let mut options = options(&app, icon);

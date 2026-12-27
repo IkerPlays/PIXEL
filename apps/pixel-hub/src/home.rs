@@ -2,12 +2,11 @@
 
 use egui::epaint::{Mesh, Shadow};
 use egui::{pos2, vec2, Color32, Rect, Sense, Shape, Stroke, StrokeKind};
-use pixel_ui::{motion, theme, widgets, Shell};
+use pixel_ui::{brand, motion, theme, widgets, Shell};
 use std::path::PathBuf;
 
 pub(crate) struct Entry {
     pub info: pixel_core::AppInfo,
-    pub icon: &'static [u8],
 }
 
 pub(crate) enum Action {
@@ -16,10 +15,7 @@ pub(crate) enum Action {
     OpenFile(PathBuf),
 }
 
-const PLANNED: [(&str, [u8; 3]); 2] = [
-    ("PIXEL Motion", [180, 110, 255]),
-    ("PIXEL Video", [80, 140, 255]),
-];
+const PLANNED: [(&str, [u8; 3]); 1] = [("PIXEL Motion", [180, 110, 255])];
 
 fn color([r, g, b]: [u8; 3]) -> Color32 {
     Color32::from_rgb(r, g, b)
@@ -88,7 +84,7 @@ fn app_card(
         .translate(vec2(0.0, -6.0 * hover))
         .expand(2.0 * hover - 4.0 * press);
     let accent = color(entry.info.accent);
-    let painter = ui.painter();
+    let painter = ui.painter().clone();
     let glow = Shadow {
         offset: [0, 14],
         blur: 40,
@@ -114,8 +110,30 @@ fn app_card(
     } else {
         Rect::from_min_size(rect.min + vec2(22.0, 22.0), vec2(side, side))
     };
+    // A band of light crosses the card when the pointer arrives.
+    if hover > 0.0 && hover < 1.0 {
+        let x = rect.left() - 80.0 + (rect.width() + 160.0) * hover;
+        let tint = Color32::WHITE.gamma_multiply(0.09 * (1.0 - hover));
+        let mut band = Mesh::default();
+        for (dx, color) in [
+            (-60.0, Color32::TRANSPARENT),
+            (0.0, tint),
+            (60.0, Color32::TRANSPARENT),
+        ] {
+            band.colored_vertex(pos2(x + dx + 30.0, rect.top()), color);
+            band.colored_vertex(pos2(x + dx - 30.0, rect.bottom()), color);
+        }
+        for k in [0, 2] {
+            band.add_triangle(k, k + 1, k + 2);
+            band.add_triangle(k + 1, k + 3, k + 2);
+        }
+        painter
+            .with_clip_rect(rect.shrink(2.0))
+            .add(Shape::mesh(band));
+    }
     let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
     painter.image(icon.id(), image.expand(4.0 * hover), uv, Color32::WHITE);
+    motion::ripple(ui, &response, rect, accent);
     let (at, width) = if wide {
         (
             pos2(image.right() + 18.0, rect.center().y - 24.0),
@@ -169,7 +187,6 @@ pub(crate) fn show(
     ui: &mut egui::Ui,
     shell: &Shell,
     entries: &[Entry],
-    icons: &[egui::TextureHandle],
     recent: &[PathBuf],
 ) -> Option<Action> {
     let area = ui.max_rect();
@@ -196,12 +213,18 @@ pub(crate) fn show(
                         ui.weak(shell.t("Free. Open Source. Built for Creators."));
                     });
                     ui.add_space(24.0);
-                    let columns = if width >= 640.0 { 3 } else { 1 };
-                    let gap = 16.0;
-                    let size = if columns == 3 {
-                        vec2((width - 2.0 * gap) / 3.0, 200.0)
+                    let columns = if width >= 820.0 {
+                        4
+                    } else if width >= 560.0 {
+                        2
                     } else {
-                        vec2(width, 108.0)
+                        1
+                    };
+                    let gap = 16.0;
+                    let each = (width - (columns - 1) as f32 * gap) / columns as f32;
+                    let size = match columns {
+                        4 => vec2(each, 216.0),
+                        _ => vec2(each, 108.0),
                     };
                     for (row, chunk) in entries.chunks(columns).enumerate() {
                         ui.horizontal(|ui| {
@@ -210,7 +233,8 @@ pub(crate) fn show(
                                 let index = row * columns + column;
                                 let delay = 0.07 * (index + 1) as f64;
                                 motion::appear(ui, id(1 + index), delay, |ui| {
-                                    if app_card(ui, shell, entry, &icons[index], size).clicked() {
+                                    let icon = brand::icon(ui.ctx(), entry.info.id);
+                                    if app_card(ui, shell, entry, &icon, size).clicked() {
                                         action = Some(Action::Launch(index));
                                     }
                                 });

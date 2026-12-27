@@ -18,26 +18,39 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 5;
 
-const ENTRIES: [Entry; 3] = [
+const ENTRIES: [Entry; 4] = [
     Entry {
         info: pixel_draw::INFO,
-        icon: pixel_draw::ICON,
+    },
+    Entry {
+        info: pixel_video::INFO,
     },
     Entry {
         info: pixel_audio::INFO,
-        icon: pixel_audio::ICON,
     },
     Entry {
         info: pixel_assets::INFO,
-        icon: pixel_assets::ICON,
     },
 ];
+
+const SCREENS: [Screen; 4] = [Screen::Draw, Screen::Video, Screen::Audio, Screen::Assets];
+
+/// Seconds the opening animation lasts.
+const OPENING: f64 = 0.55;
+
+/// The splash that grows out of the pressed card while an application appears.
+struct Opening {
+    start: f64,
+    from: egui::Pos2,
+    info: AppInfo,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Screen {
     #[default]
     Home,
     Draw,
+    Video,
     Audio,
     Assets,
 }
@@ -45,9 +58,10 @@ pub enum Screen {
 pub struct App {
     pub screen: Screen,
     draw: pixel_draw::App,
+    video: pixel_video::App,
     audio: pixel_audio::App,
     assets: pixel_assets::App,
-    icons: Vec<egui::TextureHandle>,
+    opening: Option<Opening>,
     recent: Vec<PathBuf>,
     loaded_recent: bool,
 }
@@ -59,9 +73,10 @@ impl Default for App {
         Self {
             screen: Screen::Home,
             draw: pixel_draw::App::default(),
+            video: pixel_video::App::default(),
             audio: pixel_audio::App::default(),
             assets,
-            icons: Vec::new(),
+            opening: None,
             recent: Vec::new(),
             loaded_recent: false,
         }
@@ -73,6 +88,7 @@ impl App {
         match self.screen {
             Screen::Home => None,
             Screen::Draw => Some(&self.draw),
+            Screen::Video => Some(&self.video),
             Screen::Audio => Some(&self.audio),
             Screen::Assets => Some(&self.assets),
         }
@@ -82,6 +98,7 @@ impl App {
         match self.screen {
             Screen::Home => None,
             Screen::Draw => Some(&mut self.draw),
+            Screen::Video => Some(&mut self.video),
             Screen::Audio => Some(&mut self.audio),
             Screen::Assets => Some(&mut self.assets),
         }
@@ -114,8 +131,10 @@ impl App {
         let screen = match kind_of(&path) {
             MediaKind::Audio => Screen::Audio,
             MediaKind::Image => Screen::Draw,
+            MediaKind::Video => Screen::Video,
             MediaKind::Project => match pixel_project::Project::load(&path) {
                 Ok(project) if project.manifest.app_id == pixel_audio::INFO.id => Screen::Audio,
+                Ok(project) if project.manifest.app_id == pixel_video::INFO.id => Screen::Video,
                 Ok(_) => Screen::Draw,
                 Err(e) => return shell.error(e),
             },
@@ -147,25 +166,58 @@ impl App {
                     .collect();
             }
         }
-        if self.icons.is_empty() {
-            for entry in &ENTRIES {
-                let image = eframe::icon_data::from_png_bytes(entry.icon).unwrap_or_default();
-                let size = [image.width as usize, image.height as usize];
-                self.icons.push(ui.ctx().load_texture(
-                    entry.info.id,
-                    egui::ColorImage::from_rgba_unmultiplied(size, &image.rgba),
-                    egui::TextureOptions::LINEAR,
-                ));
+        match home::show(ui, shell, &ENTRIES, &self.recent) {
+            Some(Action::Launch(index)) => {
+                let (time, from) = ui.input(|i| (i.time, i.pointer.interact_pos()));
+                if ui.style().animation_time > 0.0 {
+                    self.opening = Some(Opening {
+                        start: time,
+                        from: from.unwrap_or(ui.max_rect().center()),
+                        info: ENTRIES[index].info,
+                    });
+                }
+                self.go(SCREENS[index], shell);
             }
-        }
-        match home::show(ui, shell, &ENTRIES, &self.icons, &self.recent) {
-            Some(Action::Launch(0)) => self.go(Screen::Draw, shell),
-            Some(Action::Launch(1)) => self.go(Screen::Audio, shell),
-            Some(Action::Launch(_)) => self.go(Screen::Assets, shell),
             Some(Action::OpenDialog) => shell.open("hub-open", "Open project…", &["pixel"]),
             Some(Action::OpenFile(path)) => self.open_file(path, shell),
             None => {}
         }
+    }
+
+    /// Draws the splash of the application being opened.
+    fn splash(&mut self, ctx: &egui::Context) {
+        let Some(opening) = &self.opening else {
+            return;
+        };
+        let t = ((ctx.input(|i| i.time) - opening.start) / OPENING) as f32;
+        if t >= 1.0 {
+            self.opening = None;
+            return;
+        }
+        ctx.request_repaint();
+        let screen = ctx.content_rect();
+        let grow = egui::emath::easing::cubic_out((t / 0.6).min(1.0));
+        let fade = 1.0 - ((t - 0.6) / 0.4).clamp(0.0, 1.0);
+        let painter = ctx.layer_painter(egui::LayerId::new(
+            egui::Order::Foreground,
+            egui::Id::unique("pixel-hub-splash"),
+        ));
+        let [r, g, b] = opening.info.accent;
+        let accent = egui::Color32::from_rgb(r, g, b).lerp_to_gamma(egui::Color32::BLACK, 0.45);
+        painter.circle_filled(
+            opening.from,
+            grow * screen.size().length(),
+            accent.gamma_multiply(fade),
+        );
+        let icon = pixel_ui::brand::icon(ctx, opening.info.id);
+        let side =
+            72.0 + 48.0 * egui::emath::easing::back_out((t / 0.7).min(1.0)) + 40.0 * (1.0 - fade);
+        painter.image(
+            icon.id(),
+            egui::Rect::from_center_size(screen.center(), egui::Vec2::splat(side)),
+            egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+            egui::Color32::WHITE.gamma_multiply(fade * grow),
+        );
     }
 }
 
@@ -215,10 +267,14 @@ impl PixelApp for App {
     }
 
     fn update(&mut self, ctx: &egui::Context, shell: &mut Shell) {
+        self.splash(ctx);
         if let Some(app) = self.current_mut() {
             app.update(ctx, shell);
         }
-        // Audio keeps decoding and exporting while another screen is shown.
+        // Background work finishes even while another screen is shown.
+        if self.screen != Screen::Video {
+            self.video.poll(shell);
+        }
         if self.screen != Screen::Audio {
             self.audio.poll(shell);
         }

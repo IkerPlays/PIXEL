@@ -9,12 +9,10 @@ use std::process::{Command, Stdio};
 
 fn tool(name: &str) -> PathBuf {
     if let Some(custom) = std::env::var_os("PIXEL_FFMPEG") {
+        // `ffprobe` sits next to it and is named alike (`libffprobe.so` on Android).
         let custom = PathBuf::from(custom);
-        return if name == "ffmpeg" {
-            custom
-        } else {
-            custom.with_file_name(format!("{name}{}", std::env::consts::EXE_SUFFIX))
-        };
+        let file = custom.file_name().unwrap_or_default().to_string_lossy();
+        return custom.with_file_name(file.replace("ffmpeg", name));
     }
     // Next to the application first (portable installs), then the PATH.
     let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
@@ -323,6 +321,11 @@ pub fn export_args(
     if !audio.is_empty() {
         args.extend(["-map".into(), "[aout]".into(), "-c:a".into(), "aac".into()]);
     }
+    if codec != "libx264" {
+        // These encoders would otherwise use a very low default bit rate.
+        let bit_rate = (width as u64 * height as u64 * fps as u64) / 8;
+        args.extend(["-b:v".into(), bit_rate.to_string().into()]);
+    }
     args.extend([
         "-c:v".into(),
         codec.into(),
@@ -344,10 +347,17 @@ pub fn export(
 ) -> Result<()> {
     let mut cmd = command("ffmpeg");
     cmd.args(["-hide_banner", "-encoders"]);
-    let codec = if String::from_utf8_lossy(&run(cmd)?).contains("libx264") {
-        "libx264"
-    } else {
-        "mpeg4"
-    };
-    run_job(&export_args(timeline, sources, settings, codec, output)?)
+    let encoders = String::from_utf8_lossy(&run(cmd)?).into_owned();
+    let mut error = None;
+    // Best first; a phone's hardware encoder may refuse a size, so there is a fallback.
+    for codec in ["libx264", "h264_mediacodec", "mpeg4"] {
+        if codec != "mpeg4" && !encoders.contains(codec) {
+            continue;
+        }
+        match run_job(&export_args(timeline, sources, settings, codec, output)?) {
+            Ok(()) => return Ok(()),
+            Err(e) => error = Some(e),
+        }
+    }
+    Err(error.unwrap_or_else(|| Error::msg("no video encoder is available")))
 }

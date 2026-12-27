@@ -9,7 +9,7 @@ mkdir -p "$out"; out=$(cd "$out" && pwd)
 label=$(app_label "$app"); work=$(mktemp -d)
 bundle="$work/Payload/$app.app"; mkdir -p "$bundle"
 install -m755 "$binary" "$bundle/$app"
-sips -z 180 180 "$root/shared/icons/$app-1024.png" --out "$bundle/AppIcon60x60@3x.png" >/dev/null
+sips -z 180 180 "$root/shared/icons/$app-square.png" --out "$bundle/AppIcon60x60@3x.png" >/dev/null
 cat > "$bundle/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

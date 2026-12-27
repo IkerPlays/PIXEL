@@ -4,4 +4,5 @@
 - [PIXEL Hub](../../apps/pixel-hub/README.md) — available
 - [PIXEL Audio](../../apps/pixel-audio/README.md) — available
 - [PIXEL Assets](../../apps/pixel-assets/README.md) — available
-- PIXEL Motion, Video — not started as applications yet
+- [PIXEL Video](../../apps/pixel-video/README.md) — available
+- PIXEL Motion — not started as an application yet

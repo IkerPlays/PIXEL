@@ -18,7 +18,7 @@ permissions:
 
 env:
   PIXEL_BUILD_VERSION: ${{ inputs.version }}
-  APPS: pixel-draw pixel-audio pixel-assets pixel-hub
+  APPS: pixel-draw pixel-video pixel-audio pixel-assets pixel-hub
   VERSION: ${{ inputs.version }}
 
 # One job per target builds every application: the shared code compiles once and the
@@ -110,8 +110,18 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
           curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
           echo "BUNDLETOOL=$RUNNER_TEMP/bundletool.jar" >> "$GITHUB_ENV"
+      - name: FFmpeg cache
+        id: ffmpeg
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/ffmpeg-android
+          key: ffmpeg-android-${{ hashFiles('scripts/build/ffmpeg-android.sh') }}
+      - name: FFmpeg for PIXEL Video
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: scripts/build/ffmpeg-android.sh ffmpeg-android
       - name: Build and package
         env:
+          FFMPEG_ANDROID_DIR: ${{ github.workspace }}/ffmpeg-android
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -133,6 +143,7 @@ jobs:
         run: |
           rustup target add aarch64-apple-ios
           for app in $APPS; do
+            [ "$app" = pixel-video ] && continue
             cargo build --release --locked -p "$app" --bin "$app" --target aarch64-apple-ios
             scripts/packaging/ios.sh "$app" "$VERSION" "target/aarch64-apple-ios/release/$app" dist
           done

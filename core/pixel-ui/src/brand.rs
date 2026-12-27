@@ -1,0 +1,27 @@
+//! Application icons as textures.
+
+fn bytes(id: &str) -> &'static [u8] {
+    match id {
+        "pixel-draw" => include_bytes!("../../../shared/icons/pixel-draw.png"),
+        "pixel-audio" => include_bytes!("../../../shared/icons/pixel-audio.png"),
+        "pixel-video" => include_bytes!("../../../shared/icons/pixel-video.png"),
+        "pixel-assets" => include_bytes!("../../../shared/icons/pixel-assets.png"),
+        _ => include_bytes!("../../../shared/icons/pixel-hub.png"),
+    }
+}
+
+/// The icon of an application, loaded once.
+pub fn icon(ctx: &egui::Context, id: &'static str) -> egui::TextureHandle {
+    let key = egui::Id::unique(("pixel-icon", id));
+    if let Some(texture) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(key)) {
+        return texture;
+    }
+    let image = pixel_media::images::decode(bytes(id))
+        .unwrap_or_else(|_| pixel_renderer::Raster::filled(1, 1, [0; 4]));
+    let pixels =
+        egui::ColorImage::from_rgba_unmultiplied([image.width, image.height], &image.pixels);
+    let options = egui::TextureOptions::LINEAR.with_mipmap_mode(Some(egui::TextureFilter::Linear));
+    let texture = ctx.load_texture(id, pixels, options);
+    ctx.data_mut(|d| d.insert_temp(key, texture.clone()));
+    texture
+}

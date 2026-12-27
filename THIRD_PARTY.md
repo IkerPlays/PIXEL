@@ -17,3 +17,11 @@ PIXEL is Apache-2.0. It builds on these libraries, under their own licenses:
 The complete list is in `Cargo.lock` (`cargo metadata` prints each license).
 FFmpeg, where used, runs as a separate program installed by the user; PIXEL does not distribute it.
 Starter assets in `web/store` are CC0-1.0.
+
+## FFmpeg in the Android packages
+
+The Android APKs of PIXEL Video and PIXEL Hub include the `ffmpeg` and `ffprobe` programs
+of FFmpeg 7.1.1 (https://ffmpeg.org), built without GPL parts and distributed under the
+LGPL 2.1 or later. They run as separate programs. `scripts/build/ffmpeg-android.sh`
+downloads the unmodified sources and contains the whole build configuration. On other
+platforms FFmpeg is not included.

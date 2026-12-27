@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Video
+Comment=Part of the PIXEL creative suite
+Exec=pixel-video %F
+Icon=pixel-video
+Categories=AudioVideo;Video;AudioVideoEditing;
+Terminal=false

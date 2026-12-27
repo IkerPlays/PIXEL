@@ -1,5 +1,6 @@
 //! PIXEL design system: shell, themes, localization, icons and shared widgets.
 
+pub mod brand;
 mod bridge;
 pub mod canvas;
 mod dialogs;
@@ -12,6 +13,7 @@ pub mod motion;
 mod shell;
 pub mod testing;
 pub mod theme;
+pub mod timeline_view;
 mod updates;
 pub mod widgets;
 

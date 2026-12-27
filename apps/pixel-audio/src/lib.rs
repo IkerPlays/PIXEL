@@ -1,16 +1,16 @@
 //! PIXEL Audio: multitrack audio editing.
 
-mod lanes;
-
 use pixel_core::{timecode, AppInfo, Error, Result};
 use pixel_media::audio::{self, AudioBuffer};
-use pixel_media::playback::Transport;
+use pixel_media::editing::Session;
 use pixel_media::timeline::{self, Source, Timeline, Track, TrackKind};
 use pixel_media::{kind_of, MediaKind, AUDIO_EXTENSIONS};
 use pixel_project::Project;
 use pixel_ui::icons::{icon_button, Icon};
 use pixel_ui::jobs::Job;
+use pixel_ui::timeline_view::TimelineView;
 use pixel_ui::{widgets, Dock, PanelSpec, PixelApp, Shell};
+use std::ops::{Deref, DerefMut};
 use std::path::{Path, PathBuf};
 
 pub const ICON: &[u8] = include_bytes!("../../../shared/icons/pixel-audio.png");
@@ -21,8 +21,6 @@ pub const INFO: AppInfo = AppInfo {
     accent: [47, 208, 138],
 };
 
-const UNDO_LIMIT: usize = 100;
-
 /// A file being decoded in the background.
 struct Loading {
     index: usize,
@@ -32,22 +30,25 @@ struct Loading {
 }
 
 pub struct App {
-    pub timeline: Timeline,
-    pub sources: Vec<Source>,
-    undo: Vec<Timeline>,
-    redo: Vec<Timeline>,
-    /// Selected track and clip.
-    pub selected: Option<(usize, usize)>,
-    pub track: usize,
-    pub playhead: f64,
-    transport: Option<Transport>,
-    /// Horizontal zoom in points per second.
-    pps: f32,
-    drag: Option<lanes::Drag>,
+    pub session: Session,
+    view: TimelineView,
     loading: Vec<Loading>,
     exporting: Option<Job<Result<PathBuf>>>,
     project_path: Option<PathBuf>,
-    saved: Timeline,
+}
+
+impl Deref for App {
+    type Target = Session;
+
+    fn deref(&self) -> &Session {
+        &self.session
+    }
+}
+
+impl DerefMut for App {
+    fn deref_mut(&mut self) -> &mut Session {
+        &mut self.session
+    }
 }
 
 fn new_track(number: usize) -> Track {
@@ -63,20 +64,11 @@ fn empty_timeline() -> Timeline {
 impl Default for App {
     fn default() -> Self {
         Self {
-            timeline: empty_timeline(),
-            sources: Vec::new(),
-            undo: Vec::new(),
-            redo: Vec::new(),
-            selected: None,
-            track: 0,
-            playhead: 0.0,
-            transport: None,
-            pps: 80.0,
-            drag: None,
+            session: Session::new(empty_timeline()),
+            view: TimelineView::default(),
             loading: Vec::new(),
             exporting: None,
             project_path: None,
-            saved: empty_timeline(),
         }
     }
 }
@@ -96,57 +88,8 @@ fn placeholder(path: PathBuf) -> Source {
 }
 
 impl App {
-    pub fn unsaved(&self) -> bool {
-        self.timeline != self.saved
-    }
-
     pub fn busy(&self) -> bool {
         !self.loading.is_empty() || self.exporting.is_some()
-    }
-
-    pub fn playing(&self) -> bool {
-        self.transport.is_some()
-    }
-
-    /// Records the current arrangement so that the next change can be undone.
-    fn remember(&mut self, before: Timeline) {
-        self.undo.push(before);
-        if self.undo.len() > UNDO_LIMIT {
-            self.undo.remove(0);
-        }
-        self.redo.clear();
-    }
-
-    /// Applies an edit as one undoable step, if it changes something.
-    pub fn edit(&mut self, change: impl FnOnce(&mut Self)) {
-        let before = self.timeline.clone();
-        change(self);
-        if self.timeline != before {
-            self.remember(before);
-            self.refresh_voices();
-        }
-    }
-
-    fn step(&mut self, forward: bool) {
-        let (from, to) = if forward {
-            (&mut self.redo, &mut self.undo)
-        } else {
-            (&mut self.undo, &mut self.redo)
-        };
-        if let Some(previous) = from.pop() {
-            to.push(std::mem::replace(&mut self.timeline, previous));
-            self.selected = None;
-            self.track = self.track.min(self.timeline.tracks.len().saturating_sub(1));
-            self.refresh_voices();
-        }
-    }
-
-    pub fn undo(&mut self) {
-        self.step(false);
-    }
-
-    pub fn redo(&mut self) {
-        self.step(true);
     }
 
     pub fn import(&mut self, path: PathBuf) {
@@ -174,10 +117,9 @@ impl App {
                     self.sources[loading.index] = source;
                     if loading.place {
                         let track = self.track;
-                        self.edit(|app| {
-                            if let Some(clip) = app.timeline.append(track, loading.index, duration)
-                            {
-                                app.selected = Some((track, clip));
+                        self.edit(|s| {
+                            if let Some(clip) = s.timeline.append(track, loading.index, duration) {
+                                s.selected = Some((track, clip));
                             }
                         });
                     }
@@ -190,93 +132,19 @@ impl App {
         if let Some(outcome) = self.exporting.as_ref().and_then(Job::poll) {
             self.exporting = None;
             match outcome {
-                Some(Ok(_)) => shell.info(shell.t("Audio exported")),
+                Some(Ok(path)) => {
+                    shell.exported(&path);
+                    shell.info(shell.t("Audio exported"));
+                }
                 Some(Err(e)) => shell.error(e),
                 None => shell.error("the export stopped unexpectedly"),
             }
         }
     }
 
-    fn refresh_voices(&mut self) {
-        if let Some(transport) = &self.transport {
-            transport.set_voices(self.timeline.voices(&self.sources));
-        }
-    }
-
     pub fn toggle_play(&mut self, shell: &mut Shell) {
-        if self.transport.take().is_some() {
-            return;
-        }
-        if self.playhead >= self.timeline.duration() {
-            self.playhead = 0.0;
-        }
-        let voices = self.timeline.voices(&self.sources);
-        let (transport, problem) = Transport::start(voices, self.playhead);
-        if let Some(problem) = problem {
+        if let Some(problem) = self.session.toggle_play() {
             shell.error(problem);
-        }
-        self.transport = Some(transport);
-    }
-
-    pub fn stop(&mut self) {
-        self.transport = None;
-        self.playhead = 0.0;
-    }
-
-    pub fn seek(&mut self, time: f64) {
-        self.playhead = time.max(0.0);
-        if self.transport.take().is_some() {
-            let voices = self.timeline.voices(&self.sources);
-            self.transport = Some(Transport::start(voices, self.playhead).0);
-        }
-    }
-
-    fn tick(&mut self, ctx: &egui::Context) {
-        let Some(transport) = &self.transport else {
-            return;
-        };
-        self.playhead = transport.position();
-        if self.playhead >= self.timeline.duration() {
-            self.playhead = self.timeline.duration();
-            self.transport = None;
-        }
-        ctx.request_repaint();
-    }
-
-    /// Cuts the selected clip at the playhead.
-    pub fn split(&mut self) {
-        if let Some((track, clip)) = self.selected {
-            let time = self.playhead;
-            self.edit(|app| {
-                app.timeline.split(track, clip, time);
-            });
-        }
-    }
-
-    pub fn delete(&mut self) {
-        if let Some((track, clip)) = self.selected.take() {
-            self.edit(|app| {
-                if let Some(t) = app.timeline.tracks.get_mut(track) {
-                    if clip < t.clips.len() {
-                        t.clips.remove(clip);
-                    }
-                }
-            });
-        }
-    }
-
-    pub fn duplicate(&mut self) {
-        if let Some((track, clip)) = self.selected {
-            self.edit(|app| {
-                let Some(t) = app.timeline.tracks.get_mut(track) else {
-                    return;
-                };
-                if let Some(mut copy) = t.clips.get(clip).copied() {
-                    copy.start = t.end();
-                    t.clips.push(copy);
-                    app.selected = Some((track, t.clips.len() - 1));
-                }
-            });
         }
     }
 
@@ -287,20 +155,16 @@ impl App {
         timeline::store(&mut project, &self.timeline, &self.sources)?;
         project.save(&path).map_err(|e| Error::msg(e.to_string()))?;
         self.project_path = Some(path);
-        self.saved = self.timeline.clone();
+        self.mark_saved();
         Ok(())
     }
 
     pub fn open_project(&mut self, path: &Path) -> Result<()> {
         let project = Project::load(path).map_err(|e| Error::msg(e.to_string()))?;
         let (timeline, media) = timeline::restore(&project)?;
-        *self = App {
-            saved: timeline.clone(),
-            timeline,
-            project_path: Some(path.to_path_buf()),
-            pps: self.pps,
-            ..App::default()
-        };
+        self.session = Session::new(timeline);
+        self.loading.clear();
+        self.project_path = Some(path.to_path_buf());
         for (index, path) in media.into_iter().enumerate() {
             self.sources.push(placeholder(path.clone()));
             self.loading.push(Loading {
@@ -339,14 +203,15 @@ impl App {
     fn mixer_panel(&mut self, ui: &mut egui::Ui, shell: &Shell) {
         let mut remove = None;
         let count = self.timeline.tracks.len();
-        for (i, track) in self.timeline.tracks.iter_mut().enumerate() {
+        let session = &mut self.session;
+        for (i, track) in session.timeline.tracks.iter_mut().enumerate() {
             ui.push_id(i, |ui| {
                 ui.horizontal(|ui| {
                     if ui
-                        .selectable_label(self.track == i, track.name.as_str())
+                        .selectable_label(session.track == i, track.name.as_str())
                         .clicked()
                     {
-                        self.track = i;
+                        session.track = i;
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if count > 1
@@ -393,7 +258,7 @@ impl App {
             shell.open_many("import", "Import audio…", AUDIO_EXTENSIONS);
         }
         let mut add = None;
-        for (i, source) in self.sources.iter().enumerate() {
+        for (i, source) in self.session.sources.iter().enumerate() {
             ui.horizontal(|ui| {
                 if icon_button(ui, Icon::Plus, &shell.t("Add to timeline"), false).clicked()
                     && source.audio.is_some()
@@ -441,7 +306,19 @@ impl PixelApp for App {
     }
 
     fn workspace(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
-        lanes::show(self, ui, shell);
+        // Room for the floating toolbar.
+        ui.add_space(64.0);
+        self.view.show(ui, &mut self.session);
+        if self.sources.is_empty() {
+            egui::Area::new(egui::Id::unique("pixel-audio-empty"))
+                .fixed_pos(ui.min_rect().center() + egui::vec2(0.0, 40.0))
+                .pivot(egui::Align2::CENTER_CENTER)
+                .show(ui.ctx(), |ui| {
+                    if widgets::primary_button(ui, &shell.t("Import audio…")).clicked() {
+                        shell.open_many("import", "Import audio…", AUDIO_EXTENSIONS);
+                    }
+                });
+        }
     }
 
     fn toolbar(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
@@ -471,21 +348,24 @@ impl PixelApp for App {
             }
         });
         ui.separator();
-        ui.add_enabled_ui(!self.undo.is_empty(), |ui| {
+        ui.add_enabled_ui(self.can_undo(), |ui| {
             if icon_button(ui, Icon::Undo, &shell.t("Undo"), false).clicked() {
                 self.undo();
             }
         });
-        ui.add_enabled_ui(!self.redo.is_empty(), |ui| {
+        ui.add_enabled_ui(self.can_redo(), |ui| {
             if icon_button(ui, Icon::Redo, &shell.t("Redo"), false).clicked() {
                 self.redo();
             }
         });
-        if icon_button(ui, Icon::Minus, &shell.t("Zoom out"), false).clicked() {
-            self.pps = (self.pps / 1.4).max(4.0);
-        }
-        if icon_button(ui, Icon::Plus, &shell.t("Zoom in"), false).clicked() {
-            self.pps = (self.pps * 1.4).min(600.0);
+        // Narrow screens keep the toolbar on one row; zoom is left out there.
+        if ui.ctx().content_rect().width() >= 600.0 {
+            if icon_button(ui, Icon::Minus, &shell.t("Zoom out"), false).clicked() {
+                self.view.zoom(1.0 / 1.4);
+            }
+            if icon_button(ui, Icon::Plus, &shell.t("Zoom in"), false).clicked() {
+                self.view.zoom(1.4);
+            }
         }
     }
 
@@ -527,7 +407,9 @@ impl PixelApp for App {
 
     fn update(&mut self, ctx: &egui::Context, shell: &mut Shell) {
         self.poll(shell);
-        self.tick(ctx);
+        if self.tick() {
+            ctx.request_repaint();
+        }
         if self.busy() {
             ctx.request_repaint_after(std::time::Duration::from_millis(100));
         }

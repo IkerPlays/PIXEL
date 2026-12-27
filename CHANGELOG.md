@@ -2,6 +2,10 @@
 
 ## 0.1.0 (in development)
 
+- PIXEL Video: video, image and audio timeline with preview and MP4 export.
+- New application icons, adaptive on Android.
+- Opening transitions, sliding tool highlight, ripples and animated tabs.
+
 - PIXEL Audio: multitrack editor with waveforms, trimming, mixing and WAV export.
 - PIXEL Assets: library with folders, tags, favorites, search and previews.
 - New Hub home with animated background and recent projects.

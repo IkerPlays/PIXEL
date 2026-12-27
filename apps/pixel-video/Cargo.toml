@@ -1,0 +1,25 @@
+[package]
+name = "pixel-video"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+crate-type = ["lib", "cdylib"]
+
+[features]
+default = ["android-entry"]
+# Exports `android_main`; disabled when the app is embedded in the Hub.
+android-entry = []
+
+[dependencies]
+pixel-core.workspace = true
+pixel-ui.workspace = true
+egui.workspace = true
+pixel-media.workspace = true
+pixel-project.workspace = true
+pixel-renderer.workspace = true
+
+[lints]
+workspace = true

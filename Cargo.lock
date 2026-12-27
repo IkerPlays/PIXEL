@@ -2606,7 +2606,6 @@ dependencies = [
 name = "pixel-hub"
 version = "0.1.0"
 dependencies = [
- "eframe",
  "egui",
  "pixel-assets",
  "pixel-audio",
@@ -2615,6 +2614,7 @@ dependencies = [
  "pixel-media",
  "pixel-project",
  "pixel-ui",
+ "pixel-video",
 ]
 
 [[package]]
@@ -2709,6 +2709,18 @@ dependencies = [
  "sha2",
  "ureq",
  "zip",
+]
+
+[[package]]
+name = "pixel-video"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "pixel-core",
+ "pixel-media",
+ "pixel-project",
+ "pixel-renderer",
+ "pixel-ui",
 ]
 
 [[package]]

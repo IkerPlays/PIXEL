@@ -2,6 +2,7 @@
 # android.sh <app> <version> <outdir>
 # Builds an installable APK (and an AAB when BUNDLETOOL points to bundletool.jar).
 # Needs ANDROID_HOME, ANDROID_NDK_HOME, a JDK and cargo-ndk.
+# FFMPEG_ANDROID_DIR (from scripts/build/ffmpeg-android.sh) is needed by Video and Hub.
 # Signing: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS.
 # Without them a throwaway debug key is generated: such builds install, but Android
 # refuses to update one over another because the signatures differ.
@@ -20,7 +21,23 @@ work=$(mktemp -d)
 mkdir -p "$work/apk/lib/arm64-v8a" "$work/res/mipmap-xxxhdpi" "$work/classes"
 cp "$work"/jni/arm64-v8a/*.so "$work/apk/lib/arm64-v8a/"
 [[ -f "$work/apk/lib/arm64-v8a/lib$lib.so" ]] || { echo "lib$lib.so was not built" >&2; exit 1; }
+if [[ $app == pixel-video || $app == pixel-hub ]]; then
+  : "${FFMPEG_ANDROID_DIR:?FFmpeg for Android is required by $app}"
+  cp "$FFMPEG_ANDROID_DIR"/lib{ffmpeg,ffprobe}.so "$work/apk/lib/arm64-v8a/"
+  mkdir -p "$work/apk/assets"; cp "$FFMPEG_ANDROID_DIR/COPYING.LGPLv2.1" "$work/apk/assets/ffmpeg-license.txt"
+fi
 cp "$root/shared/icons/$app.png" "$work/res/mipmap-xxxhdpi/icon.png"
+# Adaptive icon (Android 8+): the launcher cuts the layers to its own shape.
+mkdir -p "$work/res/mipmap-anydpi-v26"
+for layer in foreground background; do
+  cp "$root/shared/icons/$app-$layer.png" "$work/res/mipmap-xxxhdpi/icon_$layer.png"
+done
+cat > "$work/res/mipmap-anydpi-v26/icon.xml" <<XML
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/icon_background" />
+    <foreground android:drawable="@mipmap/icon_foreground" />
+</adaptive-icon>
+XML
 sed "s/@ID@/$id/; s/@LABEL@/$label/; s/@LIB@/$lib/" "$here/android/AndroidManifest.xml" > "$work/AndroidManifest.xml"
 
 javac -nowarn --release 11 -classpath "$platform" -d "$work/classes" "$here/android/PixelActivity.java"
@@ -31,7 +48,7 @@ code=$(($(date +%s) / 60))
 "$tools/aapt2" compile --dir "$work/res" -o "$work/res.zip"
 link=(-I "$platform" --manifest "$work/AndroidManifest.xml" "$work/res.zip" --version-code "$code" --version-name "$version")
 "$tools/aapt2" link "${link[@]}" -o "$work/base.apk"
-(cd "$work/apk" && zip -qr "$work/base.apk" classes.dex lib)
+(cd "$work/apk" && zip -qr "$work/base.apk" classes.dex lib $(ls -d assets 2>/dev/null))
 "$tools/zipalign" -f -p 4 "$work/base.apk" "$work/aligned.apk"
 
 if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
@@ -50,7 +67,7 @@ fi
 if [[ -n "${BUNDLETOOL:-}" ]]; then
   "$tools/aapt2" link --proto-format "${link[@]}" -o "$work/proto.apk"
   mkdir "$work/module"; (cd "$work/module" && unzip -q "$work/proto.apk" && mkdir manifest dex &&
-    mv AndroidManifest.xml manifest/ && cp "$work/apk/classes.dex" dex/ && cp -r "$work/apk/lib" . &&
+    mv AndroidManifest.xml manifest/ && cp "$work/apk/classes.dex" dex/ && cp -r "$work/apk/lib" . && { [[ ! -d "$work/apk/assets" ]] || cp -r "$work/apk/assets" .; } &&
     zip -qr ../module.zip .)
   java -jar "$BUNDLETOOL" build-bundle --modules="$work/module.zip" --output="$out/$name.aab"
   jarsigner -keystore "$work/key.jks" -storepass "$password" "$out/$name.aab" "$alias" >/dev/null

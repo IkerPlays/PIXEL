@@ -2,6 +2,7 @@
 
 pub mod audio;
 pub mod documents;
+pub mod editing;
 pub mod ffmpeg;
 pub mod images;
 pub mod playback;

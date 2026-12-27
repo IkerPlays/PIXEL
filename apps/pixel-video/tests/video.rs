@@ -1,0 +1,86 @@
+//! Imports real media, edits it and exports a video. Skipped without FFmpeg.
+
+use pixel_media::ffmpeg;
+use pixel_ui::testing::Harness;
+use pixel_ui::PixelApp;
+use pixel_video::App;
+
+fn wait(h: &mut Harness<App>) {
+    for _ in 0..3000 {
+        h.frame(Vec::new());
+        if !h.host.app.busy() {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    panic!("background work did not finish");
+}
+
+#[test]
+fn import_edit_and_export() {
+    if !ffmpeg::available() {
+        eprintln!("FFmpeg is not installed: skipped");
+        return;
+    }
+    let dir = std::env::temp_dir().join(format!("pixel-video-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    ffmpeg::run_job(
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=s=320x180:d=2",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=d=2",
+            "-shortest",
+            "-pix_fmt",
+            "yuv420p",
+        ]
+        .iter()
+        .map(|a| a.into())
+        .chain([dir.join("clip.mp4").into_os_string()])
+        .collect::<Vec<_>>(),
+    )
+    .unwrap();
+    let image = pixel_renderer::Raster::filled(64, 36, [0, 200, 90, 255]);
+    pixel_media::images::save_png(&image, &dir.join("title.png")).unwrap();
+
+    let mut h = Harness::new(App::default(), 1280.0, 800.0);
+    h.host
+        .app
+        .file_dropped(dir.join("clip.mp4"), &mut h.host.shell);
+    wait(&mut h);
+    h.host
+        .app
+        .file_dropped(dir.join("title.png"), &mut h.host.shell);
+    wait(&mut h);
+    let app = &mut h.host.app;
+    assert_eq!(app.timeline.tracks[0].clips.len(), 2);
+    assert!((app.timeline.duration() - 7.0).abs() < 0.2);
+    app.selected = Some((0, 0));
+    app.playhead = 1.0;
+    app.split();
+    assert_eq!(app.timeline.tracks[0].clips.len(), 3);
+    app.undo();
+
+    app.settings.width = 320;
+    app.settings.height = 180;
+    app.file_chosen("save", dir.join("movie"), &mut h.host.shell);
+    app.file_chosen("export", dir.join("out"), &mut h.host.shell);
+    wait(&mut h);
+    let out = ffmpeg::probe(&dir.join("out.mp4")).unwrap();
+    assert!(out.has_video && out.has_audio);
+    assert_eq!((out.width, out.height), (320, 180));
+    assert!((out.duration - 7.0).abs() < 0.3);
+
+    let mut other = Harness::new(App::default(), 390.0, 780.0);
+    other
+        .host
+        .app
+        .file_chosen("open", dir.join("movie.pixel"), &mut other.host.shell);
+    wait(&mut other);
+    assert_eq!(other.host.app.timeline, h.host.app.timeline);
+    std::fs::remove_dir_all(dir).unwrap();
+}
