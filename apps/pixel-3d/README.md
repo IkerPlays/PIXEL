@@ -1,0 +1,15 @@
+# PIXEL 3D
+
+A small 3D modeller: add primitives, move, rotate and scale them, edit their faces
+(extrude, inset, delete, subdivide), give them a colour, light the scene, render an
+image and exchange models as OBJ or STL.
+
+Controls: drag to orbit, two fingers or right drag to pan, pinch or wheel to zoom,
+click to select. Keys: G move, R rotate, S scale, Q orbit, V face mode, E extrude,
+Shift+D duplicate, Delete, F centre on the selection.
+
+The picture is drawn on the processor, so it suits models of some tens of thousands of
+faces. Not available: sculpting, UV unwrapping and textures, modifiers, rigging,
+animation and ray traced rendering.
+
+Run with `cargo run --release -p pixel-3d`.

@@ -18,7 +18,7 @@ permissions:
 
 env:
   PIXEL_BUILD_VERSION: ${{ inputs.version }}
-  APPS: pixel-draw pixel-video pixel-motion pixel-audio pixel-assets pixel-hub
+  APPS: pixel-draw pixel-video pixel-motion pixel-3d pixel-audio pixel-assets pixel-hub
   VERSION: ${{ inputs.version }}
 
 # One job per target builds every application: the shared code compiles once and the

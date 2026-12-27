@@ -40,6 +40,7 @@ pub(crate) fn artifact_name(id: &str) -> &'static str {
         "pixel-video" => "Video",
         "pixel-audio" => "Audio",
         "pixel-assets" => "Assets",
+        "pixel-3d" => "3D",
         _ => "Hub",
     }
 }

@@ -59,7 +59,15 @@ const ICONS = {
       <circle cx="392" cy="448" r="84" fill="#fff" fill-opacity=".7"/>
       <circle cx="668" cy="344" r="138" fill="#fff"/>`,
   },
-  // The four applications in one place.
+  // A cube seen from a corner.
+  'pixel-3d': {
+    bg: ['#4fdcf0', '#1668b8'],
+    glyph: `
+      <path d="M512 196l274 150-274 150-274-150z" fill="#fff" stroke="#fff" stroke-width="36" stroke-linejoin="round"/>
+      <path d="M232 418l248 136v276L232 694z" fill="#fff" fill-opacity=".68" stroke="#fff" stroke-opacity=".3" stroke-width="30" stroke-linejoin="round"/>
+      <path d="M792 418L544 554v276l248-136z" fill="#fff" fill-opacity=".42" stroke="#fff" stroke-opacity=".2" stroke-width="30" stroke-linejoin="round"/>`,
+  },
+  // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],
     extra: grad('a', '#ff9466', '#e8365d') + grad('b', '#3fe0a5', '#0a8f7a') + grad('c', '#62a6ff', '#4a3fe0') + grad('d', '#ffd25a', '#f2751a'),

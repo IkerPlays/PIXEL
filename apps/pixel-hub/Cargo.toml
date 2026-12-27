@@ -21,6 +21,7 @@ pixel-media.workspace = true
 pixel-project.workspace = true
 pixel-video = { path = "../pixel-video", default-features = false }
 pixel-motion = { path = "../pixel-motion", default-features = false }
+pixel-3d = { path = "../pixel-3d", default-features = false }
 pixel-draw = { path = "../pixel-draw", default-features = false }
 pixel-audio = { path = "../pixel-audio", default-features = false }
 pixel-assets = { path = "../pixel-assets", default-features = false }

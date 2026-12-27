@@ -12,6 +12,8 @@ here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd)
 app=$1 version=$2 out=$3
 mkdir -p "$out"; out=$(cd "$out" && pwd)
 label=$(app_label "$app"); id=$(echo "$label" | tr 'A-Z' 'a-z'); lib=${app//-/_}
+# A Java package segment cannot begin with a digit.
+[[ $id == 3d ]] && id=threed
 name="PIXEL-$label-$version-Android-arm64"
 tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
 platform=$(ls -d "$ANDROID_HOME"/platforms/android-* | sort -V | tail -1)/android.jar

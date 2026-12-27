@@ -6,3 +6,4 @@
 - [PIXEL Assets](../../apps/pixel-assets/README.md) — available
 - [PIXEL Video](../../apps/pixel-video/README.md) — available
 - [PIXEL Motion](../../apps/pixel-motion/README.md) — available
+- [PIXEL 3D](../../apps/pixel-3d/README.md) — available

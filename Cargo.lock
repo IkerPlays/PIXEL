@@ -2581,6 +2581,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "pixel-3d"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "pixel-core",
+ "pixel-media",
+ "pixel-project",
+ "pixel-renderer",
+ "pixel-ui",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "pixel-assets"
 version = "0.1.0"
 dependencies = [
@@ -2632,6 +2646,7 @@ name = "pixel-hub"
 version = "0.1.0"
 dependencies = [
  "egui",
+ "pixel-3d",
  "pixel-assets",
  "pixel-audio",
  "pixel-core",

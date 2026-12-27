@@ -8,6 +8,7 @@
 
 ## Next
 - [x] PIXEL Motion: keyframes, timeline, playback, GIF export
+- [x] PIXEL 3D: primitives, face editing, software rendering, OBJ and STL
 - [x] PIXEL Video: timeline editing and FFmpeg export
 - [x] PIXEL Audio: tracks, waveforms, mixing
 - [x] PIXEL Assets: library, tags, previews

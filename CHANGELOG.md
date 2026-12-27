@@ -2,6 +2,7 @@
 
 ## 0.1.0 (in development)
 
+- PIXEL 3D: primitives, face editing, lighting, image rendering, OBJ import and OBJ/STL export.
 - PIXEL Motion: keyframe animation of shapes, text and images; GIF, MP4 and PNG export.
 - Draw: fill, colour picker, line, rectangle and ellipse tools.
 - Video and Audio: fade in and fade out per clip.

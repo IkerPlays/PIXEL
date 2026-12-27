@@ -35,6 +35,9 @@ pub enum Icon {
     Circle,
     Key,
     KeyFilled,
+    Orbit,
+    Rotate,
+    Cube,
 }
 
 /// Draws an icon inside `r`.
@@ -95,6 +98,40 @@ pub fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
                 fill(&diamond[..4]);
             }
             line(&diamond);
+        }
+        Icon::Orbit => {
+            p.circle_filled(at(0.5, 0.5), r.width() * 0.16, c);
+            let ring: Vec<(f32, f32)> = (0..=24)
+                .map(|i| {
+                    let a = i as f32 / 24.0 * std::f32::consts::TAU;
+                    let (x, y) = (0.46 * a.cos(), 0.19 * a.sin());
+                    (0.5 + x * 0.87 - y * 0.5, 0.5 + x * 0.5 + y * 0.87)
+                })
+                .collect();
+            line(&ring);
+        }
+        Icon::Rotate => {
+            let arc: Vec<(f32, f32)> = (0..=20)
+                .map(|i| {
+                    let a = i as f32 / 20.0 * 4.9 + 0.2;
+                    (0.5 + 0.36 * a.cos(), 0.5 + 0.36 * a.sin())
+                })
+                .collect();
+            line(&arc);
+            line(&[(0.96, 0.4), (0.84, 0.57), (0.68, 0.42)]);
+        }
+        Icon::Cube => {
+            line(&[
+                (0.5, 0.08),
+                (0.9, 0.29),
+                (0.9, 0.73),
+                (0.5, 0.94),
+                (0.1, 0.73),
+                (0.1, 0.29),
+                (0.5, 0.08),
+            ]);
+            line(&[(0.1, 0.29), (0.5, 0.5), (0.9, 0.29)]);
+            line(&[(0.5, 0.5), (0.5, 0.94)]);
         }
         Icon::Fill => {
             // A tipped bucket and a drop.

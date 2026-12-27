@@ -18,7 +18,7 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 5;
 
-const ENTRIES: [Entry; 5] = [
+const ENTRIES: [Entry; 6] = [
     Entry {
         info: pixel_draw::INFO,
     },
@@ -29,6 +29,9 @@ const ENTRIES: [Entry; 5] = [
         info: pixel_motion::INFO,
     },
     Entry {
+        info: pixel_3d::INFO,
+    },
+    Entry {
         info: pixel_audio::INFO,
     },
     Entry {
@@ -36,10 +39,11 @@ const ENTRIES: [Entry; 5] = [
     },
 ];
 
-const SCREENS: [Screen; 5] = [
+const SCREENS: [Screen; 6] = [
     Screen::Draw,
     Screen::Video,
     Screen::Motion,
+    Screen::Model,
     Screen::Audio,
     Screen::Assets,
 ];
@@ -61,6 +65,7 @@ pub enum Screen {
     Draw,
     Video,
     Motion,
+    Model,
     Audio,
     Assets,
 }
@@ -70,6 +75,7 @@ pub struct App {
     draw: pixel_draw::App,
     video: pixel_video::App,
     motion: pixel_motion::App,
+    model: pixel_3d::App,
     audio: pixel_audio::App,
     assets: pixel_assets::App,
     opening: Option<Opening>,
@@ -86,6 +92,7 @@ impl Default for App {
             draw: pixel_draw::App::default(),
             video: pixel_video::App::default(),
             motion: pixel_motion::App::default(),
+            model: pixel_3d::App::default(),
             audio: pixel_audio::App::default(),
             assets,
             opening: None,
@@ -102,6 +109,7 @@ impl App {
             Screen::Draw => Some(&self.draw),
             Screen::Video => Some(&self.video),
             Screen::Motion => Some(&self.motion),
+            Screen::Model => Some(&self.model),
             Screen::Audio => Some(&self.audio),
             Screen::Assets => Some(&self.assets),
         }
@@ -113,6 +121,7 @@ impl App {
             Screen::Draw => Some(&mut self.draw),
             Screen::Video => Some(&mut self.video),
             Screen::Motion => Some(&mut self.motion),
+            Screen::Model => Some(&mut self.model),
             Screen::Audio => Some(&mut self.audio),
             Screen::Assets => Some(&mut self.assets),
         }
@@ -142,7 +151,11 @@ impl App {
 
     /// Sends a file to the application that understands it.
     pub fn open_file(&mut self, path: PathBuf, shell: &mut Shell) {
+        let model = path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("obj"));
         let screen = match kind_of(&path) {
+            _ if model => Screen::Model,
             MediaKind::Audio => Screen::Audio,
             MediaKind::Image => Screen::Draw,
             MediaKind::Video => Screen::Video,
@@ -150,6 +163,7 @@ impl App {
                 Ok(project) if project.manifest.app_id == pixel_audio::INFO.id => Screen::Audio,
                 Ok(project) if project.manifest.app_id == pixel_video::INFO.id => Screen::Video,
                 Ok(project) if project.manifest.app_id == pixel_motion::INFO.id => Screen::Motion,
+                Ok(project) if project.manifest.app_id == pixel_3d::INFO.id => Screen::Model,
                 Ok(_) => Screen::Draw,
                 Err(e) => return shell.error(e),
             },

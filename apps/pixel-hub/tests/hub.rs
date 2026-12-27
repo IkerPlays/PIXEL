@@ -13,6 +13,7 @@ fn every_application_opens_and_returns_home() {
         (Screen::Draw, "pixel-draw"),
         (Screen::Video, "pixel-video"),
         (Screen::Motion, "pixel-motion"),
+        (Screen::Model, "pixel-3d"),
         (Screen::Audio, "pixel-audio"),
         (Screen::Assets, "pixel-assets"),
     ] {
