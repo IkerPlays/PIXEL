@@ -1,0 +1,16 @@
+/target/
+**/*.rs.bk
+__pycache__/
+*.tmp
+.DS_Store
+.netlify/
+
+# Never commit signing material
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.mobileprovision
+*.pem
+*.key
+.env

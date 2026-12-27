@@ -1,0 +1,167 @@
+[
+ {
+  "file": "store/files/palette-sunset.gpl",
+  "name": "Sunset",
+  "category": "palette",
+  "apps": [
+   "Draw",
+   "Motion"
+  ],
+  "license": "CC0-1.0",
+  "es": "Cinco tonos cálidos de atardecer.",
+  "en": "Five warm evening tones.",
+  "bytes": 120,
+  "colors": [
+   "#2b1b3d",
+   "#6b2d5c",
+   "#b83b5e",
+   "#f08a5d",
+   "#f9ed69"
+  ]
+ },
+ {
+  "file": "store/files/palette-forest.gpl",
+  "name": "Forest",
+  "category": "palette",
+  "apps": [
+   "Draw",
+   "Motion"
+  ],
+  "license": "CC0-1.0",
+  "es": "Verdes de bosque para fondos.",
+  "en": "Forest greens for backgrounds.",
+  "bytes": 120,
+  "colors": [
+   "#0b2b26",
+   "#235347",
+   "#3b7a57",
+   "#8eb69b",
+   "#daf1de"
+  ]
+ },
+ {
+  "file": "store/files/palette-arcade.gpl",
+  "name": "Arcade 8",
+  "category": "palette",
+  "apps": [
+   "Draw",
+   "Motion"
+  ],
+  "license": "CC0-1.0",
+  "es": "Ocho colores vivos para pixel art.",
+  "en": "Eight vivid colors for pixel art.",
+  "bytes": 182,
+  "colors": [
+   "#14141c",
+   "#e8e8ee",
+   "#ff4d5a",
+   "#ffc23d",
+   "#2fd08a",
+   "#3d8bff",
+   "#b46bff",
+   "#ff8ac4"
+  ]
+ },
+ {
+  "file": "store/files/texture-paper.png",
+  "name": "Paper grain",
+  "category": "texture",
+  "apps": [
+   "Draw",
+   "Video"
+  ],
+  "license": "CC0-1.0",
+  "es": "Grano de papel suave.",
+  "en": "Soft paper grain.",
+  "bytes": 58257
+ },
+ {
+  "file": "store/files/texture-halftone.png",
+  "name": "Halftone",
+  "category": "texture",
+  "apps": [
+   "Draw",
+   "Video"
+  ],
+  "license": "CC0-1.0",
+  "es": "Trama de puntos degradada.",
+  "en": "Graded dot screen.",
+  "bytes": 1689
+ },
+ {
+  "file": "store/files/texture-scanlines.png",
+  "name": "Scanlines",
+  "category": "texture",
+  "apps": [
+   "Draw",
+   "Video"
+  ],
+  "license": "CC0-1.0",
+  "es": "Líneas de barrido retro.",
+  "en": "Retro scanlines.",
+  "bytes": 739
+ },
+ {
+  "file": "store/files/sfx-blip.wav",
+  "name": "UI blip",
+  "category": "audio",
+  "apps": [
+   "Audio",
+   "Video"
+  ],
+  "license": "CC0-1.0",
+  "es": "Pitido corto de interfaz.",
+  "en": "Short interface beep.",
+  "bytes": 6658
+ },
+ {
+  "file": "store/files/sfx-coin.wav",
+  "name": "Coin",
+  "category": "audio",
+  "apps": [
+   "Audio",
+   "Video"
+  ],
+  "license": "CC0-1.0",
+  "es": "Moneda de videojuego.",
+  "en": "Video game coin.",
+  "bytes": 17684
+ },
+ {
+  "file": "store/files/sfx-whoosh.wav",
+  "name": "Whoosh",
+  "category": "audio",
+  "apps": [
+   "Audio",
+   "Video"
+  ],
+  "license": "CC0-1.0",
+  "es": "Transición de aire.",
+  "en": "Air transition.",
+  "bytes": 30912
+ },
+ {
+  "file": "store/files/plugin-invert.zip",
+  "name": "Invert colors plugin",
+  "category": "plugin",
+  "apps": [
+   "Draw"
+  ],
+  "license": "CC0-1.0",
+  "es": "Filtro de PIXEL Draw que invierte los colores.",
+  "en": "PIXEL Draw filter that inverts colors.",
+  "bytes": 1582
+ },
+ {
+  "file": "store/files/plugin-grayscale.zip",
+  "name": "Grayscale plugin",
+  "category": "plugin",
+  "apps": [
+   "Draw"
+  ],
+  "license": "CC0-1.0",
+  "es": "Filtro de PIXEL Draw para escala de grises.",
+  "en": "PIXEL Draw grayscale filter.",
+  "bytes": 1930
+ }
+]

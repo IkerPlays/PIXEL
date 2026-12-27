@@ -1,0 +1,101 @@
+//! Image decoding, encoding, thumbnails and GIF animation export.
+
+use pixel_core::{Error, Result};
+use pixel_renderer::Raster;
+use std::io::Cursor;
+use std::path::Path;
+
+fn err(e: image::ImageError) -> Error {
+    Error::msg(e.to_string())
+}
+
+fn to_raster(img: image::DynamicImage) -> Result<Raster> {
+    let rgba = img.into_rgba8();
+    let (w, h) = (rgba.width() as usize, rgba.height() as usize);
+    Raster::from_rgba(w, h, rgba.into_raw())
+        .ok_or_else(|| Error::msg(format!("image {w}x{h} exceeds the {} px limit", Raster::MAX_SIDE)))
+}
+
+fn decode_reader<R: std::io::BufRead + std::io::Seek>(
+    mut reader: image::ImageReader<R>,
+) -> Result<image::DynamicImage> {
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(Raster::MAX_SIDE as u32);
+    limits.max_image_height = Some(Raster::MAX_SIDE as u32);
+    reader.limits(limits);
+    reader.decode().map_err(err)
+}
+
+pub fn load(path: &Path) -> Result<Raster> {
+    let reader = image::ImageReader::open(path)?.with_guessed_format()?;
+    to_raster(decode_reader(reader)?)
+}
+
+pub fn decode(bytes: &[u8]) -> Result<Raster> {
+    let reader = image::ImageReader::new(Cursor::new(bytes)).with_guessed_format()?;
+    to_raster(decode_reader(reader)?)
+}
+
+/// Pixel dimensions without decoding the whole file.
+pub fn dimensions(path: &Path) -> Result<(u32, u32)> {
+    image::image_dimensions(path).map_err(err)
+}
+
+/// Downscaled copy that fits in `side` x `side`, keeping the aspect ratio.
+pub fn thumbnail(path: &Path, side: u32) -> Result<Raster> {
+    let reader = image::ImageReader::open(path)?.with_guessed_format()?;
+    to_raster(decode_reader(reader)?.thumbnail(side, side))
+}
+
+fn buffer(r: &Raster) -> Result<image::RgbaImage> {
+    image::RgbaImage::from_raw(r.width as u32, r.height as u32, r.pixels.clone())
+        .ok_or_else(|| Error::msg("invalid image buffer"))
+}
+
+pub fn encode_png(r: &Raster) -> Result<Vec<u8>> {
+    let mut out = Cursor::new(Vec::new());
+    buffer(r)?
+        .write_to(&mut out, image::ImageFormat::Png)
+        .map_err(err)?;
+    Ok(out.into_inner())
+}
+
+pub fn save_png(r: &Raster, path: &Path) -> Result<()> {
+    pixel_core::write_atomic(path, &encode_png(r)?)
+}
+
+/// Writes a looping GIF. Frames must share one size.
+pub fn save_gif(frames: &[Raster], fps: u32, path: &Path) -> Result<()> {
+    use image::codecs::gif::{GifEncoder, Repeat};
+    if frames.is_empty() {
+        return Err(Error::msg("no frames to export"));
+    }
+    let mut out = Vec::new();
+    {
+        let mut encoder = GifEncoder::new_with_speed(&mut out, 10);
+        encoder.set_repeat(Repeat::Infinite).map_err(err)?;
+        let delay = image::Delay::from_numer_denom_ms(1000, fps.max(1));
+        for frame in frames {
+            encoder
+                .encode_frame(image::Frame::from_parts(buffer(frame)?, 0, 0, delay))
+                .map_err(err)?;
+        }
+    }
+    pixel_core::write_atomic(path, &out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn png_round_trip_and_gif() {
+        let r = Raster::filled(5, 3, [1, 2, 3, 255]);
+        assert_eq!(decode(&encode_png(&r).unwrap()).unwrap(), r);
+        let path = std::env::temp_dir().join(format!("pixel-gif-{}.gif", std::process::id()));
+        save_gif(&[r.clone(), r], 12, &path).unwrap();
+        assert!(std::fs::read(&path).unwrap().starts_with(b"GIF89a"));
+        std::fs::remove_file(path).unwrap();
+        assert!(decode(b"nope").is_err());
+    }
+}

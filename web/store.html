@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asset Store — PIXEL</title>
+<meta name="description" content="PIXEL: free and open source creative suite by Iker's Studio.">
+<link rel="icon" href="img/pixel.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/site.js" defer></script>
+<script src="js/store.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html"><img src="img/pixel.svg" alt="" width="28" height="28">PIXEL</a>
+  <nav><a href="index.html"><span data-es="Inicio">Home</span></a><a href="download.html"><span data-es="Descargar">Download</span></a><a href="store.html" aria-current="page"><span data-es="Asset Store">Asset Store</span></a><a href="docs.html"><span data-es="Guía">Docs</span></a><a href="community.html"><span data-es="Comunidad">Community</span></a></nav>
+  <button id="lang" type="button">ES</button>
+</header>
+<main>
+
+<h1>PIXEL Asset Store</h1>
+<p class="lead"><span data-es="Recursos gratuitos (CC0) y plugins para PIXEL. Sin cuentas ni pagos.">Free (CC0) assets and plugins for PIXEL. No accounts, no payments.</span></p>
+<div class="filters">
+  <input type="search" id="query" aria-label="Search">
+  <select id="category" aria-label="Category"></select>
+</div>
+<div id="store" class="store" aria-live="polite"></div>
+<h2><span data-es="Publica tu recurso">Publish your asset</span></h2>
+<p><span data-es="Abre un pull request que añada tu archivo a web/store/files y su ficha a web/data/assets.json.">Open a pull request adding your file to web/store/files and its entry to web/data/assets.json.</span></p>
+
+</main>
+<footer>
+  <p><strong>PIXEL</strong> — Free. Open Source. Built for Creators.</p>
+  <p><span data-es="Un proyecto de Iker's Studio. Código bajo Apache-2.0.">A project by Iker's Studio. Code under Apache-2.0.</span>
+  <a href="https://github.com/IkerPlays/PIXEL">GitHub</a></p>
+</footer>
+</body>
+</html>

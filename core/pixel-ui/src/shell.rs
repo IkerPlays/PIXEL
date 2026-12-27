@@ -1,0 +1,590 @@
+//! The window layout common to all applications: menu bar, toolbar, dockable panels
+//! (bottom tabs on narrow screens), status bar, notifications and settings.
+
+use crate::dialogs::{self, Browser, DialogKind, Request};
+use crate::i18n::{languages, Strings};
+use crate::theme::Palette;
+use crate::updates::{artifact_name, Updater};
+use egui::{Key, KeyboardShortcut, Modifiers};
+use pixel_core::AppInfo;
+use pixel_settings::{Settings, ThemeChoice};
+use std::path::PathBuf;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Dock {
+    Left,
+    Right,
+    Bottom,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct PanelSpec {
+    pub id: &'static str,
+    /// Localization key.
+    pub title: &'static str,
+    pub dock: Dock,
+    /// Initial width (side panels) or height (bottom panel).
+    pub size: f32,
+}
+
+/// What an application provides; the shell does the rest.
+pub trait PixelApp: 'static {
+    fn info(&self) -> AppInfo;
+    fn panels(&self) -> Vec<PanelSpec>;
+    fn panel(&mut self, id: &str, ui: &mut egui::Ui, shell: &mut Shell);
+    fn workspace(&mut self, ui: &mut egui::Ui, shell: &mut Shell);
+    fn toolbar(&mut self, _ui: &mut egui::Ui, _shell: &mut Shell) {}
+    /// Application menus, placed before the shared View and Settings menus.
+    fn menus(&mut self, _ui: &mut egui::Ui, _shell: &mut Shell) {}
+    fn status(&self) -> String {
+        String::new()
+    }
+    /// Keyboard shortcuts, timers and modal windows. Called once per frame.
+    fn update(&mut self, _ctx: &egui::Context, _shell: &mut Shell) {}
+    /// A file chosen in a dialog (`tag` identifies the request).
+    fn file_chosen(&mut self, tag: &str, path: PathBuf, shell: &mut Shell);
+    /// A file dropped on the window.
+    fn file_dropped(&mut self, path: PathBuf, shell: &mut Shell);
+}
+
+struct Toast {
+    text: String,
+    error: bool,
+    until: f64,
+}
+
+pub struct Shell {
+    pub settings: Settings,
+    strings: Strings,
+    settings_path: Option<PathBuf>,
+    toasts: Vec<Toast>,
+    pending_toasts: Vec<(String, bool)>,
+    request: Option<Request>,
+    browser: Option<Browser>,
+    restyle: bool,
+    about: bool,
+    compact: bool,
+    mobile_tab: Option<&'static str>,
+    updater: Updater,
+    /// The application whose package is installed (the Hub hosts several).
+    package: Option<&'static str>,
+}
+
+impl Shell {
+    pub fn new(settings: Settings, settings_path: Option<PathBuf>) -> Self {
+        Self {
+            strings: Strings::load(&settings.language),
+            settings,
+            settings_path,
+            toasts: Vec::new(),
+            pending_toasts: Vec::new(),
+            request: None,
+            browser: None,
+            restyle: true,
+            about: false,
+            compact: false,
+            mobile_tab: None,
+            updater: Updater::Idle,
+            package: None,
+        }
+    }
+
+    pub fn load() -> Self {
+        let path = Settings::file_in(&pixel_platform::config_dir());
+        Self::new(Settings::load(&path), Some(path))
+    }
+
+    pub fn t(&self, key: &str) -> String {
+        self.strings.get(key)
+    }
+
+    /// True on narrow screens such as phones.
+    pub fn compact(&self) -> bool {
+        self.compact
+    }
+
+    pub fn info(&mut self, text: impl Into<String>) {
+        self.pending_toasts.push((text.into(), false));
+    }
+
+    pub fn error(&mut self, text: impl std::fmt::Display) {
+        log::error!("{text}");
+        self.pending_toasts.push((text.to_string(), true));
+    }
+
+    /// Reports the outcome of an operation.
+    pub fn report<E: std::fmt::Display>(&mut self, result: Result<(), E>, success: &str) {
+        match result {
+            Ok(()) => self.info(success.to_owned()),
+            Err(e) => self.error(e),
+        }
+    }
+
+    pub fn last_message(&self) -> Option<&str> {
+        self.pending_toasts
+            .last()
+            .map(|(t, _)| t.as_str())
+            .or_else(|| self.toasts.last().map(|t| t.text.as_str()))
+    }
+
+    fn ask(&mut self, kind: DialogKind, tag: &'static str, title: &str, extensions: &'static [&'static str], file_name: &str) {
+        self.request = Some(Request {
+            kind,
+            tag,
+            title: self.t(title),
+            extensions,
+            file_name: file_name.to_owned(),
+        });
+    }
+
+    pub fn open(&mut self, tag: &'static str, title: &str, extensions: &'static [&'static str]) {
+        self.ask(DialogKind::Open, tag, title, extensions, "");
+    }
+
+    pub fn open_many(&mut self, tag: &'static str, title: &str, extensions: &'static [&'static str]) {
+        self.ask(DialogKind::OpenMany, tag, title, extensions, "");
+    }
+
+    pub fn save(&mut self, tag: &'static str, title: &str, file_name: &str, extensions: &'static [&'static str]) {
+        self.ask(DialogKind::Save, tag, title, extensions, file_name);
+    }
+
+    pub fn pick_folder(&mut self, tag: &'static str, title: &str) {
+        self.ask(DialogKind::Folder, tag, title, &[], "");
+    }
+
+    /// True once when the shortcut for `action` is pressed. Settings may override `default`.
+    pub fn shortcut(&self, ctx: &egui::Context, action: &str, default: &str) -> bool {
+        let text = self.settings.shortcuts.get(action).map_or(default, String::as_str);
+        let Some(shortcut) = parse_shortcut(text) else {
+            return false;
+        };
+        // Do not steal keys from text fields.
+        if ctx.egui_wants_keyboard_input() {
+            return false;
+        }
+        ctx.input_mut(|i| i.consume_shortcut(&shortcut))
+    }
+
+    /// Re-applies theme and accent on the next frame.
+    pub fn restyle(&mut self) {
+        self.restyle = true;
+    }
+
+    fn update_channel_allows_previews(&self) -> bool {
+        self.settings.extra.get("preview_updates") == Some(&true.into())
+    }
+
+    pub(crate) fn start_update_check(&mut self, app_id: &'static str, manual: bool) {
+        self.package = Some(app_id);
+        let automatic = self.settings.extra.get("check_updates") != Some(&false.into());
+        if (manual || automatic) && matches!(self.updater, Updater::Idle | Updater::Available(_)) {
+            let previews = self.update_channel_allows_previews();
+            self.updater = Updater::check(artifact_name(app_id), previews, manual);
+        }
+    }
+
+    fn update_banner(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        match std::mem::take(&mut self.updater) {
+            Updater::Idle => {}
+            Updater::Checking(job, manual) => match job.poll() {
+                None => {
+                    ctx.request_repaint_after(std::time::Duration::from_millis(300));
+                    self.updater = Updater::Checking(job, manual);
+                }
+                Some(Some(Ok(Some(update)))) => {
+                    self.updater = Updater::Available(update);
+                    ctx.request_repaint();
+                }
+                Some(Some(Ok(None))) if manual => self.info(self.t("PIXEL is up to date")),
+                Some(Some(Err(e))) if manual => self.error(e),
+                _ => {}
+            },
+            Updater::Available(update) => {
+                let mut keep = true;
+                let mut install = false;
+                egui::Panel::top("pixel-update").show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.strong(format!("{} {}", self.t("New version available:"), update.version));
+                        if update.package.is_some() {
+                            install = ui.button(self.t("Update")).clicked();
+                        } else {
+                            ui.hyperlink_to(self.t("Open download page"), &update.page);
+                        }
+                        keep = !ui.button(self.t("Later")).clicked();
+                    });
+                });
+                if install {
+                    self.updater = Updater::install(update);
+                    ctx.request_repaint();
+                } else if keep {
+                    self.updater = Updater::Available(update);
+                }
+            }
+            Updater::Installing(job, update) => match job.poll() {
+                None => {
+                    egui::Panel::top("pixel-update").show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spinner();
+                            ui.label(self.t("Downloading update…"));
+                        });
+                    });
+                    self.updater = Updater::Installing(job, update);
+                }
+                Some(Some(Ok(pixel_update::Outcome::Restart(program)))) => {
+                    self.updater = Updater::Ready(program);
+                    ctx.request_repaint();
+                }
+                Some(Some(Ok(pixel_update::Outcome::HandedOff(message)))) => self.info(message),
+                Some(Some(Err(e))) => {
+                    self.error(e);
+                    self.updater = Updater::Available(update);
+                }
+                Some(None) => self.error("the update stopped unexpectedly"),
+            },
+            Updater::Ready(program) => {
+                let mut restart = false;
+                egui::Panel::top("pixel-update").show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.strong(self.t("Update installed. Save your work, then restart."));
+                        restart = ui.button(self.t("Restart")).clicked();
+                    });
+                });
+                if restart {
+                    match pixel_update::restart(&program) {
+                        Ok(()) => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+                        Err(e) => self.error(e),
+                    }
+                }
+                self.updater = Updater::Ready(program);
+            }
+        }
+    }
+
+    fn persist(&mut self) {
+        if let Some(path) = &self.settings_path {
+            if let Err(e) = self.settings.save(path) {
+                self.error(format!("could not save settings: {e}"));
+            }
+        }
+    }
+}
+
+pub fn parse_shortcut(text: &str) -> Option<KeyboardShortcut> {
+    let mut modifiers = Modifiers::NONE;
+    let mut key = None;
+    for part in text.split('+').map(str::trim) {
+        match part.to_ascii_lowercase().as_str() {
+            "ctrl" | "cmd" => modifiers = modifiers.plus(Modifiers::COMMAND),
+            "shift" => modifiers = modifiers.plus(Modifiers::SHIFT),
+            "alt" => modifiers = modifiers.plus(Modifiers::ALT),
+            _ => key = Key::from_name(part),
+        }
+    }
+    key.map(|k| KeyboardShortcut::new(modifiers, k))
+}
+
+/// Runs an application inside the shared shell.
+pub struct Host<A: PixelApp> {
+    pub app: A,
+    pub shell: Shell,
+}
+
+impl<A: PixelApp> Host<A> {
+    pub fn new(app: A, shell: Shell) -> Self {
+        Self { app, shell }
+    }
+
+    fn deliver(&mut self, tag: &str, paths: Vec<PathBuf>) {
+        for path in paths {
+            self.app.file_chosen(tag, path, &mut self.shell);
+        }
+    }
+
+    /// Lays out one frame. Used by the window and by headless tests.
+    pub fn frame(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        let info = self.app.info();
+        let mobile = pixel_platform::is_mobile();
+        if std::mem::take(&mut self.shell.restyle) {
+            Palette::load(self.shell.settings.theme).apply(&ctx, info.accent, mobile);
+            ctx.set_zoom_factor(self.shell.settings.ui_scale.clamp(0.6, 2.5));
+        }
+        self.shell.compact = ui.available_width() < 700.0;
+
+        let dropped: Vec<PathBuf> = ctx.input(|i| {
+            i.raw
+                .dropped_files
+                .iter()
+                .map(|f| f.path().to_path_buf())
+                .filter(|p| p.is_file() || p.is_dir())
+                .collect()
+        });
+        for path in dropped {
+            self.app.file_dropped(path, &mut self.shell);
+        }
+        if self.shell.browser.is_none() {
+            self.app.update(&ctx, &mut self.shell);
+        }
+
+        let [r, g, b] = info.accent;
+        egui::Panel::top("pixel-menu").show(ui, |ui| {
+            egui::MenuBar::new().ui(ui, |ui| {
+                ui.label(
+                    egui::RichText::new(info.name)
+                        .strong()
+                        .color(egui::Color32::from_rgb(r, g, b)),
+                );
+                self.app.menus(ui, &mut self.shell);
+                self.shared_menus(ui);
+            });
+        });
+        egui::Panel::top("pixel-toolbar").show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| self.app.toolbar(ui, &mut self.shell));
+        });
+        egui::Panel::bottom("pixel-status").show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.small(self.app.status());
+                if !self.shell.compact {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.small(format!("PIXEL {}", pixel_core::build_version()));
+                    });
+                }
+            });
+        });
+        self.shell.update_banner(ui);
+        let panels = self.app.panels();
+        if self.shell.compact {
+            self.mobile_panels(ui, &panels);
+        } else {
+            self.docked_panels(ui, &panels);
+        }
+        let background = Palette::load(self.shell.settings.theme).background();
+        egui::CentralPanel::default()
+            .frame(egui::Frame::default().fill(background))
+            .show(ui, |ui| self.app.workspace(ui, &mut self.shell));
+
+        self.overlays(&ctx, info);
+
+        if let Some(request) = self.shell.request.take() {
+            let tag = request.tag;
+            let (paths, browser) = dialogs::start(request);
+            self.shell.browser = browser;
+            self.deliver(tag, paths);
+            ctx.request_repaint();
+        }
+    }
+
+    fn dock_of(&self, spec: &PanelSpec) -> Option<Dock> {
+        match self.shell.settings.workspace.get(&self.panel_key(spec.id)).and_then(|v| v.as_str()) {
+            Some("hidden") => None,
+            Some("left") => Some(Dock::Left),
+            Some("right") => Some(Dock::Right),
+            _ => Some(spec.dock),
+        }
+    }
+
+    fn panel_key(&self, panel: &str) -> String {
+        format!("{}.panel.{panel}", self.app.info().id)
+    }
+
+    fn docked_panels(&mut self, ui: &mut egui::Ui, panels: &[PanelSpec]) {
+        // The bottom panel goes first so that it spans the whole window.
+        for dock in [Dock::Bottom, Dock::Left, Dock::Right] {
+            let here: Vec<PanelSpec> = panels
+                .iter()
+                .filter(|p| self.dock_of(p) == Some(dock))
+                .copied()
+                .collect();
+            let Some(size) = here.iter().map(|p| p.size).reduce(f32::max) else {
+                continue;
+            };
+            let id = ("pixel-dock", dock as u8);
+            let panel = match dock {
+                Dock::Left => egui::Panel::left(id),
+                Dock::Right => egui::Panel::right(id),
+                Dock::Bottom => egui::Panel::bottom(id),
+            };
+            panel.resizable(true).default_size(size).show(ui, |ui| {
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        for spec in here {
+                            ui.strong(self.shell.t(spec.title));
+                            ui.push_id(spec.id, |ui| self.app.panel(spec.id, ui, &mut self.shell));
+                            ui.separator();
+                        }
+                    });
+            });
+        }
+    }
+
+    fn mobile_panels(&mut self, ui: &mut egui::Ui, panels: &[PanelSpec]) {
+        egui::Panel::bottom("pixel-tabs").show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                for spec in panels {
+                    let open = self.shell.mobile_tab == Some(spec.id);
+                    if ui.selectable_label(open, self.shell.t(spec.title)).clicked() {
+                        self.shell.mobile_tab = (!open).then_some(spec.id);
+                    }
+                }
+            });
+        });
+        if let Some(spec) = panels.iter().find(|p| Some(p.id) == self.shell.mobile_tab) {
+            let height = ui.available_height() * 0.45;
+            egui::Panel::bottom("pixel-sheet")
+                .exact_size(height)
+                .show(ui, |ui| {
+                    egui::ScrollArea::vertical()
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| self.app.panel(spec.id, ui, &mut self.shell));
+                });
+        }
+    }
+
+    fn shared_menus(&mut self, ui: &mut egui::Ui) {
+        let shell = &mut self.shell;
+        let panels = self.app.panels();
+        let app_id = self.app.info().id;
+        let mut changed = false;
+        ui.menu_button(shell.t("View"), |ui| {
+            for spec in panels {
+                ui.menu_button(shell.t(spec.title), |ui| {
+                    let key = format!("{app_id}.panel.{}", spec.id);
+                    let mut choices = vec![("Show or hide", "hidden")];
+                    if spec.dock != Dock::Bottom {
+                        choices.extend([("Dock left", "left"), ("Dock right", "right")]);
+                    }
+                    for (label, value) in choices {
+                        if ui.button(shell.t(label)).clicked() {
+                            let hidden = shell.settings.workspace.get(&key)
+                                == Some(&"hidden".into());
+                            if value == "hidden" && hidden {
+                                shell.settings.workspace.remove(&key);
+                            } else {
+                                shell.settings.workspace.insert(key.clone(), value.into());
+                            }
+                            changed = true;
+                            ui.close();
+                        }
+                    }
+                });
+            }
+        });
+        ui.menu_button(shell.t("Settings"), |ui| {
+            ui.label(shell.t("Theme"));
+            for (choice, label) in [
+                (ThemeChoice::Dark, "Dark"),
+                (ThemeChoice::Light, "Light"),
+                (ThemeChoice::Custom, "Custom"),
+            ] {
+                let label = shell.t(label);
+                if ui.radio_value(&mut shell.settings.theme, choice, label).changed() {
+                    changed = true;
+                    shell.restyle = true;
+                }
+            }
+            ui.separator();
+            ui.label(shell.t("Language"));
+            for (code, name) in languages() {
+                if ui.radio_value(&mut shell.settings.language, code.to_owned(), name).changed() {
+                    shell.strings = Strings::load(code);
+                    changed = true;
+                }
+            }
+            ui.separator();
+            ui.label(shell.t("Interface scale"));
+            for scale in [0.8, 1.0, 1.25, 1.5] {
+                let label = format!("{}%", (scale * 100.0) as u32);
+                if ui.radio_value(&mut shell.settings.ui_scale, scale, label).changed() {
+                    changed = true;
+                    shell.restyle = true;
+                }
+            }
+            ui.separator();
+            for (key, label, default) in [
+                ("check_updates", "Check for updates automatically", true),
+                ("preview_updates", "Include development versions", false),
+            ] {
+                let mut on = shell.settings.extra.get(key).and_then(|v| v.as_bool()).unwrap_or(default);
+                if ui.checkbox(&mut on, shell.t(label)).changed() {
+                    shell.settings.extra.insert(key.into(), on.into());
+                    changed = true;
+                }
+            }
+            if ui.button(shell.t("Check for updates now")).clicked() {
+                let id = shell.package.unwrap_or(app_id);
+                shell.start_update_check(id, true);
+                ui.close();
+            }
+            ui.separator();
+            if ui.button(shell.t("About")).clicked() {
+                shell.about = true;
+                ui.close();
+            }
+        });
+        if changed {
+            shell.persist();
+        }
+    }
+
+    fn overlays(&mut self, ctx: &egui::Context, info: AppInfo) {
+        let shell = &mut self.shell;
+        if shell.about {
+            let close = egui::Modal::new(egui::Id::unique("pixel-about")).show(ctx, |ui| {
+                ui.heading(info.name);
+                ui.label(info.tagline);
+                ui.label(format!("Version {}", pixel_core::build_version()));
+                ui.label("Free. Open Source. Built for Creators.");
+                ui.label("A project by Iker's Studio — Apache-2.0");
+                ui.button(shell.t("Close")).clicked()
+            });
+            if close.inner || close.should_close() {
+                shell.about = false;
+            }
+        }
+        if let Some(browser) = &mut shell.browser {
+            let cancel = shell.strings.get("Cancel");
+            let confirm = shell.strings.get("OK");
+            if let Some((tag, paths)) = browser.show(ctx, &cancel, &confirm) {
+                shell.browser = None;
+                self.deliver(tag, paths);
+                ctx.request_repaint();
+            }
+        }
+        let now = ctx.input(|i| i.time);
+        let shell = &mut self.shell;
+        for (text, error) in shell.pending_toasts.drain(..) {
+            let until = now + if error { 8.0 } else { 3.5 };
+            shell.toasts.push(Toast { text, error, until });
+        }
+        shell.toasts.retain(|t| t.until > now);
+        if shell.toasts.is_empty() {
+            return;
+        }
+        egui::Area::new(egui::Id::unique("pixel-toasts"))
+            .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-12.0, -40.0))
+            .order(egui::Order::Foreground)
+            .interactable(false)
+            .show(ctx, |ui| {
+                for toast in &shell.toasts {
+                    egui::Frame::popup(ui.style()).show(ui, |ui| {
+                        ui.set_max_width(360.0);
+                        if toast.error {
+                            ui.colored_label(ui.visuals().error_fg_color, &toast.text);
+                        } else {
+                            ui.label(&toast.text);
+                        }
+                    });
+                }
+            });
+        ctx.request_repaint_after(std::time::Duration::from_millis(500));
+    }
+}
+
+impl<A: PixelApp> eframe::App for Host<A> {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.frame(ui);
+    }
+}

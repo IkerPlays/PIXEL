@@ -1,0 +1,368 @@
+use crate::raster::{composite, BlendMode, Brush, Raster, Rect};
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Layer {
+    /// Stable within a document; used by the undo history.
+    pub id: u64,
+    pub name: String,
+    pub visible: bool,
+    pub opacity: f32,
+    pub blend: BlendMode,
+    pub raster: Raster,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Document {
+    pub width: usize,
+    pub height: usize,
+    /// Bottom layer first.
+    pub layers: Vec<Layer>,
+    pub active: usize,
+    next_id: u64,
+}
+
+impl Document {
+    pub fn new(width: usize, height: usize) -> Self {
+        let size = Raster::new(width, height);
+        let mut doc = Self {
+            width: size.width,
+            height: size.height,
+            layers: Vec::new(),
+            active: 0,
+            next_id: 1,
+        };
+        doc.add_layer("Layer 1");
+        doc
+    }
+
+    /// Adds a transparent layer above the active one and selects it.
+    pub fn add_layer(&mut self, name: &str) -> &mut Layer {
+        let layer = Layer {
+            id: self.next_id,
+            name: name.to_owned(),
+            visible: true,
+            opacity: 1.0,
+            blend: BlendMode::Normal,
+            raster: Raster::new(self.width, self.height),
+        };
+        self.next_id += 1;
+        let at = if self.layers.is_empty() { 0 } else { self.active + 1 };
+        self.layers.insert(at, layer);
+        self.active = at;
+        &mut self.layers[at]
+    }
+
+    pub fn duplicate_active(&mut self) {
+        let mut copy = self.layers[self.active].clone();
+        copy.id = self.next_id;
+        copy.name.push_str(" copy");
+        self.next_id += 1;
+        self.active += 1;
+        self.layers.insert(self.active, copy);
+    }
+
+    /// The last layer cannot be removed.
+    pub fn remove_active(&mut self) -> bool {
+        if self.layers.len() <= 1 {
+            return false;
+        }
+        self.layers.remove(self.active);
+        self.active = self.active.min(self.layers.len() - 1);
+        true
+    }
+
+    /// Moves the active layer up (`+1`) or down (`-1`).
+    pub fn move_active(&mut self, delta: isize) {
+        let target = self.active as isize + delta;
+        if target >= 0 && (target as usize) < self.layers.len() {
+            self.layers.swap(self.active, target as usize);
+            self.active = target as usize;
+        }
+    }
+
+    pub fn resize(&mut self, width: usize, height: usize) {
+        let size = Raster::new(width, height);
+        self.width = size.width;
+        self.height = size.height;
+        for layer in &mut self.layers {
+            let mut next = Raster::new(self.width, self.height);
+            next.blit(&layer.raster);
+            layer.raster = next;
+        }
+    }
+
+    /// Composites the visible layers inside `rect` into `out` (same size as the document).
+    pub fn flatten_into(&self, out: &mut Raster, rect: Rect) {
+        for y in rect.y0..rect.y1 {
+            for x in rect.x0..rect.x1 {
+                let i = (y * self.width + x) * 4;
+                let dst = &mut out.pixels[i..i + 4];
+                dst.fill(0);
+                for layer in self.layers.iter().filter(|l| l.visible) {
+                    let src = layer.raster.pixel(x, y);
+                    composite(dst, src, layer.opacity, layer.blend);
+                }
+            }
+        }
+    }
+
+    pub fn flatten(&self) -> Raster {
+        let mut out = Raster::new(self.width, self.height);
+        let all = out.full_rect();
+        self.flatten_into(&mut out, all);
+        out
+    }
+}
+
+enum Edit {
+    Pixels {
+        layer: u64,
+        rect: Rect,
+        data: Vec<u8>,
+    },
+    Whole(Box<Document>),
+}
+
+impl Edit {
+    fn bytes(&self) -> usize {
+        match self {
+            Edit::Pixels { data, .. } => data.len(),
+            Edit::Whole(doc) => doc.layers.len() * doc.width * doc.height * 4,
+        }
+    }
+
+    /// Applies the edit and returns its inverse.
+    fn swap(self, doc: &mut Document) -> Option<Edit> {
+        match self {
+            Edit::Pixels { layer, rect, data } => {
+                let target = doc.layers.iter_mut().find(|l| l.id == layer)?;
+                let previous = target.raster.copy_rect(rect);
+                target.raster.paste_rect(rect, &data);
+                Some(Edit::Pixels {
+                    layer,
+                    rect,
+                    data: previous,
+                })
+            }
+            Edit::Whole(mut other) => {
+                std::mem::swap(doc, &mut other);
+                Some(Edit::Whole(other))
+            }
+        }
+    }
+}
+
+/// Undo/redo with a memory budget.
+pub struct History {
+    undo: Vec<Edit>,
+    redo: Vec<Edit>,
+    budget: usize,
+}
+
+impl Default for History {
+    fn default() -> Self {
+        Self {
+            undo: Vec::new(),
+            redo: Vec::new(),
+            budget: 256 << 20,
+        }
+    }
+}
+
+impl History {
+    fn push(&mut self, edit: Edit) {
+        self.redo.clear();
+        self.undo.push(edit);
+        let mut used: usize = self.undo.iter().map(Edit::bytes).sum();
+        while used > self.budget && self.undo.len() > 1 {
+            used -= self.undo.remove(0).bytes();
+        }
+    }
+
+    /// Call before a structural change (layers, size, filters).
+    pub fn snapshot(&mut self, doc: &Document) {
+        self.push(Edit::Whole(Box::new(doc.clone())));
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    pub fn undo(&mut self, doc: &mut Document) -> bool {
+        match self.undo.pop().and_then(|e| e.swap(doc)) {
+            Some(inverse) => {
+                self.redo.push(inverse);
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn redo(&mut self, doc: &mut Document) -> bool {
+        match self.redo.pop().and_then(|e| e.swap(doc)) {
+            Some(inverse) => {
+                self.undo.push(inverse);
+                true
+            }
+            None => false,
+        }
+    }
+}
+
+/// One brush or eraser stroke. Coverage is accumulated in a mask so overlapping
+/// dabs of the same stroke do not stack opacity.
+pub struct Stroke {
+    brush: Brush,
+    layer: u64,
+    before: Raster,
+    mask: Vec<u8>,
+    last: Option<(f32, f32, f32)>,
+    bounds: Option<Rect>,
+}
+
+impl Stroke {
+    pub fn begin(doc: &Document, brush: Brush) -> Self {
+        let layer = &doc.layers[doc.active];
+        Self {
+            brush,
+            layer: layer.id,
+            before: layer.raster.clone(),
+            mask: vec![0; doc.width * doc.height],
+            last: None,
+            bounds: None,
+        }
+    }
+
+    /// Extends the stroke to `(x, y)` with `pressure` in 0..=1. Returns the changed area.
+    pub fn extend(&mut self, doc: &mut Document, x: f32, y: f32, pressure: f32) -> Option<Rect> {
+        let layer = doc.layers.iter_mut().find(|l| l.id == self.layer)?;
+        let (fx, fy, fp) = self.last.unwrap_or((x, y, pressure));
+        let distance = (x - fx).hypot(y - fy);
+        let step = (self.brush.size * 0.12).max(0.5);
+        let count = (distance / step).ceil().max(1.0) as usize;
+        let mut dirty: Option<Rect> = None;
+        for i in 1..=count {
+            let t = i as f32 / count as f32;
+            let p = fp + (pressure - fp) * t;
+            let radius = (self.brush.size * 0.5 * p.clamp(0.05, 1.0)).max(0.5);
+            let (cx, cy) = (fx + (x - fx) * t, fy + (y - fy) * t);
+            if let Some(r) = self.dab(&mut layer.raster, cx, cy, radius) {
+                dirty = Some(dirty.map_or(r, |d| d.union(r)));
+            }
+        }
+        self.last = Some((x, y, pressure));
+        if let Some(d) = dirty {
+            self.bounds = Some(self.bounds.map_or(d, |b| b.union(d)));
+        }
+        dirty
+    }
+
+    fn dab(&mut self, target: &mut Raster, cx: f32, cy: f32, radius: f32) -> Option<Rect> {
+        let reach = radius + 1.0;
+        let x0 = (cx - reach).floor().max(0.0) as usize;
+        let y0 = (cy - reach).floor().max(0.0) as usize;
+        let x1 = ((cx + reach).ceil().max(0.0) as usize).min(target.width);
+        let y1 = ((cy + reach).ceil().max(0.0) as usize).min(target.height);
+        if x0 >= x1 || y0 >= y1 {
+            return None;
+        }
+        // Width of the soft edge: at least one pixel for antialiasing.
+        let soft = (radius * (1.0 - self.brush.hardness)).max(1.0);
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let d = (x as f32 + 0.5 - cx).hypot(y as f32 + 0.5 - cy);
+                let coverage = ((radius + 0.5 - d) / soft).clamp(0.0, 1.0);
+                let value = (coverage * 255.0) as u8;
+                let m = &mut self.mask[y * target.width + x];
+                if value <= *m {
+                    continue;
+                }
+                *m = value;
+                let amount = value as f32 / 255.0 * self.brush.opacity;
+                let mut px = self.before.pixel(x, y);
+                if self.brush.eraser {
+                    px[3] = (px[3] as f32 * (1.0 - amount) + 0.5) as u8;
+                } else {
+                    composite(&mut px, self.brush.color, amount, BlendMode::Normal);
+                }
+                target.set_pixel(x, y, px);
+            }
+        }
+        Some(Rect { x0, y0, x1, y1 })
+    }
+
+    /// Ends the stroke and records it for undo.
+    pub fn finish(self, history: &mut History) {
+        if let Some(rect) = self.bounds {
+            history.push(Edit::Pixels {
+                layer: self.layer,
+                rect,
+                data: self.before.copy_rect(rect),
+            });
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn draw_erase_undo_redo() {
+        let mut doc = Document::new(64, 64);
+        let mut history = History::default();
+        let empty = doc.clone();
+        let mut stroke = Stroke::begin(&doc, Brush::default());
+        stroke.extend(&mut doc, 10.0, 32.0, 1.0);
+        stroke.extend(&mut doc, 50.0, 32.0, 1.0);
+        stroke.finish(&mut history);
+        let drawn = doc.clone();
+        assert_eq!(doc.flatten().pixel(30, 32), [20, 20, 24, 255]);
+
+        let eraser = Brush {
+            eraser: true,
+            ..Brush::default()
+        };
+        let mut stroke = Stroke::begin(&doc, eraser);
+        stroke.extend(&mut doc, 30.0, 32.0, 1.0);
+        stroke.finish(&mut history);
+        assert_eq!(doc.flatten().pixel(30, 32)[3], 0);
+
+        assert!(history.undo(&mut doc));
+        assert_eq!(doc, drawn);
+        assert!(history.undo(&mut doc));
+        assert_eq!(doc, empty);
+        assert!(history.redo(&mut doc));
+        assert_eq!(doc, drawn);
+    }
+
+    #[test]
+    fn layers_and_resize() {
+        let mut doc = Document::new(8, 8);
+        let mut history = History::default();
+        history.snapshot(&doc);
+        doc.add_layer("top").raster = Raster::filled(8, 8, [255, 0, 0, 255]);
+        assert_eq!(doc.flatten().pixel(0, 0), [255, 0, 0, 255]);
+        doc.layers[1].visible = false;
+        assert_eq!(doc.flatten().pixel(0, 0), [0, 0, 0, 0]);
+        doc.resize(16, 4);
+        assert_eq!((doc.width, doc.layers[1].raster.pixels.len()), (16, 256));
+        assert!(doc.remove_active());
+        assert!(!doc.remove_active());
+        assert!(history.undo(&mut doc));
+        assert_eq!((doc.width, doc.height, doc.layers.len()), (8, 8, 1));
+    }
+
+    #[test]
+    fn multiply_blend() {
+        let mut doc = Document::new(2, 2);
+        doc.layers[0].raster = Raster::filled(2, 2, [200, 100, 0, 255]);
+        let top = doc.add_layer("m");
+        top.blend = BlendMode::Multiply;
+        top.raster = Raster::filled(2, 2, [128, 128, 128, 255]);
+        assert_eq!(doc.flatten().pixel(0, 0), [100, 50, 0, 255]);
+    }
+}

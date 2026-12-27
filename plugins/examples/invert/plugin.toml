@@ -1,0 +1,8 @@
+id = "org.pixel.invert"
+name = "Invert colors"
+version = "1.0.0"
+api = "^1.0"
+description = "Inverts the color channels and keeps alpha."
+entry = "filter.wat"
+apps = ["pixel-draw"]
+permissions = ["image"]

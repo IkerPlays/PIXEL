@@ -1,0 +1,26 @@
+[package]
+name = "pixel-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+pixel-core.workspace = true
+pixel-platform.workspace = true
+pixel-settings.workspace = true
+pixel-renderer.workspace = true
+pixel-media.workspace = true
+pixel-update.workspace = true
+eframe.workspace = true
+egui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+rfd.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { workspace = true, features = ["android-native-activity"] }
+winit.workspace = true

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs — PIXEL</title>
+<meta name="description" content="PIXEL: free and open source creative suite by Iker's Studio.">
+<link rel="icon" href="img/pixel.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/site.js" defer></script>
+
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html"><img src="img/pixel.svg" alt="" width="28" height="28">PIXEL</a>
+  <nav><a href="index.html"><span data-es="Inicio">Home</span></a><a href="download.html"><span data-es="Descargar">Download</span></a><a href="store.html"><span data-es="Asset Store">Asset Store</span></a><a href="docs.html" aria-current="page"><span data-es="Guía">Docs</span></a><a href="community.html"><span data-es="Comunidad">Community</span></a></nav>
+  <button id="lang" type="button">ES</button>
+</header>
+<main>
+
+<h1><span data-es="Guía rápida">Quick start</span></h1>
+<h2><span data-es="Compilar desde el código">Build from source</span></h2>
+<p><span data-es="Necesitas Rust estable. En Linux, además: libasound2-dev.">You need stable Rust. On Linux also: libasound2-dev.</span></p>
+<pre><code>git clone https://github.com/IkerPlays/PIXEL
+cd PIXEL
+cargo run --release -p pixel-hub
+cargo run --release -p pixel-draw</code></pre>
+<h2><span data-es="Atajos comunes">Common shortcuts</span></h2>
+<table>
+  <tr><th><kbd>Ctrl</kbd>+<kbd>Z</kbd></th><td><span data-es="Deshacer">Undo</span></td></tr>
+  <tr><th><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></th><td><span data-es="Rehacer">Redo</span></td></tr>
+  <tr><th><kbd>Ctrl</kbd>+<kbd>S</kbd></th><td><span data-es="Guardar proyecto">Save project</span></td></tr>
+  <tr><th><kbd>B</kbd> / <kbd>E</kbd> / <kbd>H</kbd></th><td><span data-es="Pincel, goma y mover">Brush, eraser, pan</span></td></tr>
+  <tr><th><kbd>Space</kbd></th><td><span data-es="Reproducir o pausar (Motion, Video, Audio)">Play or pause (Motion, Video, Audio)</span></td></tr>
+</table>
+<h2>Plugins</h2>
+<p><span data-es="Los plugins son módulos WebAssembly aislados: no pueden leer tus archivos ni usar la red. Descomprime uno en la carpeta de plugins de PIXEL Draw (menú Filtros).">Plugins are sandboxed WebAssembly modules: they cannot read your files or use the network. Unzip one into the PIXEL Draw plugins folder (Filters menu).</span></p>
+<p><a href="https://github.com/IkerPlays/PIXEL/tree/main/docs"><span data-es="Documentación completa en GitHub">Full documentation on GitHub</span></a></p>
+
+</main>
+<footer>
+  <p><strong>PIXEL</strong> — Free. Open Source. Built for Creators.</p>
+  <p><span data-es="Un proyecto de Iker's Studio. Código bajo Apache-2.0.">A project by Iker's Studio. Code under Apache-2.0.</span>
+  <a href="https://github.com/IkerPlays/PIXEL">GitHub</a></p>
+</footer>
+</body>
+</html>
