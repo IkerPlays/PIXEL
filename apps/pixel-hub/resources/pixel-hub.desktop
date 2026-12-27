@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Hub
+Comment=Part of the PIXEL creative suite
+Exec=pixel-hub %F
+Icon=pixel-hub
+Categories=Graphics;2DGraphics;
+Terminal=false

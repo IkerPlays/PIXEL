@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Draw
+Comment=Part of the PIXEL creative suite
+Exec=pixel-draw %F
+Icon=pixel-draw
+Categories=Graphics;2DGraphics;
+Terminal=false

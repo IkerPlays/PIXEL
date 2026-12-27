@@ -1,0 +1,140 @@
+name: Build packages
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to stamp on the packages
+        default: 0.1.0-dev
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  PIXEL_BUILD_VERSION: ${{ inputs.version }}
+  VERSION: ${{ inputs.version }}
+
+# Each application and target is its own job, so one failure does not stop the others.
+jobs:
+  desktop:
+    name: ${{ matrix.app }} ${{ matrix.target.os }} ${{ matrix.target.arch }}
+    runs-on: ${{ matrix.target.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [pixel-draw, pixel-hub]
+        target:
+          - { os: windows, arch: x64, runner: windows-latest, triple: x86_64-pc-windows-msvc }
+          - { os: windows, arch: arm64, runner: windows-latest, triple: aarch64-pc-windows-msvc }
+          - { os: linux, arch: x64, runner: ubuntu-22.04, triple: x86_64-unknown-linux-gnu }
+          - { os: linux, arch: arm64, runner: ubuntu-22.04-arm, triple: aarch64-unknown-linux-gnu }
+          - { os: macos, arch: x64, runner: macos-latest, triple: x86_64-apple-darwin }
+          - { os: macos, arch: arm64, runner: macos-latest, triple: aarch64-apple-darwin }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
+      - name: Linux dependencies
+        if: matrix.target.os == 'linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y libasound2-dev libxkbcommon-dev rpm zip
+          tool=appimagetool-$(uname -m).AppImage
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" "https://github.com/AppImage/appimagetool/releases/download/continuous/$tool"
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool" >> "$GITHUB_ENV"
+      - name: Compile
+        shell: bash
+        run: |
+          rustup target add ${{ matrix.target.triple }}
+          cargo build --release --locked -p ${{ matrix.app }} --target ${{ matrix.target.triple }}
+      - name: Apple certificate (optional)
+        if: matrix.target.os == 'macos'
+        env:
+          CERT: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          [ -n "$CERT" ] || exit 0
+          echo "$CERT" | base64 -d > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p ci "$RUNNER_TEMP/ci.keychain"
+          security set-keychain-settings "$RUNNER_TEMP/ci.keychain"
+          security unlock-keychain -p ci "$RUNNER_TEMP/ci.keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$RUNNER_TEMP/ci.keychain" -P "$PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci "$RUNNER_TEMP/ci.keychain" >/dev/null
+          security list-keychains -d user -s "$RUNNER_TEMP/ci.keychain" login.keychain
+          echo "APPLE_SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+      - name: Package
+        shell: bash
+        env:
+          WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          binary=target/${{ matrix.target.triple }}/release/${{ matrix.app }}
+          case ${{ matrix.target.os }} in
+            windows) scripts/packaging/windows.sh ${{ matrix.app }} "$VERSION" ${{ matrix.target.arch }} "$binary.exe" dist ;;
+            linux) scripts/packaging/linux.sh ${{ matrix.app }} "$VERSION" ${{ matrix.target.arch }} "$binary" dist ;;
+            macos) scripts/packaging/macos.sh ${{ matrix.app }} "$VERSION" ${{ matrix.target.arch }} "$binary" dist ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.app }}-${{ matrix.target.os }}-${{ matrix.target.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  android:
+    name: ${{ matrix.app }} android arm64
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [pixel-draw, pixel-hub]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
+      - name: Android tools
+        run: |
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --locked
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          echo "BUNDLETOOL=$RUNNER_TEMP/bundletool.jar" >> "$GITHUB_ENV"
+      - name: Build and package
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: scripts/packaging/android.sh ${{ matrix.app }} "$VERSION" dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.app }}-android-arm64
+          path: dist/*
+          if-no-files-found: error
+
+  ios:
+    name: ${{ matrix.app }} ios arm64
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [pixel-draw, pixel-hub]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
+      - name: Compile and package (unsigned)
+        run: |
+          rustup target add aarch64-apple-ios
+          cargo build --release --locked -p ${{ matrix.app }} --bin ${{ matrix.app }} --target aarch64-apple-ios
+          scripts/packaging/ios.sh ${{ matrix.app }} "$VERSION" target/aarch64-apple-ios/release/${{ matrix.app }} dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.app }}-ios-arm64
+          path: dist/*
+          if-no-files-found: error

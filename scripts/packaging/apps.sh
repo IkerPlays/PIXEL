@@ -1,0 +1,8 @@
+# Sourced by the packaging scripts: the applications that can be packaged.
+app_label() {
+  case "$1" in
+    pixel-draw) echo Draw ;;
+    pixel-hub) echo Hub ;;
+    *) echo "unknown application: $1" >&2; return 1 ;;
+  esac
+}

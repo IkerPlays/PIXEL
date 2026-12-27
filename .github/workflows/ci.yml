@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal -c rustfmt,clippy --no-self-update && rustup default stable
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libxkbcommon-dev rpm zip ffmpeg
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Build
+        run: cargo build --locked --workspace
+      - name: Unit and integration tests
+        run: set -o pipefail; cargo test --locked 2>&1 | tee test.log
+        env:
+          PIXEL_REQUIRE_FFMPEG: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostic-logs
+          path: test.log

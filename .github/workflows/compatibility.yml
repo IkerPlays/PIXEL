@@ -1,0 +1,43 @@
+name: Compatibility
+
+on:
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: tests ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, windows-latest, windows-11-arm, macos-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libxkbcommon-dev rpm zip
+      # Core logic, import/export, project format, plugins and the headless interface.
+      - run: cargo test --locked
+
+  startup:
+    name: window startup (Linux, software rendering)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev libxkbcommon-dev rpm zip xvfb libxkbcommon-x11-0 libegl1 libegl-mesa0 libgl1-mesa-dri
+      - run: cargo build --locked -p pixel-draw -p pixel-hub
+      - name: Each window must stay open
+        run: |
+          for app in pixel-draw pixel-hub; do
+            status=0
+            xvfb-run -a timeout 15 target/debug/$app || status=$?
+            [ "$status" = 124 ] || { echo "$app exited with $status"; exit 1; }
+          done
