@@ -47,3 +47,4 @@ th, td { border-bottom: 1px solid var(--line); padding: .6rem; text-align: left;
 pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; overflow-x: auto; }
 kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 .35rem; }
 footer { border-top: 1px solid var(--line); padding: 1.5rem clamp(1rem, 5vw, 4rem); color: var(--muted); }
+.soon { display: inline-block; border: 1px solid var(--line); border-radius: 99px; padding: 0 .6rem; color: var(--muted); }

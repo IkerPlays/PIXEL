@@ -3,8 +3,16 @@
 use std::collections::HashMap;
 
 const BUNDLES: &[(&str, &str, &str)] = &[
-    ("en", "English", include_str!("../../../shared/localization/en.json")),
-    ("es", "Español", include_str!("../../../shared/localization/es.json")),
+    (
+        "en",
+        "English",
+        include_str!("../../../shared/localization/en.json"),
+    ),
+    (
+        "es",
+        "Español",
+        include_str!("../../../shared/localization/es.json"),
+    ),
 ];
 
 pub fn languages() -> impl Iterator<Item = (&'static str, &'static str)> {

@@ -80,7 +80,9 @@ mod tests {
         let loaded = Settings::load(&path);
         assert_eq!(loaded.theme, ThemeChoice::Light);
         loaded.save(&path).unwrap();
-        assert!(std::fs::read_to_string(&path).unwrap().contains("future_key"));
+        assert!(std::fs::read_to_string(&path)
+            .unwrap()
+            .contains("future_key"));
 
         std::fs::write(&path, "not json").unwrap();
         assert_eq!(Settings::load(&path), Settings::default());

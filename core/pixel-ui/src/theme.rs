@@ -23,9 +23,8 @@ impl Palette {
     pub fn load(choice: ThemeChoice) -> Self {
         const DARK: &str = include_str!("../../../shared/themes/dark.json");
         const LIGHT: &str = include_str!("../../../shared/themes/light.json");
-        let custom = || {
-            std::fs::read_to_string(pixel_platform::config_dir().join("theme.json")).ok()
-        };
+        let custom =
+            || std::fs::read_to_string(pixel_platform::config_dir().join("theme.json")).ok();
         let json = match choice {
             ThemeChoice::Dark => DARK.to_owned(),
             ThemeChoice::Light => LIGHT.to_owned(),
@@ -80,7 +79,9 @@ impl Palette {
             let font = |size| FontId::new(size, FontFamily::Proportional);
             style.text_styles.insert(TextStyle::Body, font(body));
             style.text_styles.insert(TextStyle::Button, font(body));
-            style.text_styles.insert(TextStyle::Heading, font(body + 3.0));
+            style
+                .text_styles
+                .insert(TextStyle::Heading, font(body + 3.0));
             style.text_styles.insert(TextStyle::Small, font(body - 2.5));
         });
     }

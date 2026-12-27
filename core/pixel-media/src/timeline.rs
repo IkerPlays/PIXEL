@@ -28,7 +28,11 @@ impl Source {
         let peaks = audio.as_ref().map_or_else(Vec::new, |a| {
             a.peaks((a.duration() * Self::PEAKS_PER_SECOND).ceil() as usize)
         });
-        let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let name = path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
         Self {
             path,
             name,
@@ -69,7 +73,10 @@ impl Clip {
     }
 
     pub fn trim_end(&mut self, delta: f64, source_duration: f64) {
-        self.to = (self.to + delta).clamp(self.from + MIN_CLIP, source_duration.max(self.from + MIN_CLIP));
+        self.to = (self.to + delta).clamp(
+            self.from + MIN_CLIP,
+            source_duration.max(self.from + MIN_CLIP),
+        );
     }
 }
 
@@ -213,10 +220,17 @@ pub fn restore(project: &Project) -> Result<(Timeline, Vec<PathBuf>)> {
         .ok_or_else(|| Error::msg("the project has no timeline"))?;
     let timeline: Timeline =
         serde_json::from_slice(bytes).map_err(|e| Error::msg(format!("invalid timeline: {e}")))?;
-    let paths: Vec<PathBuf> = project.manifest.assets.iter().map(|a| (&a.path).into()).collect();
-    let valid = timeline.tracks.iter().flat_map(|t| &t.clips).all(|c| {
-        c.source < paths.len() && c.start >= 0.0 && c.from >= 0.0 && c.to > c.from
-    });
+    let paths: Vec<PathBuf> = project
+        .manifest
+        .assets
+        .iter()
+        .map(|a| (&a.path).into())
+        .collect();
+    let valid = timeline
+        .tracks
+        .iter()
+        .flat_map(|t| &t.clips)
+        .all(|c| c.source < paths.len() && c.start >= 0.0 && c.from >= 0.0 && c.to > c.from);
     if !valid {
         return Err(Error::msg("the timeline refers to invalid media"));
     }
@@ -229,7 +243,10 @@ mod tests {
 
     fn timeline() -> Timeline {
         let mut t = Timeline {
-            tracks: vec![Track::new("V1", TrackKind::Video), Track::new("A1", TrackKind::Audio)],
+            tracks: vec![
+                Track::new("V1", TrackKind::Video),
+                Track::new("A1", TrackKind::Audio),
+            ],
         };
         t.append(0, 0, 10.0);
         t
@@ -241,7 +258,10 @@ mod tests {
         assert!(t.split(0, 0, 4.0));
         assert!(!t.split(0, 0, 4.0));
         let [a, b] = [t.tracks[0].clips[0], t.tracks[0].clips[1]];
-        assert_eq!((a.from, a.to, b.start, b.from, b.to), (0.0, 4.0, 4.0, 4.0, 10.0));
+        assert_eq!(
+            (a.from, a.to, b.start, b.from, b.to),
+            (0.0, 4.0, 4.0, 4.0, 10.0)
+        );
         let mut c = b;
         c.trim_start(100.0);
         assert!((c.length() - MIN_CLIP).abs() < 1e-9 && (c.end() - 10.0).abs() < 1e-9);
@@ -257,7 +277,12 @@ mod tests {
     #[test]
     fn project_round_trip_and_mute() {
         let audio = AudioBuffer::new(10, vec![0.5; 200]);
-        let sources = vec![Source::new("x.wav".into(), MediaKind::Audio, 10.0, Some(audio))];
+        let sources = vec![Source::new(
+            "x.wav".into(),
+            MediaKind::Audio,
+            10.0,
+            Some(audio),
+        )];
         let mut t = timeline();
         assert_eq!(t.voices(&sources).len(), 1);
         t.tracks[0].mute = true;

@@ -18,7 +18,10 @@ pub fn waveform(painter: &Painter, rect: Rect, peaks: &[f32], color: Color32) {
         let x = rect.left() + (i as f32 + 0.5) * step;
         let half = (peak.min(1.0) * rect.height() * 0.5).max(0.5);
         painter.line_segment(
-            [pos2(x, rect.center().y - half), pos2(x, rect.center().y + half)],
+            [
+                pos2(x, rect.center().y - half),
+                pos2(x, rect.center().y + half),
+            ],
             (step.max(1.0), color),
         );
     }
@@ -36,7 +39,10 @@ pub fn ruler(ui: &mut egui::Ui, offset: f32, pixels_per_second: f32, width: f32)
     for i in 0..=count {
         let t = i as f32 * step;
         let x = rect.left() + offset + t * pixels_per_second;
-        ui.painter().line_segment([pos2(x, rect.bottom() - 6.0), pos2(x, rect.bottom())], (1.0, color));
+        ui.painter().line_segment(
+            [pos2(x, rect.bottom() - 6.0), pos2(x, rect.bottom())],
+            (1.0, color),
+        );
         ui.painter().text(
             pos2(x + 2.0, rect.top()),
             egui::Align2::LEFT_TOP,

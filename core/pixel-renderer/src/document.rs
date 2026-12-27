@@ -46,7 +46,11 @@ impl Document {
             raster: Raster::new(self.width, self.height),
         };
         self.next_id += 1;
-        let at = if self.layers.is_empty() { 0 } else { self.active + 1 };
+        let at = if self.layers.is_empty() {
+            0
+        } else {
+            self.active + 1
+        };
         self.layers.insert(at, layer);
         self.active = at;
         &mut self.layers[at]
@@ -157,6 +161,7 @@ pub struct History {
     undo: Vec<Edit>,
     redo: Vec<Edit>,
     budget: usize,
+    revision: u64,
 }
 
 impl Default for History {
@@ -165,6 +170,7 @@ impl Default for History {
             undo: Vec::new(),
             redo: Vec::new(),
             budget: 256 << 20,
+            revision: 0,
         }
     }
 }
@@ -172,6 +178,7 @@ impl Default for History {
 impl History {
     fn push(&mut self, edit: Edit) {
         self.redo.clear();
+        self.revision += 1;
         self.undo.push(edit);
         let mut used: usize = self.undo.iter().map(Edit::bytes).sum();
         while used > self.budget && self.undo.len() > 1 {
@@ -182,6 +189,11 @@ impl History {
     /// Call before a structural change (layers, size, filters).
     pub fn snapshot(&mut self, doc: &Document) {
         self.push(Edit::Whole(Box::new(doc.clone())));
+    }
+
+    /// Changes every time the document is edited, undone or redone.
+    pub fn revision(&self) -> u64 {
+        self.revision
     }
 
     pub fn can_undo(&self) -> bool {
@@ -195,6 +207,7 @@ impl History {
         match self.undo.pop().and_then(|e| e.swap(doc)) {
             Some(inverse) => {
                 self.redo.push(inverse);
+                self.revision += 1;
                 true
             }
             None => false,
@@ -205,6 +218,7 @@ impl History {
         match self.redo.pop().and_then(|e| e.swap(doc)) {
             Some(inverse) => {
                 self.undo.push(inverse);
+                self.revision += 1;
                 true
             }
             None => false,

@@ -145,7 +145,13 @@ pub fn check(app: &str, current: &str, include_pre: bool) -> Result<Option<Updat
     let url = format!("{}/repos/{REPOSITORY}/releases?per_page=30", api_base());
     let releases: Vec<Release> = serde_json::from_str(&fetch_text(&url)?)
         .map_err(|e| Error::msg(format!("unexpected answer from the update server: {e}")))?;
-    Ok(select(&releases, app, &current, include_pre, &Install::detect()))
+    Ok(select(
+        &releases,
+        app,
+        &current,
+        include_pre,
+        &Install::detect(),
+    ))
 }
 
 /// The hash listed for `name` in a `SHA256SUMS` file.
@@ -159,7 +165,11 @@ pub fn expected_hash(sums: &str, name: &str) -> Option<String> {
 
 fn download(url: &str, to: &Path, progress: &mut dyn FnMut(u64)) -> Result<String> {
     let mut response = agent().get(url).call().map_err(net)?;
-    let mut reader = response.body_mut().with_config().limit(MAX_DOWNLOAD).reader();
+    let mut reader = response
+        .body_mut()
+        .with_config()
+        .limit(MAX_DOWNLOAD)
+        .reader();
     let mut file = std::fs::File::create(to)?;
     let mut hash = Sha256::new();
     let mut buffer = vec![0; 64 * 1024];
@@ -233,7 +243,10 @@ mod tests {
         let releases: Vec<Release> = ["0.1.0-dev.3", "0.1.0-dev.11", "0.1.0-nightly.20270101"]
             .iter()
             .map(|v| release(&format!("v{v}"), &[&name(v), CHECKSUMS]))
-            .chain([release("v0.1.0-dev.99", &["PIXEL-Audio-x-Android-arm64.apk"])])
+            .chain([release(
+                "v0.1.0-dev.99",
+                &["PIXEL-Audio-x-Android-arm64.apk"],
+            )])
             .collect();
         let current = semver::Version::parse("0.1.0-dev.3").unwrap();
         // The arm64 name is what this test expects on every host.
@@ -252,7 +265,11 @@ mod tests {
         let v = |s| semver::Version::parse(s).unwrap();
         assert!(eligible(&v("0.1.0-dev"), &v("0.1.0-dev.1"), false));
         assert!(eligible(&v("0.1.0-dev.9"), &v("0.1.0-dev.10"), false));
-        assert!(!eligible(&v("0.1.0-dev.9"), &v("0.1.0-nightly.20270101"), false));
+        assert!(!eligible(
+            &v("0.1.0-dev.9"),
+            &v("0.1.0-nightly.20270101"),
+            false
+        ));
         assert!(eligible(&v("0.1.0-dev.9"), &v("0.1.0"), false));
         assert!(!eligible(&v("0.1.0"), &v("0.2.0-dev.1"), false));
         assert!(!eligible(&v("0.2.0"), &v("0.1.0"), true));

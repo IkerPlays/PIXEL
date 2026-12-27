@@ -69,11 +69,12 @@ fn listing(dir: &Path, extensions: &[&str]) -> Vec<(bool, PathBuf)> {
         .flatten()
         .map(|e| (e.path().is_dir(), e.path()))
         .filter(|(is_dir, p)| {
-            let hidden = p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.'));
+            let hidden = p
+                .file_name()
+                .is_some_and(|n| n.to_string_lossy().starts_with('.'));
             let wanted = extensions.is_empty()
-                || p.extension().is_some_and(|x| {
-                    extensions.iter().any(|w| x.eq_ignore_ascii_case(w))
-                });
+                || p.extension()
+                    .is_some_and(|x| extensions.iter().any(|w| x.eq_ignore_ascii_case(w)));
             !hidden && (*is_dir || wanted)
         })
         .collect();
@@ -106,7 +107,11 @@ impl Browser {
                 .show(ui, |ui| {
                     for (is_dir, path) in listing(&self.dir, self.request.extensions) {
                         let name = path.file_name().unwrap_or_default().to_string_lossy();
-                        let label = if is_dir { format!("🗀  {name}") } else { name.to_string() };
+                        let label = if is_dir {
+                            format!("🗀  {name}")
+                        } else {
+                            name.to_string()
+                        };
                         if ui.selectable_label(false, label).clicked() {
                             if is_dir {
                                 self.dir = path.clone();

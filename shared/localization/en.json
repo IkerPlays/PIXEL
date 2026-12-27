@@ -118,5 +118,17 @@
   "Restart": "Restart",
   "Check for updates automatically": "Check for updates automatically",
   "Include development versions": "Include development versions",
-  "Check for updates now": "Check for updates now"
+  "Check for updates now": "Check for updates now",
+  "Project saved": "Project saved",
+  "PNG exported": "PNG exported",
+  "Home": "Home",
+  "Coming soon": "Coming soon",
+  "Reload plugins": "Reload plugins",
+  "There are unsaved changes": "There are unsaved changes",
+  "Quit without saving": "Quit without saving",
+  "Digital painting and image editing.": "Digital painting and image editing.",
+  "2D animation and motion graphics.": "2D animation and motion graphics.",
+  "Video editing and post-production.": "Video editing and post-production.",
+  "Audio editing and production.": "Audio editing and production.",
+  "Asset and project management.": "Asset and project management."
 }

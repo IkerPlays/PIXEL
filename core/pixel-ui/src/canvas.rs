@@ -2,7 +2,10 @@
 
 use crate::icons::{icon_button, Icon};
 use crate::shell::Shell;
-use egui::{pos2, vec2, Color32, ColorImage, Event, PointerButton, Pos2, Rect, Sense, TextureHandle, TextureOptions, Vec2};
+use egui::{
+    pos2, vec2, Color32, ColorImage, Event, PointerButton, Pos2, Rect, Sense, TextureHandle,
+    TextureOptions, Vec2,
+};
 use pixel_renderer::{BlendMode, Brush, Document, History, Raster, Stroke};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,7 +84,9 @@ impl CanvasEditor {
             let image = color_image(flat.width, flat.height, &flat.pixels);
             match &mut self.texture {
                 Some(t) => t.set(image, TextureOptions::NEAREST),
-                None => self.texture = Some(ctx.load_texture("canvas", image, TextureOptions::NEAREST)),
+                None => {
+                    self.texture = Some(ctx.load_texture("canvas", image, TextureOptions::NEAREST))
+                }
             }
             self.composite = Some(flat);
         }
@@ -112,10 +117,17 @@ impl CanvasEditor {
         let touches = ctx.input(|i| i.multi_touch());
         if response.hovered() || touches.is_some() {
             let (zoom, scroll, pointer) = ctx.input(|i| {
-                (i.zoom_delta(), i.smooth_scroll_delta(), i.pointer.hover_pos())
+                (
+                    i.zoom_delta(),
+                    i.smooth_scroll_delta(),
+                    i.pointer.hover_pos(),
+                )
             });
             if zoom != 1.0 {
-                let anchor = touches.map(|t| t.center_pos).or(pointer).unwrap_or(area.center());
+                let anchor = touches
+                    .map(|t| t.center_pos)
+                    .or(pointer)
+                    .unwrap_or(area.center());
                 let before = self.zoom;
                 self.zoom_by(zoom);
                 let from_center = anchor - area.center() - self.pan;
@@ -218,7 +230,13 @@ impl CanvasEditor {
     }
 
     /// Tool buttons plus undo/redo.
-    pub fn toolbar(&mut self, ui: &mut egui::Ui, shell: &Shell, doc: &mut Document, history: &mut History) {
+    pub fn toolbar(
+        &mut self,
+        ui: &mut egui::Ui,
+        shell: &Shell,
+        doc: &mut Document,
+        history: &mut History,
+    ) {
         for (tool, icon, label) in [
             (Tool::Brush, Icon::Brush, "Brush"),
             (Tool::Eraser, Icon::Eraser, "Eraser"),
@@ -266,8 +284,16 @@ impl CanvasEditor {
     }
 
     /// Returns true when an undo/redo or tool shortcut was handled.
-    pub fn shortcuts(&mut self, ctx: &egui::Context, shell: &Shell, doc: &mut Document, history: &mut History) {
-        if shell.shortcut(ctx, "edit.redo", "Ctrl+Shift+Z") || shell.shortcut(ctx, "edit.redo.alt", "Ctrl+Y") {
+    pub fn shortcuts(
+        &mut self,
+        ctx: &egui::Context,
+        shell: &Shell,
+        doc: &mut Document,
+        history: &mut History,
+    ) {
+        if shell.shortcut(ctx, "edit.redo", "Ctrl+Shift+Z")
+            || shell.shortcut(ctx, "edit.redo.alt", "Ctrl+Y")
+        {
             self.redo(doc, history);
         }
         if shell.shortcut(ctx, "edit.undo", "Ctrl+Z") {
@@ -285,15 +311,45 @@ impl CanvasEditor {
     }
 
     pub fn color_panel(&mut self, ui: &mut egui::Ui) {
-        let [r, g, b, a] = self.brush.color;
-        let mut color = Color32::from_rgba_unmultiplied(r, g, b, a);
-        if egui::color_picker::color_picker_color32(ui, &mut color, egui::color_picker::Alpha::Opaque) {
-            self.brush.color = color.to_srgba_unmultiplied();
+        let [r, g, b, _] = self.brush.color;
+        let (rect, _) =
+            ui.allocate_exact_size(vec2(ui.available_width().min(200.0), 28.0), Sense::hover());
+        ui.painter()
+            .rect_filled(rect, 5.0, Color32::from_rgb(r, g, b));
+        // Hue is remembered so that dragging through black or grey does not lose it.
+        let current = egui::ecolor::Hsva::from_srgb([r, g, b]);
+        let id = ui.scope_id().with("hsv");
+        let mut hsv = ui
+            .data(|d| d.get_temp::<egui::ecolor::Hsva>(id))
+            .filter(|h| h.to_srgb() == [r, g, b])
+            .unwrap_or(current);
+        let mut changed = false;
+        for (value, name) in [(&mut hsv.h, "H"), (&mut hsv.s, "S"), (&mut hsv.v, "V")] {
+            changed |= ui
+                .add(
+                    egui::Slider::new(value, 0.0..=1.0)
+                        .show_value(false)
+                        .text(name),
+                )
+                .changed();
         }
+        if changed {
+            let [r, g, b] = hsv.to_srgb();
+            self.brush.color = [r, g, b, 255];
+        }
+        ui.data_mut(|d| d.insert_temp(id, hsv));
         ui.horizontal_wrapped(|ui| {
             for [r, g, b] in [
-                [20, 20, 24], [255, 255, 255], [128, 128, 136], [225, 50, 60], [245, 140, 30],
-                [250, 210, 50], [70, 180, 80], [40, 170, 200], [60, 100, 230], [160, 80, 220],
+                [20, 20, 24],
+                [255, 255, 255],
+                [128, 128, 136],
+                [225, 50, 60],
+                [245, 140, 30],
+                [250, 210, 50],
+                [70, 180, 80],
+                [40, 170, 200],
+                [60, 100, 230],
+                [160, 80, 220],
             ] {
                 let swatch = egui::Button::new("")
                     .fill(Color32::from_rgb(r, g, b))
@@ -321,12 +377,22 @@ impl CanvasEditor {
                 }
             }
         });
-        ui.add(egui::Slider::new(&mut self.brush.size, 1.0..=300.0).logarithmic(true).text(shell.t("Size")));
+        ui.add(
+            egui::Slider::new(&mut self.brush.size, 1.0..=300.0)
+                .logarithmic(true)
+                .text(shell.t("Size")),
+        );
         ui.add(egui::Slider::new(&mut self.brush.hardness, 0.0..=1.0).text(shell.t("Hardness")));
         ui.add(egui::Slider::new(&mut self.brush.opacity, 0.05..=1.0).text(shell.t("Opacity")));
     }
 
-    pub fn layers_panel(&mut self, ui: &mut egui::Ui, shell: &Shell, doc: &mut Document, history: &mut History) {
+    pub fn layers_panel(
+        &mut self,
+        ui: &mut egui::Ui,
+        shell: &Shell,
+        doc: &mut Document,
+        history: &mut History,
+    ) {
         ui.horizontal(|ui| {
             type Action = fn(&mut Document);
             let actions: [(Icon, &str, Action); 5] = [
@@ -354,12 +420,19 @@ impl CanvasEditor {
         for index in (0..doc.layers.len()).rev() {
             ui.horizontal(|ui| {
                 let layer = &mut doc.layers[index];
-                let eye = if layer.visible { Icon::Eye } else { Icon::EyeOff };
+                let eye = if layer.visible {
+                    Icon::Eye
+                } else {
+                    Icon::EyeOff
+                };
                 if icon_button(ui, eye, &shell.t("Show or hide"), false).clicked() {
                     layer.visible = !layer.visible;
                     changed = true;
                 }
-                if ui.selectable_label(doc.active == index, layer.name.as_str()).clicked() {
+                if ui
+                    .selectable_label(doc.active == index, layer.name.as_str())
+                    .clicked()
+                {
                     doc.active = index;
                 }
             });

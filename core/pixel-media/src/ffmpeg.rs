@@ -77,8 +77,15 @@ pub struct Probe {
 
 pub fn probe(path: &Path) -> Result<Probe> {
     let mut cmd = command("ffprobe");
-    cmd.args(["-v", "error", "-print_format", "json", "-show_format", "-show_streams"])
-        .arg(arg_path(path));
+    cmd.args([
+        "-v",
+        "error",
+        "-print_format",
+        "json",
+        "-show_format",
+        "-show_streams",
+    ])
+    .arg(arg_path(path));
     let json: serde_json::Value =
         serde_json::from_slice(&run(cmd)?).map_err(|e| Error::msg(e.to_string()))?;
     let mut probe = Probe {
@@ -108,9 +115,25 @@ pub fn frame(path: &Path, seconds: f64, width: usize, height: usize) -> Result<R
         "scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2"
     );
     let mut cmd = command("ffmpeg");
-    cmd.args(["-v", "error", "-ss", &format!("{:.3}", seconds.max(0.0)), "-i"])
-        .arg(arg_path(path))
-        .args(["-frames:v", "1", "-vf", &filter, "-f", "rawvideo", "-pix_fmt", "rgba", "-"]);
+    cmd.args([
+        "-v",
+        "error",
+        "-ss",
+        &format!("{:.3}", seconds.max(0.0)),
+        "-i",
+    ])
+    .arg(arg_path(path))
+    .args([
+        "-frames:v",
+        "1",
+        "-vf",
+        &filter,
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgba",
+        "-",
+    ]);
     Raster::from_rgba(width, height, run(cmd)?)
         .ok_or_else(|| Error::msg("no frame at that position"))
 }
@@ -161,13 +184,18 @@ impl VideoStream {
         let mut cmd = command("ffmpeg");
         cmd.args(["-v", "error", "-ss", &format!("{:.3}", from.max(0.0)), "-i"])
             .arg(arg_path(path))
-            .args(["-an", "-vf", &filter, "-f", "rawvideo", "-pix_fmt", "rgba", "-"])
+            .args([
+                "-an", "-vf", &filter, "-f", "rawvideo", "-pix_fmt", "rgba", "-",
+            ])
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
         let mut child = cmd
             .spawn()
             .map_err(|e| Error::msg(format!("FFmpeg is not available: {e}")))?;
-        let mut out = child.stdout.take().ok_or_else(|| Error::msg("no FFmpeg output"))?;
+        let mut out = child
+            .stdout
+            .take()
+            .ok_or_else(|| Error::msg("no FFmpeg output"))?;
         // A small bound keeps memory low: FFmpeg waits until frames are consumed.
         let (tx, frames) = std::sync::mpsc::sync_channel(4);
         std::thread::spawn(move || loop {
@@ -230,7 +258,9 @@ pub fn export_args(
     let ExportSettings { width, height, fps } = settings;
     let (width, height) = (width & !1, height & !1);
     let mut args: Vec<OsString> = Vec::new();
-    let mut filters = vec![format!("color=c=black:s={width}x{height}:r={fps}:d={total:.3}[base]")];
+    let mut filters = vec![format!(
+        "color=c=black:s={width}x{height}:r={fps}:d={total:.3}[base]"
+    )];
     let mut video = "base".to_string();
     let mut audio = Vec::new();
     let mut inputs = 0;
@@ -251,7 +281,11 @@ pub fn export_args(
             } else {
                 args.extend(["-ss".into(), format!("{:.3}", clip.from).into()]);
             }
-            args.extend(["-t".into(), format!("{:.3}", clip.length()).into(), "-i".into()]);
+            args.extend([
+                "-t".into(),
+                format!("{:.3}", clip.length()).into(),
+                "-i".into(),
+            ]);
             args.push(arg_path(&source.path));
             let i = inputs;
             inputs += 1;

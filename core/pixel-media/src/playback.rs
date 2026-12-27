@@ -104,7 +104,10 @@ impl Drop for Player {
 /// Playback clock that keeps running silently when there is no audio device.
 pub enum Transport {
     Audio(Player),
-    Silent { from: f64, since: std::time::Instant },
+    Silent {
+        from: f64,
+        since: std::time::Instant,
+    },
 }
 
 impl Transport {

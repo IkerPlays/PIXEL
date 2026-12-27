@@ -84,7 +84,12 @@ pub fn decode(path: &Path) -> Result<AudioBuffer> {
         hint.with_extension(ext);
     }
     let mut format = symphonia::default::get_probe()
-        .probe(&hint, stream, FormatOptions::default(), MetadataOptions::default())
+        .probe(
+            &hint,
+            stream,
+            FormatOptions::default(),
+            MetadataOptions::default(),
+        )
         .map_err(fail)?;
     let track = format
         .default_track(TrackType::Audio)

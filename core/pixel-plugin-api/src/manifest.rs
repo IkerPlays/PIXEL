@@ -42,10 +42,14 @@ impl Manifest {
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c));
         if !id_ok {
-            return Err(Error::msg("plugin id may only contain letters, digits, '-', '_', '.'"));
+            return Err(Error::msg(
+                "plugin id may only contain letters, digits, '-', '_', '.'",
+            ));
         }
         if m.entry.contains(['/', '\\']) || m.entry.starts_with('.') {
-            return Err(Error::msg("plugin entry must be a file next to plugin.toml"));
+            return Err(Error::msg(
+                "plugin entry must be a file next to plugin.toml",
+            ));
         }
         Ok(m)
     }

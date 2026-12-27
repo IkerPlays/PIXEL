@@ -45,7 +45,13 @@ fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
             p.circle_filled(at(0.28, 0.72), r.width() * 0.19, c);
         }
         Icon::Eraser => {
-            line(&[(0.6, 0.12), (0.9, 0.42), (0.45, 0.87), (0.15, 0.57), (0.6, 0.12)]);
+            line(&[
+                (0.6, 0.12),
+                (0.9, 0.42),
+                (0.45, 0.87),
+                (0.15, 0.57),
+                (0.6, 0.12),
+            ]);
             line(&[(0.35, 0.37), (0.65, 0.67)]);
         }
         Icon::Hand => {
@@ -95,25 +101,61 @@ fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
             line(&[(0.22, 0.25), (0.28, 0.9), (0.72, 0.9), (0.78, 0.25)]);
         }
         Icon::Copy => {
-            line(&[(0.35, 0.35), (0.9, 0.35), (0.9, 0.9), (0.35, 0.9), (0.35, 0.35)]);
-            line(&[(0.35, 0.65), (0.1, 0.65), (0.1, 0.1), (0.65, 0.1), (0.65, 0.35)]);
+            line(&[
+                (0.35, 0.35),
+                (0.9, 0.35),
+                (0.9, 0.9),
+                (0.35, 0.9),
+                (0.35, 0.35),
+            ]);
+            line(&[
+                (0.35, 0.65),
+                (0.1, 0.65),
+                (0.1, 0.1),
+                (0.65, 0.1),
+                (0.65, 0.35),
+            ]);
         }
         Icon::Up => line(&[(0.18, 0.65), (0.5, 0.3), (0.82, 0.65)]),
         Icon::Down => line(&[(0.18, 0.35), (0.5, 0.7), (0.82, 0.35)]),
         Icon::Eye | Icon::EyeOff => {
-            line(&[(0.05, 0.5), (0.28, 0.28), (0.5, 0.22), (0.72, 0.28), (0.95, 0.5)]);
-            line(&[(0.05, 0.5), (0.28, 0.72), (0.5, 0.78), (0.72, 0.72), (0.95, 0.5)]);
+            line(&[
+                (0.05, 0.5),
+                (0.28, 0.28),
+                (0.5, 0.22),
+                (0.72, 0.28),
+                (0.95, 0.5),
+            ]);
+            line(&[
+                (0.05, 0.5),
+                (0.28, 0.72),
+                (0.5, 0.78),
+                (0.72, 0.72),
+                (0.95, 0.5),
+            ]);
             p.circle_filled(at(0.5, 0.5), r.width() * 0.13, c);
             if icon == Icon::EyeOff {
                 line(&[(0.12, 0.9), (0.88, 0.1)]);
             }
         }
         Icon::Undo => {
-            line(&[(0.15, 0.38), (0.65, 0.38), (0.85, 0.56), (0.65, 0.78), (0.4, 0.78)]);
+            line(&[
+                (0.15, 0.38),
+                (0.65, 0.38),
+                (0.85, 0.56),
+                (0.65, 0.78),
+                (0.4, 0.78),
+            ]);
             line(&[(0.36, 0.16), (0.14, 0.38), (0.36, 0.6)]);
         }
         Icon::Redo => {
-            line(&[(0.85, 0.38), (0.35, 0.38), (0.15, 0.56), (0.35, 0.78), (0.6, 0.78)]);
+            line(&[
+                (0.85, 0.38),
+                (0.35, 0.38),
+                (0.15, 0.56),
+                (0.35, 0.78),
+                (0.6, 0.78),
+            ]);
             line(&[(0.64, 0.16), (0.86, 0.38), (0.64, 0.6)]);
         }
         Icon::Scissors => {
@@ -130,9 +172,8 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, label: &str, selected: bool) -> Resp
     let side = ui.spacing().interact_size.y.max(28.0);
     let (rect, response) = ui.allocate_exact_size(vec2(side, side), Sense::click());
     let enabled = ui.is_enabled();
-    response.widget_info(|| {
-        egui::WidgetInfo::selected(egui::Role::Button, enabled, selected, label)
-    });
+    response
+        .widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, enabled, selected, label));
     let visuals = ui.style().interact_selectable(&response, selected);
     ui.painter().rect(
         rect,

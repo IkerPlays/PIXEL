@@ -2601,6 +2601,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "pixel-draw"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "pixel-core",
+ "pixel-media",
+ "pixel-platform",
+ "pixel-plugin-api",
+ "pixel-project",
+ "pixel-renderer",
+ "pixel-ui",
+]
+
+[[package]]
+name = "pixel-hub"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "pixel-core",
+ "pixel-draw",
+ "pixel-ui",
+]
+
+[[package]]
 name = "pixel-media"
 version = "0.1.0"
 dependencies = [
@@ -2674,6 +2698,7 @@ dependencies = [
  "rfd",
  "serde",
  "serde_json",
+ "wgpu",
  "winit",
 ]
 

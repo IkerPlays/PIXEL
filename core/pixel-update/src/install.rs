@@ -9,7 +9,9 @@ pub enum Install {
     Portable(PathBuf),
     AppImage(PathBuf),
     /// Installed system-wide from a `.deb` or `.rpm`.
-    LinuxPackage { rpm: bool },
+    LinuxPackage {
+        rpm: bool,
+    },
     MacBundle(PathBuf),
     Android,
     /// Cannot replace itself (iOS, developer builds in unusual places).
@@ -63,7 +65,10 @@ impl Install {
             },
             Os::MacOs => exe
                 .as_deref()
-                .and_then(|e| e.ancestors().find(|a| a.extension().is_some_and(|x| x == "app")))
+                .and_then(|e| {
+                    e.ancestors()
+                        .find(|a| a.extension().is_some_and(|x| x == "app"))
+                })
                 .filter(|app| app.parent().is_some_and(writable))
                 .map_or(Install::Manual, |app| Install::MacBundle(app.to_path_buf())),
             Os::Ios | Os::Other => Install::Manual,
@@ -88,7 +93,9 @@ impl Install {
     pub(crate) fn apply(&self, package: &Path) -> Result<Outcome> {
         match self {
             Install::Portable(exe) => {
-                let name = exe.file_name().ok_or_else(|| Error::msg("no program name"))?;
+                let name = exe
+                    .file_name()
+                    .ok_or_else(|| Error::msg("no program name"))?;
                 let data = read_from_zip(package, &name.to_string_lossy())?;
                 replace_file(exe, &data)?;
                 Ok(Outcome::Restart(exe.clone()))
@@ -98,7 +105,9 @@ impl Install {
                 Ok(Outcome::Restart(image.clone()))
             }
             Install::LinuxPackage { .. } => {
-                std::process::Command::new("xdg-open").arg(package).spawn()?;
+                std::process::Command::new("xdg-open")
+                    .arg(package)
+                    .spawn()?;
                 Ok(Outcome::HandedOff(format!(
                     "Finish the installation in your package installer: {}",
                     package.display()
@@ -112,7 +121,9 @@ impl Install {
             Install::Android => {
                 // The activity watches this exact name and opens the system installer.
                 std::fs::rename(package, work_dir()?.join("install.apk"))?;
-                Ok(Outcome::HandedOff("Confirm the installation in the Android window.".into()))
+                Ok(Outcome::HandedOff(
+                    "Confirm the installation in the Android window.".into(),
+                ))
             }
             Install::Manual => Err(Error::msg("this installation cannot update itself")),
         }
@@ -219,13 +230,17 @@ mod tests {
         std::fs::write(&exe, "old").unwrap();
         let package = dir.join("p.zip");
         let mut zip = zip::ZipWriter::new(std::fs::File::create(&package).unwrap());
-        zip.start_file("pixel-draw", zip::write::SimpleFileOptions::default()).unwrap();
+        zip.start_file("pixel-draw", zip::write::SimpleFileOptions::default())
+            .unwrap();
         zip.write_all(b"new").unwrap();
         zip.finish().unwrap();
         let outcome = Install::Portable(exe.clone()).apply(&package).unwrap();
         assert_eq!(outcome, Outcome::Restart(exe.clone()));
         assert_eq!(std::fs::read_to_string(&exe).unwrap(), "new");
-        assert_eq!(std::fs::read_to_string(sibling(&exe, ".old")).unwrap(), "old");
+        assert_eq!(
+            std::fs::read_to_string(sibling(&exe, ".old")).unwrap(),
+            "old"
+        );
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -12,8 +12,12 @@ fn err(e: image::ImageError) -> Error {
 fn to_raster(img: image::DynamicImage) -> Result<Raster> {
     let rgba = img.into_rgba8();
     let (w, h) = (rgba.width() as usize, rgba.height() as usize);
-    Raster::from_rgba(w, h, rgba.into_raw())
-        .ok_or_else(|| Error::msg(format!("image {w}x{h} exceeds the {} px limit", Raster::MAX_SIDE)))
+    Raster::from_rgba(w, h, rgba.into_raw()).ok_or_else(|| {
+        Error::msg(format!(
+            "image {w}x{h} exceeds the {} px limit",
+            Raster::MAX_SIDE
+        ))
+    })
 }
 
 fn decode_reader<R: std::io::BufRead + std::io::Seek>(

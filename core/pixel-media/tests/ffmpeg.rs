@@ -8,7 +8,10 @@ use pixel_media::MediaKind;
 #[test]
 fn probe_preview_and_export() {
     if !ffmpeg::available() {
-        assert!(std::env::var_os("PIXEL_REQUIRE_FFMPEG").is_none(), "FFmpeg is required");
+        assert!(
+            std::env::var_os("PIXEL_REQUIRE_FFMPEG").is_none(),
+            "FFmpeg is required"
+        );
         eprintln!("FFmpeg not installed: test skipped");
         return;
     }
@@ -16,9 +19,17 @@ fn probe_preview_and_export() {
     std::fs::create_dir_all(&dir).unwrap();
     let input = dir.join("in put.mp4");
     let args = [
-        "-f", "lavfi", "-i", "testsrc=size=160x90:rate=15:duration=2",
-        "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
-        "-pix_fmt", "yuv420p", "-shortest",
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc=size=160x90:rate=15:duration=2",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=2",
+        "-pix_fmt",
+        "yuv420p",
+        "-shortest",
     ];
     let mut args: Vec<std::ffi::OsString> = args.iter().map(Into::into).collect();
     args.push(input.clone().into());
@@ -26,11 +37,19 @@ fn probe_preview_and_export() {
 
     let probe = ffmpeg::probe(&input).unwrap();
     assert!(probe.has_video && probe.has_audio && probe.width == 160);
-    assert_eq!(ffmpeg::frame(&input, 0.5, 64, 36).unwrap().pixels.len(), 64 * 36 * 4);
+    assert_eq!(
+        ffmpeg::frame(&input, 0.5, 64, 36).unwrap().pixels.len(),
+        64 * 36 * 4
+    );
     let audio = ffmpeg::decode_audio(&input).unwrap();
     assert!((audio.duration() - 2.0).abs() < 0.2);
 
-    let sources = [Source::new(input, MediaKind::Video, probe.duration, Some(audio))];
+    let sources = [Source::new(
+        input,
+        MediaKind::Video,
+        probe.duration,
+        Some(audio),
+    )];
     let mut timeline = Timeline {
         tracks: vec![Track::new("V1", TrackKind::Video)],
     };

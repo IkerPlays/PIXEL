@@ -50,7 +50,9 @@ impl Plugin {
     /// Runs `alloc(len) -> ptr` then `apply(ptr, width, height)` on straight-alpha RGBA8 pixels.
     pub fn apply_image(&mut self, pixels: &mut [u8], width: usize, height: usize) -> Result<()> {
         if !self.manifest.permissions.contains(&Permission::Image) {
-            return Err(fail("the manifest does not request the \"image\" permission"));
+            return Err(fail(
+                "the manifest does not request the \"image\" permission",
+            ));
         }
         if pixels.len() != width * height * 4 {
             return Err(fail("invalid image buffer"));
@@ -77,7 +79,9 @@ impl Plugin {
             .map_err(fail)?;
         let len = u32::try_from(pixels.len()).map_err(fail)?;
         let ptr = alloc.call(&mut store, len).map_err(fail)?;
-        memory.write(&mut store, ptr as usize, pixels).map_err(fail)?;
+        memory
+            .write(&mut store, ptr as usize, pixels)
+            .map_err(fail)?;
         apply
             .call(&mut store, (ptr, width as u32, height as u32))
             .map_err(fail)?;

@@ -49,7 +49,9 @@ pub fn set_sandbox_dir(path: PathBuf) {
 }
 
 fn env_dir(name: &str) -> Option<PathBuf> {
-    std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from)
+    std::env::var_os(name)
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
 }
 
 /// Directory where the user's files live (start folder of file browsers).

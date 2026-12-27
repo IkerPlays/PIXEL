@@ -30,10 +30,10 @@ impl<A: PixelApp> Harness<A> {
             events,
             ..Default::default()
         };
-        let output = self.ctx.run_ui(input, |ui| self.host.frame(ui));
+        let mut output = self.ctx.run_ui(input, |ui| self.host.frame(ui));
         let shapes = output.shapes.len();
         // Drive texture bookkeeping the way a renderer would.
-        drop(output.textures_delta);
+        output.textures_delta.clear();
         shapes
     }
 

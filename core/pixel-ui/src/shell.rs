@@ -33,6 +33,9 @@ pub trait PixelApp: 'static {
     fn panels(&self) -> Vec<PanelSpec>;
     fn panel(&mut self, id: &str, ui: &mut egui::Ui, shell: &mut Shell);
     fn workspace(&mut self, ui: &mut egui::Ui, shell: &mut Shell);
+    fn has_toolbar(&self) -> bool {
+        true
+    }
     fn toolbar(&mut self, _ui: &mut egui::Ui, _shell: &mut Shell) {}
     /// Application menus, placed before the shared View and Settings menus.
     fn menus(&mut self, _ui: &mut egui::Ui, _shell: &mut Shell) {}
@@ -115,7 +118,7 @@ impl Shell {
     /// Reports the outcome of an operation.
     pub fn report<E: std::fmt::Display>(&mut self, result: Result<(), E>, success: &str) {
         match result {
-            Ok(()) => self.info(success.to_owned()),
+            Ok(()) => self.info(self.t(success)),
             Err(e) => self.error(e),
         }
     }
@@ -127,7 +130,14 @@ impl Shell {
             .or_else(|| self.toasts.last().map(|t| t.text.as_str()))
     }
 
-    fn ask(&mut self, kind: DialogKind, tag: &'static str, title: &str, extensions: &'static [&'static str], file_name: &str) {
+    fn ask(
+        &mut self,
+        kind: DialogKind,
+        tag: &'static str,
+        title: &str,
+        extensions: &'static [&'static str],
+        file_name: &str,
+    ) {
         self.request = Some(Request {
             kind,
             tag,
@@ -141,11 +151,22 @@ impl Shell {
         self.ask(DialogKind::Open, tag, title, extensions, "");
     }
 
-    pub fn open_many(&mut self, tag: &'static str, title: &str, extensions: &'static [&'static str]) {
+    pub fn open_many(
+        &mut self,
+        tag: &'static str,
+        title: &str,
+        extensions: &'static [&'static str],
+    ) {
         self.ask(DialogKind::OpenMany, tag, title, extensions, "");
     }
 
-    pub fn save(&mut self, tag: &'static str, title: &str, file_name: &str, extensions: &'static [&'static str]) {
+    pub fn save(
+        &mut self,
+        tag: &'static str,
+        title: &str,
+        file_name: &str,
+        extensions: &'static [&'static str],
+    ) {
         self.ask(DialogKind::Save, tag, title, extensions, file_name);
     }
 
@@ -155,7 +176,11 @@ impl Shell {
 
     /// True once when the shortcut for `action` is pressed. Settings may override `default`.
     pub fn shortcut(&self, ctx: &egui::Context, action: &str, default: &str) -> bool {
-        let text = self.settings.shortcuts.get(action).map_or(default, String::as_str);
+        let text = self
+            .settings
+            .shortcuts
+            .get(action)
+            .map_or(default, String::as_str);
         let Some(shortcut) = parse_shortcut(text) else {
             return false;
         };
@@ -206,7 +231,11 @@ impl Shell {
                 let mut install = false;
                 egui::Panel::top("pixel-update").show(ui, |ui| {
                     ui.horizontal_wrapped(|ui| {
-                        ui.strong(format!("{} {}", self.t("New version available:"), update.version));
+                        ui.strong(format!(
+                            "{} {}",
+                            self.t("New version available:"),
+                            update.version
+                        ));
                         if update.package.is_some() {
                             install = ui.button(self.t("Update")).clicked();
                         } else {
@@ -340,9 +369,11 @@ impl<A: PixelApp> Host<A> {
                 self.shared_menus(ui);
             });
         });
-        egui::Panel::top("pixel-toolbar").show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| self.app.toolbar(ui, &mut self.shell));
-        });
+        if self.app.has_toolbar() {
+            egui::Panel::top("pixel-toolbar").show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| self.app.toolbar(ui, &mut self.shell));
+            });
+        }
         egui::Panel::bottom("pixel-status").show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.small(self.app.status());
@@ -377,7 +408,13 @@ impl<A: PixelApp> Host<A> {
     }
 
     fn dock_of(&self, spec: &PanelSpec) -> Option<Dock> {
-        match self.shell.settings.workspace.get(&self.panel_key(spec.id)).and_then(|v| v.as_str()) {
+        match self
+            .shell
+            .settings
+            .workspace
+            .get(&self.panel_key(spec.id))
+            .and_then(|v| v.as_str())
+        {
             Some("hidden") => None,
             Some("left") => Some(Dock::Left),
             Some("right") => Some(Dock::Right),
@@ -425,7 +462,10 @@ impl<A: PixelApp> Host<A> {
             ui.horizontal_wrapped(|ui| {
                 for spec in panels {
                     let open = self.shell.mobile_tab == Some(spec.id);
-                    if ui.selectable_label(open, self.shell.t(spec.title)).clicked() {
+                    if ui
+                        .selectable_label(open, self.shell.t(spec.title))
+                        .clicked()
+                    {
                         self.shell.mobile_tab = (!open).then_some(spec.id);
                     }
                 }
@@ -448,30 +488,32 @@ impl<A: PixelApp> Host<A> {
         let panels = self.app.panels();
         let app_id = self.app.info().id;
         let mut changed = false;
-        ui.menu_button(shell.t("View"), |ui| {
-            for spec in panels {
-                ui.menu_button(shell.t(spec.title), |ui| {
-                    let key = format!("{app_id}.panel.{}", spec.id);
-                    let mut choices = vec![("Show or hide", "hidden")];
-                    if spec.dock != Dock::Bottom {
-                        choices.extend([("Dock left", "left"), ("Dock right", "right")]);
-                    }
-                    for (label, value) in choices {
-                        if ui.button(shell.t(label)).clicked() {
-                            let hidden = shell.settings.workspace.get(&key)
-                                == Some(&"hidden".into());
-                            if value == "hidden" && hidden {
-                                shell.settings.workspace.remove(&key);
-                            } else {
-                                shell.settings.workspace.insert(key.clone(), value.into());
-                            }
-                            changed = true;
-                            ui.close();
+        if !panels.is_empty() {
+            ui.menu_button(shell.t("View"), |ui| {
+                for spec in panels {
+                    ui.menu_button(shell.t(spec.title), |ui| {
+                        let key = format!("{app_id}.panel.{}", spec.id);
+                        let mut choices = vec![("Show or hide", "hidden")];
+                        if spec.dock != Dock::Bottom {
+                            choices.extend([("Dock left", "left"), ("Dock right", "right")]);
                         }
-                    }
-                });
-            }
-        });
+                        for (label, value) in choices {
+                            if ui.button(shell.t(label)).clicked() {
+                                let hidden =
+                                    shell.settings.workspace.get(&key) == Some(&"hidden".into());
+                                if value == "hidden" && hidden {
+                                    shell.settings.workspace.remove(&key);
+                                } else {
+                                    shell.settings.workspace.insert(key.clone(), value.into());
+                                }
+                                changed = true;
+                                ui.close();
+                            }
+                        }
+                    });
+                }
+            });
+        }
         ui.menu_button(shell.t("Settings"), |ui| {
             ui.label(shell.t("Theme"));
             for (choice, label) in [
@@ -480,7 +522,10 @@ impl<A: PixelApp> Host<A> {
                 (ThemeChoice::Custom, "Custom"),
             ] {
                 let label = shell.t(label);
-                if ui.radio_value(&mut shell.settings.theme, choice, label).changed() {
+                if ui
+                    .radio_value(&mut shell.settings.theme, choice, label)
+                    .changed()
+                {
                     changed = true;
                     shell.restyle = true;
                 }
@@ -488,7 +533,10 @@ impl<A: PixelApp> Host<A> {
             ui.separator();
             ui.label(shell.t("Language"));
             for (code, name) in languages() {
-                if ui.radio_value(&mut shell.settings.language, code.to_owned(), name).changed() {
+                if ui
+                    .radio_value(&mut shell.settings.language, code.to_owned(), name)
+                    .changed()
+                {
                     shell.strings = Strings::load(code);
                     changed = true;
                 }
@@ -497,7 +545,10 @@ impl<A: PixelApp> Host<A> {
             ui.label(shell.t("Interface scale"));
             for scale in [0.8, 1.0, 1.25, 1.5] {
                 let label = format!("{}%", (scale * 100.0) as u32);
-                if ui.radio_value(&mut shell.settings.ui_scale, scale, label).changed() {
+                if ui
+                    .radio_value(&mut shell.settings.ui_scale, scale, label)
+                    .changed()
+                {
                     changed = true;
                     shell.restyle = true;
                 }
@@ -507,7 +558,12 @@ impl<A: PixelApp> Host<A> {
                 ("check_updates", "Check for updates automatically", true),
                 ("preview_updates", "Include development versions", false),
             ] {
-                let mut on = shell.settings.extra.get(key).and_then(|v| v.as_bool()).unwrap_or(default);
+                let mut on = shell
+                    .settings
+                    .extra
+                    .get(key)
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(default);
                 if ui.checkbox(&mut on, shell.t(label)).changed() {
                     shell.settings.extra.insert(key.into(), on.into());
                     changed = true;
