@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Assets
+Comment=Part of the PIXEL creative suite
+Exec=pixel-assets %F
+Icon=pixel-assets
+Categories=Graphics;AudioVideo;
+Terminal=false

@@ -1,5 +1,6 @@
 //! PIXEL design system: shell, themes, localization, icons and shared widgets.
 
+mod bridge;
 pub mod canvas;
 mod dialogs;
 pub mod i18n;

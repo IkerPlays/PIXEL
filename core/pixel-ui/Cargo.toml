@@ -14,6 +14,7 @@ pixel-media.workspace = true
 pixel-update.workspace = true
 eframe.workspace = true
 egui.workspace = true
+sys-locale.workspace = true
 # Enables the backends, including the OpenGL fallback.
 wgpu.workspace = true
 serde.workspace = true

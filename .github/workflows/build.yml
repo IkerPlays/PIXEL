@@ -18,17 +18,18 @@ permissions:
 
 env:
   PIXEL_BUILD_VERSION: ${{ inputs.version }}
+  APPS: pixel-draw pixel-audio pixel-assets pixel-hub
   VERSION: ${{ inputs.version }}
 
-# Each application and target is its own job, so one failure does not stop the others.
+# One job per target builds every application: the shared code compiles once and the
+# few macOS runners are not asked for a dozen jobs.
 jobs:
   desktop:
-    name: ${{ matrix.app }} ${{ matrix.target.os }} ${{ matrix.target.arch }}
+    name: ${{ matrix.target.os }} ${{ matrix.target.arch }}
     runs-on: ${{ matrix.target.runner }}
     strategy:
       fail-fast: false
       matrix:
-        app: [pixel-draw, pixel-hub]
         target:
           - { os: windows, arch: x64, runner: windows-latest, triple: x86_64-pc-windows-msvc }
           - { os: windows, arch: arm64, runner: windows-latest, triple: aarch64-pc-windows-msvc }
@@ -57,7 +58,8 @@ jobs:
         shell: bash
         run: |
           rustup target add ${{ matrix.target.triple }}
-          cargo build --release --locked -p ${{ matrix.app }} --target ${{ matrix.target.triple }}
+          packages=(); for app in $APPS; do packages+=(-p "$app"); done
+          cargo build --release --locked "${packages[@]}" --target ${{ matrix.target.triple }}
       - name: Apple certificate (optional)
         if: matrix.target.os == 'macos'
         env:
@@ -80,25 +82,23 @@ jobs:
           WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
           WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
         run: |
-          binary=target/${{ matrix.target.triple }}/release/${{ matrix.app }}
-          case ${{ matrix.target.os }} in
-            windows) scripts/packaging/windows.sh ${{ matrix.app }} "$VERSION" ${{ matrix.target.arch }} "$binary.exe" dist ;;
-            linux) scripts/packaging/linux.sh ${{ matrix.app }} "$VERSION" ${{ matrix.target.arch }} "$binary" dist ;;
-            macos) scripts/packaging/macos.sh ${{ matrix.app }} "$VERSION" ${{ matrix.target.arch }} "$binary" dist ;;
-          esac
+          for app in $APPS; do
+            binary=target/${{ matrix.target.triple }}/release/$app
+            case ${{ matrix.target.os }} in
+              windows) scripts/packaging/windows.sh "$app" "$VERSION" ${{ matrix.target.arch }} "$binary.exe" dist ;;
+              linux) scripts/packaging/linux.sh "$app" "$VERSION" ${{ matrix.target.arch }} "$binary" dist ;;
+              macos) scripts/packaging/macos.sh "$app" "$VERSION" ${{ matrix.target.arch }} "$binary" dist ;;
+            esac
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: package-${{ matrix.app }}-${{ matrix.target.os }}-${{ matrix.target.arch }}
+          name: package-${{ matrix.target.os }}-${{ matrix.target.arch }}
           path: dist/*
           if-no-files-found: error
 
   android:
-    name: ${{ matrix.app }} android arm64
+    name: android arm64
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [pixel-draw, pixel-hub]
     steps:
       - uses: actions/checkout@v5
       - name: Rust
@@ -115,20 +115,16 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: scripts/packaging/android.sh ${{ matrix.app }} "$VERSION" dist
+        run: for app in $APPS; do scripts/packaging/android.sh "$app" "$VERSION" dist; done
       - uses: actions/upload-artifact@v4
         with:
-          name: package-${{ matrix.app }}-android-arm64
+          name: package-android-arm64
           path: dist/*
           if-no-files-found: error
 
   ios:
-    name: ${{ matrix.app }} ios arm64
+    name: ios arm64
     runs-on: macos-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [pixel-draw, pixel-hub]
     steps:
       - uses: actions/checkout@v5
       - name: Rust
@@ -136,10 +132,12 @@ jobs:
       - name: Compile and package (unsigned)
         run: |
           rustup target add aarch64-apple-ios
-          cargo build --release --locked -p ${{ matrix.app }} --bin ${{ matrix.app }} --target aarch64-apple-ios
-          scripts/packaging/ios.sh ${{ matrix.app }} "$VERSION" target/aarch64-apple-ios/release/${{ matrix.app }} dist
+          for app in $APPS; do
+            cargo build --release --locked -p "$app" --bin "$app" --target aarch64-apple-ios
+            scripts/packaging/ios.sh "$app" "$VERSION" "target/aarch64-apple-ios/release/$app" dist
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: package-${{ matrix.app }}-ios-arm64
+          name: package-ios-arm64
           path: dist/*
           if-no-files-found: error

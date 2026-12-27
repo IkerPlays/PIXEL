@@ -9,8 +9,8 @@
 ## Next
 - [ ] PIXEL Motion: frames, timeline, playback, GIF export
 - [ ] PIXEL Video: timeline editing and FFmpeg export
-- [ ] PIXEL Audio: tracks, waveforms, mixing
-- [ ] PIXEL Assets: library, tags, previews
+- [x] PIXEL Audio: tracks, waveforms, mixing
+- [x] PIXEL Assets: library, tags, previews
 
 The media and timeline foundations for these already live in `core/pixel-media`.
 

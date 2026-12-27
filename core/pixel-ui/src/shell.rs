@@ -67,6 +67,8 @@ pub struct Shell {
     pending_toasts: Vec<(String, bool)>,
     request: Option<Request>,
     browser: Option<Browser>,
+    /// The request waiting for the system file picker.
+    picking: Option<&'static str>,
     restyle: bool,
     about: bool,
     compact: bool,
@@ -88,6 +90,7 @@ impl Shell {
             pending_toasts: Vec::new(),
             request: None,
             browser: None,
+            picking: None,
             restyle: true,
             about: false,
             compact: false,
@@ -100,7 +103,16 @@ impl Shell {
 
     pub fn load() -> Self {
         let path = Settings::file_in(&pixel_platform::config_dir());
-        Self::new(Settings::load(&path), Some(path))
+        let first_run = !path.exists();
+        let mut settings = Settings::load(&path);
+        if first_run {
+            // Start in the system's language when there is a translation for it.
+            let system = sys_locale::get_locale().unwrap_or_default();
+            if let Some((code, _)) = languages().into_iter().find(|(c, _)| system.starts_with(c)) {
+                settings.language = code.to_owned();
+            }
+        }
+        Self::new(settings, Some(path))
     }
 
     pub fn t(&self, key: &str) -> String {
@@ -151,6 +163,25 @@ impl Shell {
             extensions,
             file_name: file_name.to_owned(),
         });
+    }
+
+    /// Makes a saved file reachable by other applications where the system hides it.
+    fn publish(paths: &[PathBuf]) {
+        if cfg!(target_os = "android") {
+            for path in paths {
+                // Applications add the extension that the dialog's name may lack.
+                let found = [
+                    Some(path.clone()),
+                    ["pixel", "png", "wav"]
+                        .iter()
+                        .map(|e| path.with_extension(e))
+                        .find(|p| p.is_file()),
+                ];
+                if let Some(file) = found.into_iter().flatten().find(|p| p.is_file()) {
+                    crate::bridge::publish(&file);
+                }
+            }
+        }
     }
 
     pub fn open(&mut self, tag: &'static str, title: &str, extensions: &'static [&'static str]) {
@@ -304,6 +335,11 @@ impl Shell {
         self.settings.extra.get("animations") != Some(&false.into())
     }
 
+    /// Writes preferences that an application changed.
+    pub fn save_settings(&mut self) {
+        self.persist();
+    }
+
     fn persist(&mut self) {
         if let Some(path) = &self.settings_path {
             if let Err(e) = self.settings.save(path) {
@@ -434,10 +470,26 @@ impl<A: PixelApp> Host<A> {
 
         if let Some(request) = self.shell.request.take() {
             let tag = request.tag;
-            let (paths, browser) = dialogs::start(request);
-            self.shell.browser = browser;
-            self.deliver(tag, paths);
+            let many = request.kind == DialogKind::OpenMany;
+            let system_picker = many || request.kind == DialogKind::Open;
+            if cfg!(target_os = "android") && system_picker {
+                self.shell.picking = Some(tag);
+                crate::bridge::pick(many);
+            } else {
+                let (paths, browser) = dialogs::start(request);
+                self.shell.browser = browser;
+                self.deliver(tag, paths);
+            }
             ctx.request_repaint();
+        }
+        if let Some(tag) = self.shell.picking {
+            if let Some(paths) = crate::bridge::picked() {
+                self.shell.picking = None;
+                self.deliver(tag, paths);
+                ctx.request_repaint();
+            } else {
+                ctx.request_repaint_after(std::time::Duration::from_millis(250));
+            }
         }
     }
 
@@ -704,9 +756,13 @@ impl<A: PixelApp> Host<A> {
         if let Some(browser) = &mut shell.browser {
             let cancel = shell.strings.get("Cancel");
             let confirm = shell.strings.get("OK");
+            let saving = browser.saving();
             if let Some((tag, paths)) = browser.show(ctx, &cancel, &confirm) {
                 shell.browser = None;
-                self.deliver(tag, paths);
+                self.deliver(tag, paths.clone());
+                if saving {
+                    Shell::publish(&paths);
+                }
                 ctx.request_repaint();
             }
         }
@@ -776,6 +832,22 @@ impl<A: PixelApp> Host<A> {
 }
 
 impl<A: PixelApp> eframe::App for Host<A> {
+    /// Keeps the interface out from under Android's status and navigation bars.
+    fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
+        if !cfg!(target_os = "android") {
+            return;
+        }
+        if let Some([left, top, right, bottom]) = crate::bridge::insets() {
+            let scale = ctx.pixels_per_point();
+            input.safe_area_insets = Some(egui::SafeAreaInsets(egui::epaint::MarginF32 {
+                left: left / scale,
+                top: top / scale,
+                right: right / scale,
+                bottom: bottom / scale,
+            }));
+        }
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.frame(ui);
     }

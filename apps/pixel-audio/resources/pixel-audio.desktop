@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Audio
+Comment=Part of the PIXEL creative suite
+Exec=pixel-audio %F
+Icon=pixel-audio
+Categories=AudioVideo;Audio;AudioVideoEditing;
+Terminal=false

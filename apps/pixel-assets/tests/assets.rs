@@ -1,0 +1,29 @@
+use pixel_assets::{App, Filter};
+use pixel_media::MediaKind;
+use pixel_ui::testing::Harness;
+use pixel_ui::PixelApp;
+
+#[test]
+fn import_browse_and_filter() {
+    let dir = std::env::temp_dir().join(format!("pixel-assets-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let image = pixel_renderer::Raster::filled(32, 16, [200, 40, 40, 255]);
+    pixel_media::images::save_png(&image, &dir.join("red.png")).unwrap();
+
+    let mut h = Harness::new(App::at(dir.join("library")), 1280.0, 800.0);
+    assert!(h.frame(Vec::new()) > 10);
+    h.host
+        .app
+        .file_dropped(dir.join("red.png"), &mut h.host.shell);
+    for _ in 0..100 {
+        assert!(h.frame(Vec::new()) > 10);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert_eq!(h.host.app.visible().len(), 1);
+    h.host.app.filter = Filter::Kind(MediaKind::Audio);
+    assert!(h.host.app.visible().is_empty());
+    h.host.app.filter = Filter::All;
+    h.host.app.query = "RED".into();
+    assert_eq!(h.host.app.visible().len(), 1);
+    std::fs::remove_dir_all(dir).unwrap();
+}

@@ -83,6 +83,10 @@ fn listing(dir: &Path, extensions: &[&str]) -> Vec<(bool, PathBuf)> {
 }
 
 impl Browser {
+    pub(crate) fn saving(&self) -> bool {
+        self.request.kind == DialogKind::Save
+    }
+
     /// Returns `Some((tag, paths))` once finished; an empty list means cancelled.
     pub(crate) fn show(
         &mut self,

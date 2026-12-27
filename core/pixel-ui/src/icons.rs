@@ -24,9 +24,14 @@ pub enum Icon {
     Undo,
     Redo,
     Scissors,
+    Folder,
+    Import,
+    Star,
+    StarFilled,
 }
 
-fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
+/// Draws an icon inside `r`.
+pub fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
     let at = |x: f32, y: f32| -> Pos2 { pos2(r.left() + x * r.width(), r.top() + y * r.height()) };
     let s = Stroke::new((r.width() * 0.09).max(1.3), c);
     let line = |pts: &[(f32, f32)]| {
@@ -40,6 +45,39 @@ fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
         ));
     };
     match icon {
+        Icon::Folder => {
+            line(&[
+                (0.08, 0.82),
+                (0.08, 0.2),
+                (0.4, 0.2),
+                (0.52, 0.34),
+                (0.92, 0.34),
+                (0.92, 0.82),
+                (0.08, 0.82),
+            ]);
+        }
+        Icon::Import => {
+            line(&[(0.5, 0.08), (0.5, 0.62)]);
+            line(&[(0.28, 0.42), (0.5, 0.64), (0.72, 0.42)]);
+            line(&[(0.1, 0.68), (0.1, 0.9), (0.9, 0.9), (0.9, 0.68)]);
+        }
+        Icon::Star | Icon::StarFilled => {
+            let points: Vec<(f32, f32)> = (0..=10)
+                .map(|i| {
+                    let angle = i as f32 * std::f32::consts::PI / 5.0;
+                    let radius = if i % 2 == 0 { 0.47 } else { 0.21 };
+                    (0.5 + radius * angle.sin(), 0.52 - radius * angle.cos())
+                })
+                .collect();
+            if icon == Icon::StarFilled {
+                for tip in points.windows(3).step_by(2) {
+                    fill(&[tip[0], tip[1], tip[2]]);
+                }
+                let inner: Vec<_> = points.iter().copied().skip(1).step_by(2).collect();
+                fill(&inner);
+            }
+            line(&points);
+        }
         Icon::Brush => {
             line(&[(0.9, 0.1), (0.45, 0.55)]);
             p.circle_filled(at(0.28, 0.72), r.width() * 0.19, c);

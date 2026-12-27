@@ -38,7 +38,7 @@ if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
   echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$work/key.jks"
   password=$ANDROID_KEYSTORE_PASSWORD alias=${ANDROID_KEY_ALIAS:-pixel}
 else
-  echo "warning: no Android key configured; using a temporary debug key" >&2
+  echo "::warning title=Android signing::No signing key is configured, so this APK cannot update an installed one. See docs/releases."
   password=android alias=androiddebugkey
   keytool -genkeypair -keystore "$work/key.jks" -storepass $password -keypass $password -alias $alias \
     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug" >/dev/null 2>&1

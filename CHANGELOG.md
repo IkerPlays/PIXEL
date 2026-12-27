@@ -2,6 +2,11 @@
 
 ## 0.1.0 (in development)
 
+- PIXEL Audio: multitrack editor with waveforms, trimming, mixing and WAV export.
+- PIXEL Assets: library with folders, tags, favorites, search and previews.
+- New Hub home with animated background and recent projects.
+- Android: system file picker, copies of saved files in Downloads/PIXEL, content kept clear of the system bars.
+
 - Redesigned interface: Inter typeface, new palette, panel cards, floating toolbar and new controls.
 - Short animations throughout, with a setting to turn them off.
 - Website: page listing every release with its files.

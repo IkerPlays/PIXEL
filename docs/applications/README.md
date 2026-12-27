@@ -2,4 +2,6 @@
 
 - [PIXEL Draw](../../apps/pixel-draw/README.md) — available
 - [PIXEL Hub](../../apps/pixel-hub/README.md) — available
-- PIXEL Motion, Video, Audio, Assets — not started as applications yet
+- [PIXEL Audio](../../apps/pixel-audio/README.md) — available
+- [PIXEL Assets](../../apps/pixel-assets/README.md) — available
+- PIXEL Motion, Video — not started as applications yet
