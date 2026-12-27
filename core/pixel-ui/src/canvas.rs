@@ -7,13 +7,29 @@ use egui::{
     pos2, vec2, Color32, ColorImage, Event, PointerButton, Pos2, Rect, Sense, TextureHandle,
     TextureOptions, Vec2,
 };
-use pixel_renderer::{BlendMode, Brush, Document, History, Raster, Stroke};
+use pixel_renderer::{flood_fill, BlendMode, Brush, Document, History, Raster, Shape, Stroke};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tool {
     Brush,
     Eraser,
+    Fill,
+    Picker,
+    Line,
+    Rectangle,
+    Ellipse,
     Pan,
+}
+
+impl Tool {
+    fn shape(self) -> Option<Shape> {
+        match self {
+            Tool::Line => Some(Shape::Line),
+            Tool::Rectangle => Some(Shape::Rectangle),
+            Tool::Ellipse => Some(Shape::Ellipse),
+            _ => None,
+        }
+    }
 }
 
 pub struct CanvasEditor {
@@ -33,6 +49,8 @@ pub struct CanvasEditor {
     texture: Option<TextureHandle>,
     checker: Option<TextureHandle>,
     pressure: f32,
+    /// Where the drag of a shape started, in canvas pixels.
+    shape_from: Option<Pos2>,
 }
 
 impl Default for CanvasEditor {
@@ -52,6 +70,7 @@ impl Default for CanvasEditor {
             texture: None,
             checker: None,
             pressure: 1.0,
+            shape_from: None,
         }
     }
 }
@@ -111,6 +130,47 @@ impl CanvasEditor {
             let part = color_image(rect.width(), rect.height(), &flat.copy_rect(rect));
             texture.set_partial([rect.x0, rect.y0], part, TextureOptions::NEAREST);
         }
+    }
+
+    /// Fill and colour picker act on a single press.
+    fn tap(&mut self, doc: &mut Document, history: &mut History, x: usize, y: usize) {
+        if x >= doc.width || y >= doc.height {
+            return;
+        }
+        if self.tool == Tool::Picker {
+            if let Some(c) = self.composite.as_ref().map(|c| c.pixel(x, y)) {
+                if c[3] > 0 {
+                    self.brush.color = [c[0], c[1], c[2], 255];
+                    self.tool = Tool::Brush;
+                }
+            }
+            return;
+        }
+        let mut color = self.brush.color;
+        color[3] = (self.brush.opacity * 255.0).round() as u8;
+        if doc.layers[doc.active].raster.pixel(x, y) != color {
+            history.snapshot(doc);
+            flood_fill(doc, x, y, color);
+            self.invalidate();
+        }
+    }
+
+    /// Paints the outline of the dragged shape with the current brush.
+    fn draw_shape(&mut self, doc: &mut Document, history: &mut History, from: Pos2, to: Pos2) {
+        let Some(shape) = self.tool.shape() else {
+            return;
+        };
+        let brush = Brush {
+            eraser: false,
+            ..self.brush
+        };
+        let mut stroke = Stroke::begin(doc, brush);
+        for (x, y) in shape.outline((from.x, from.y), (to.x, to.y)) {
+            if let Some(r) = stroke.extend(doc, x, y, 1.0) {
+                self.refresh(doc, r);
+            }
+        }
+        stroke.finish(history);
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui, doc: &mut Document, history: &mut History) {
@@ -199,6 +259,9 @@ impl CanvasEditor {
                     ..
                 } => {
                     if !pressed {
+                        if let Some(from) = self.shape_from.take() {
+                            self.draw_shape(doc, history, from, to_canvas(pos).to_pos2());
+                        }
                         self.finish_stroke(history);
                         self.pressure = 1.0;
                     } else if !panning
@@ -206,12 +269,22 @@ impl CanvasEditor {
                         && area.contains(pos)
                         && ctx.layer_id_at(pos).is_none_or(|l| l == layer)
                     {
+                        let p = to_canvas(pos);
+                        if self.tool.shape().is_some() {
+                            self.shape_from = Some(p.to_pos2());
+                            continue;
+                        }
+                        if matches!(self.tool, Tool::Fill | Tool::Picker) {
+                            if image_rect.contains(pos) {
+                                self.tap(doc, history, p.x as usize, p.y as usize);
+                            }
+                            continue;
+                        }
                         let brush = Brush {
                             eraser: self.tool == Tool::Eraser,
                             ..self.brush
                         };
                         let mut stroke = Stroke::begin(doc, brush);
-                        let p = to_canvas(pos);
                         let dirty = stroke.extend(doc, p.x, p.y, self.pressure);
                         self.stroke = Some(stroke);
                         if let Some(r) = dirty {
@@ -261,7 +334,26 @@ impl CanvasEditor {
             let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
             painter.image(texture.id(), image_rect, uv, Color32::WHITE);
         }
-        if !panning {
+        // Preview of the shape being dragged.
+        if let (Some(from), Some(shape), Some(pointer)) = (
+            self.shape_from,
+            self.tool.shape(),
+            ctx.input(|i| i.pointer.latest_pos()),
+        ) {
+            let to = to_canvas(pointer);
+            let points = shape
+                .outline((from.x, from.y), (to.x, to.y))
+                .into_iter()
+                .map(|(x, y)| image_rect.min + vec2(x, y) * zoom)
+                .collect();
+            let [r, g, b, _] = self.brush.color;
+            let width = (self.brush.size * zoom).max(1.0);
+            painter.add(egui::Shape::line(
+                points,
+                egui::Stroke::new(width, Color32::from_rgb(r, g, b).gamma_multiply(0.7)),
+            ));
+        }
+        if !panning && matches!(self.tool, Tool::Brush | Tool::Eraser) {
             if let Some(pointer) = response.hover_pos() {
                 let radius = self.brush.size * 0.5 * zoom;
                 painter.circle_stroke(pointer, radius, (1.0, Color32::BLACK));
@@ -278,10 +370,24 @@ impl CanvasEditor {
         doc: &mut Document,
         history: &mut History,
     ) {
-        let tools = [Tool::Brush, Tool::Eraser, Tool::Pan];
+        let tools = [
+            Tool::Brush,
+            Tool::Eraser,
+            Tool::Fill,
+            Tool::Picker,
+            Tool::Line,
+            Tool::Rectangle,
+            Tool::Ellipse,
+            Tool::Pan,
+        ];
         let buttons = [
             (Icon::Brush, shell.t("Brush")),
             (Icon::Eraser, shell.t("Eraser")),
+            (Icon::Fill, shell.t("Fill")),
+            (Icon::Picker, shell.t("Pick colour")),
+            (Icon::Line, shell.t("Line")),
+            (Icon::Square, shell.t("Rectangle")),
+            (Icon::Circle, shell.t("Ellipse")),
             (Icon::Hand, shell.t("Pan")),
         ];
         let current = tools.iter().position(|t| *t == self.tool).unwrap_or(0);
@@ -299,19 +405,22 @@ impl CanvasEditor {
                 self.redo(doc, history);
             }
         });
-        ui.separator();
-        if icon_button(ui, Icon::Minus, &shell.t("Zoom out"), false).clicked() {
-            self.zoom_by(0.8);
-        }
-        ui.add_sized(
-            [46.0, 20.0],
-            egui::Label::new(format!("{:.0}%", self.zoom * 100.0)),
-        );
-        if icon_button(ui, Icon::Plus, &shell.t("Zoom in"), false).clicked() {
-            self.zoom_by(1.25);
-        }
-        if icon_button(ui, Icon::Fit, &shell.t("Fit to window"), false).clicked() {
-            self.fit();
+        // Narrow screens zoom by pinching.
+        if ui.ctx().content_rect().width() >= 640.0 {
+            ui.separator();
+            if icon_button(ui, Icon::Minus, &shell.t("Zoom out"), false).clicked() {
+                self.zoom_by(0.8);
+            }
+            ui.add_sized(
+                [46.0, 20.0],
+                egui::Label::new(format!("{:.0}%", self.zoom * 100.0)),
+            );
+            if icon_button(ui, Icon::Plus, &shell.t("Zoom in"), false).clicked() {
+                self.zoom_by(1.25);
+            }
+            if icon_button(ui, Icon::Fit, &shell.t("Fit to window"), false).clicked() {
+                self.fit();
+            }
         }
     }
 
@@ -349,6 +458,21 @@ impl CanvasEditor {
         }
         if shell.shortcut(ctx, "tool.eraser", "E") {
             self.tool = Tool::Eraser;
+        }
+        if shell.shortcut(ctx, "tool.fill", "G") {
+            self.tool = Tool::Fill;
+        }
+        if shell.shortcut(ctx, "tool.picker", "I") {
+            self.tool = Tool::Picker;
+        }
+        if shell.shortcut(ctx, "tool.line", "L") {
+            self.tool = Tool::Line;
+        }
+        if shell.shortcut(ctx, "tool.rectangle", "R") {
+            self.tool = Tool::Rectangle;
+        }
+        if shell.shortcut(ctx, "tool.ellipse", "O") {
+            self.tool = Tool::Ellipse;
         }
         if shell.shortcut(ctx, "tool.pan", "H") {
             self.tool = Tool::Pan;

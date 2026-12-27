@@ -52,6 +52,11 @@ pub struct Clip {
     /// In and out points inside the source, seconds.
     pub from: f64,
     pub to: f64,
+    /// Seconds over which the clip appears and disappears.
+    #[serde(default)]
+    pub fade_in: f64,
+    #[serde(default)]
+    pub fade_out: f64,
 }
 
 impl Clip {
@@ -63,6 +68,21 @@ impl Clip {
     }
     pub fn contains(&self, time: f64) -> bool {
         time >= self.start && time < self.end()
+    }
+
+    /// How much of the clip shows at `time`: 0 to 1 following its fades.
+    pub fn level(&self, time: f64) -> f32 {
+        let into = if self.fade_in > 0.0 {
+            (time - self.start) / self.fade_in
+        } else {
+            1.0
+        };
+        let left = if self.fade_out > 0.0 {
+            (self.end() - time) / self.fade_out
+        } else {
+            1.0
+        };
+        into.min(left).clamp(0.0, 1.0) as f32
     }
 
     /// Moves the left edge by `delta` seconds, keeping the right edge in place.
@@ -132,6 +152,8 @@ impl Timeline {
             start,
             from: 0.0,
             to: duration.max(MIN_CLIP),
+            fade_in: 0.0,
+            fade_out: 0.0,
         });
         Some(track.clips.len() - 1)
     }
@@ -149,6 +171,7 @@ impl Timeline {
             return false;
         }
         clips[clip].to = cut;
+        clips[clip].fade_out = 0.0;
         clips.insert(
             clip + 1,
             Clip {
@@ -156,6 +179,8 @@ impl Timeline {
                 start: time,
                 from: cut,
                 to: c.to,
+                fade_in: 0.0,
+                fade_out: c.fade_out,
             },
         );
         true
@@ -180,6 +205,8 @@ impl Timeline {
                         from: c.from,
                         to: c.to,
                         gain: t.gain,
+                        fade_in: c.fade_in,
+                        fade_out: c.fade_out,
                     })
                 })
             })

@@ -201,6 +201,7 @@ impl App {
     }
 
     fn mixer_panel(&mut self, ui: &mut egui::Ui, shell: &Shell) {
+        self.view.clip_properties(ui, &mut self.session, shell);
         let mut remove = None;
         let count = self.timeline.tracks.len();
         let session = &mut self.session;

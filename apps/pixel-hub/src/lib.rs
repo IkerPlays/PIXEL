@@ -18,12 +18,15 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 5;
 
-const ENTRIES: [Entry; 4] = [
+const ENTRIES: [Entry; 5] = [
     Entry {
         info: pixel_draw::INFO,
     },
     Entry {
         info: pixel_video::INFO,
+    },
+    Entry {
+        info: pixel_motion::INFO,
     },
     Entry {
         info: pixel_audio::INFO,
@@ -33,7 +36,13 @@ const ENTRIES: [Entry; 4] = [
     },
 ];
 
-const SCREENS: [Screen; 4] = [Screen::Draw, Screen::Video, Screen::Audio, Screen::Assets];
+const SCREENS: [Screen; 5] = [
+    Screen::Draw,
+    Screen::Video,
+    Screen::Motion,
+    Screen::Audio,
+    Screen::Assets,
+];
 
 /// Seconds the opening animation lasts.
 const OPENING: f64 = 0.55;
@@ -51,6 +60,7 @@ pub enum Screen {
     Home,
     Draw,
     Video,
+    Motion,
     Audio,
     Assets,
 }
@@ -59,6 +69,7 @@ pub struct App {
     pub screen: Screen,
     draw: pixel_draw::App,
     video: pixel_video::App,
+    motion: pixel_motion::App,
     audio: pixel_audio::App,
     assets: pixel_assets::App,
     opening: Option<Opening>,
@@ -74,6 +85,7 @@ impl Default for App {
             screen: Screen::Home,
             draw: pixel_draw::App::default(),
             video: pixel_video::App::default(),
+            motion: pixel_motion::App::default(),
             audio: pixel_audio::App::default(),
             assets,
             opening: None,
@@ -89,6 +101,7 @@ impl App {
             Screen::Home => None,
             Screen::Draw => Some(&self.draw),
             Screen::Video => Some(&self.video),
+            Screen::Motion => Some(&self.motion),
             Screen::Audio => Some(&self.audio),
             Screen::Assets => Some(&self.assets),
         }
@@ -99,6 +112,7 @@ impl App {
             Screen::Home => None,
             Screen::Draw => Some(&mut self.draw),
             Screen::Video => Some(&mut self.video),
+            Screen::Motion => Some(&mut self.motion),
             Screen::Audio => Some(&mut self.audio),
             Screen::Assets => Some(&mut self.assets),
         }
@@ -135,6 +149,7 @@ impl App {
             MediaKind::Project => match pixel_project::Project::load(&path) {
                 Ok(project) if project.manifest.app_id == pixel_audio::INFO.id => Screen::Audio,
                 Ok(project) if project.manifest.app_id == pixel_video::INFO.id => Screen::Video,
+                Ok(project) if project.manifest.app_id == pixel_motion::INFO.id => Screen::Motion,
                 Ok(_) => Screen::Draw,
                 Err(e) => return shell.error(e),
             },

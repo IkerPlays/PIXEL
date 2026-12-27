@@ -28,6 +28,13 @@ pub enum Icon {
     Import,
     Star,
     StarFilled,
+    Fill,
+    Picker,
+    Line,
+    Square,
+    Circle,
+    Key,
+    KeyFilled,
 }
 
 /// Draws an icon inside `r`.
@@ -81,6 +88,41 @@ pub fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
         Icon::Brush => {
             line(&[(0.9, 0.1), (0.45, 0.55)]);
             p.circle_filled(at(0.28, 0.72), r.width() * 0.19, c);
+        }
+        Icon::Key | Icon::KeyFilled => {
+            let diamond = [(0.5, 0.1), (0.9, 0.5), (0.5, 0.9), (0.1, 0.5), (0.5, 0.1)];
+            if icon == Icon::KeyFilled {
+                fill(&diamond[..4]);
+            }
+            line(&diamond);
+        }
+        Icon::Fill => {
+            // A tipped bucket and a drop.
+            line(&[
+                (0.42, 0.12),
+                (0.8, 0.5),
+                (0.45, 0.86),
+                (0.08, 0.5),
+                (0.42, 0.16),
+            ]);
+            line(&[(0.1, 0.5), (0.78, 0.5)]);
+            p.circle_filled(at(0.86, 0.78), r.width() * 0.11, c);
+        }
+        Icon::Picker => {
+            line(&[(0.14, 0.86), (0.62, 0.38)]);
+            line(&[(0.5, 0.26), (0.74, 0.5)]);
+            p.circle_filled(at(0.74, 0.26), r.width() * 0.17, c);
+        }
+        Icon::Line => line(&[(0.12, 0.88), (0.88, 0.12)]),
+        Icon::Square => line(&[
+            (0.12, 0.18),
+            (0.88, 0.18),
+            (0.88, 0.82),
+            (0.12, 0.82),
+            (0.12, 0.18),
+        ]),
+        Icon::Circle => {
+            p.circle_stroke(at(0.5, 0.5), r.width() * 0.4, s);
         }
         Icon::Eraser => {
             line(&[

@@ -7,7 +7,7 @@
 - [x] Updater, website, packaging
 
 ## Next
-- [ ] PIXEL Motion: frames, timeline, playback, GIF export
+- [x] PIXEL Motion: keyframes, timeline, playback, GIF export
 - [x] PIXEL Video: timeline editing and FFmpeg export
 - [x] PIXEL Audio: tracks, waveforms, mixing
 - [x] PIXEL Assets: library, tags, previews

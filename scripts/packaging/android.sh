@@ -21,7 +21,7 @@ work=$(mktemp -d)
 mkdir -p "$work/apk/lib/arm64-v8a" "$work/res/mipmap-xxxhdpi" "$work/classes"
 cp "$work"/jni/arm64-v8a/*.so "$work/apk/lib/arm64-v8a/"
 [[ -f "$work/apk/lib/arm64-v8a/lib$lib.so" ]] || { echo "lib$lib.so was not built" >&2; exit 1; }
-if [[ $app == pixel-video || $app == pixel-hub ]]; then
+if [[ $app == pixel-video || $app == pixel-motion || $app == pixel-hub ]]; then
   : "${FFMPEG_ANDROID_DIR:?FFmpeg for Android is required by $app}"
   cp "$FFMPEG_ANDROID_DIR"/lib{ffmpeg,ffprobe}.so "$work/apk/lib/arm64-v8a/"
   mkdir -p "$work/apk/assets"; cp "$FFMPEG_ANDROID_DIR/COPYING.LGPLv2.1" "$work/apk/assets/ffmpeg-license.txt"

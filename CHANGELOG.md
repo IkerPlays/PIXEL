@@ -2,6 +2,9 @@
 
 ## 0.1.0 (in development)
 
+- PIXEL Motion: keyframe animation of shapes, text and images; GIF, MP4 and PNG export.
+- Draw: fill, colour picker, line, rectangle and ellipse tools.
+- Video and Audio: fade in and fade out per clip.
 - PIXEL Video: video, image and audio timeline with preview and MP4 export.
 - New application icons, adaptive on Android.
 - Opening transitions, sliding tool highlight, ripples and animated tabs.

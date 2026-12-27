@@ -5,6 +5,7 @@ app_label() {
     pixel-audio) echo Audio ;;
     pixel-assets) echo Assets ;;
     pixel-video) echo Video ;;
+    pixel-motion) echo Motion ;;
     pixel-hub) echo Hub ;;
     *) echo "unknown application: $1" >&2; return 1 ;;
   esac

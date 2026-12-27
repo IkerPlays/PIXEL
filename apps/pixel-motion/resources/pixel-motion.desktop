@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Motion
+Comment=Part of the PIXEL creative suite
+Exec=pixel-motion %F
+Icon=pixel-motion
+Categories=Graphics;2DGraphics;
+Terminal=false

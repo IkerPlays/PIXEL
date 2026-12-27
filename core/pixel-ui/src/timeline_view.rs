@@ -1,6 +1,7 @@
 //! The timeline view: ruler, track lanes, clips and the playhead.
 
 use crate::media::{ruler, waveform};
+use crate::Shell;
 use egui::{pos2, vec2, Color32, CursorIcon, Rect, Sense, Stroke, StrokeKind};
 use pixel_media::editing::Session;
 use pixel_media::timeline::{Clip, Source, Timeline, TrackKind};
@@ -56,6 +57,8 @@ pub struct TimelineView {
     /// Horizontal zoom in points per second.
     pps: f32,
     drag: Option<Drag>,
+    /// The arrangement before the fade being adjusted.
+    before_fade: Option<Timeline>,
 }
 
 impl Default for TimelineView {
@@ -63,6 +66,7 @@ impl Default for TimelineView {
         Self {
             pps: 80.0,
             drag: None,
+            before_fade: None,
         }
     }
 }
@@ -70,6 +74,44 @@ impl Default for TimelineView {
 impl TimelineView {
     pub fn zoom(&mut self, factor: f32) {
         self.pps = (self.pps * factor).clamp(4.0, 600.0);
+    }
+
+    /// Fade controls of the selected clip.
+    pub fn clip_properties(&mut self, ui: &mut egui::Ui, session: &mut Session, shell: &Shell) {
+        let before = session.timeline.clone();
+        let clip = session
+            .selected
+            .and_then(|(t, c)| session.timeline.tracks.get_mut(t)?.clips.get_mut(c));
+        if let Some(clip) = clip {
+            let longest = clip.length().min(10.0) as f32;
+            for (label, value) in [
+                ("Fade in", &mut clip.fade_in),
+                ("Fade out", &mut clip.fade_out),
+            ] {
+                let mut seconds = *value as f32;
+                crate::widgets::slider(
+                    ui,
+                    &shell.t(label),
+                    &mut seconds,
+                    0.0..=longest,
+                    false,
+                    |v| format!("{v:.1} s"),
+                );
+                if seconds != *value as f32 {
+                    *value = f64::from(seconds);
+                }
+            }
+        }
+        if session.timeline != before {
+            self.before_fade.get_or_insert(before);
+            session.refresh_voices();
+        }
+        // One drag of the slider is one undo step.
+        if !ui.input(|i| i.pointer.any_down()) {
+            if let Some(before) = self.before_fade.take() {
+                session.remember(before);
+            }
+        }
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui, session: &mut Session) {

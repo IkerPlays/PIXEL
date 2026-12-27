@@ -12,6 +12,7 @@ fn every_application_opens_and_returns_home() {
     for (screen, id) in [
         (Screen::Draw, "pixel-draw"),
         (Screen::Video, "pixel-video"),
+        (Screen::Motion, "pixel-motion"),
         (Screen::Audio, "pixel-audio"),
         (Screen::Assets, "pixel-assets"),
     ] {

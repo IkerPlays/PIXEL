@@ -287,9 +287,22 @@ pub fn export_args(
             args.push(arg_path(&source.path));
             let i = inputs;
             inputs += 1;
+            // Fades are applied while the clip's own time still starts at zero.
+            let fade = |filter: &str, extra: &str| {
+                let mut out = String::new();
+                if clip.fade_in > 0.0 {
+                    out += &format!(",{filter}=t=in:st=0:d={:.3}{extra}", clip.fade_in);
+                }
+                if clip.fade_out > 0.0 {
+                    let from = (clip.length() - clip.fade_out).max(0.0);
+                    out += &format!(",{filter}=t=out:st={from:.3}:d={:.3}{extra}", clip.fade_out);
+                }
+                out
+            };
             if shows {
                 filters.push(format!(
-                    "[{i}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,setpts=PTS-STARTPTS+{:.3}/TB[v{i}]",
+                    "[{i}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,setpts=PTS-STARTPTS,format=yuva420p{},setpts=PTS+{:.3}/TB[v{i}]",
+                    fade("fade", ":alpha=1"),
                     clip.start
                 ));
                 filters.push(format!(
@@ -302,8 +315,9 @@ pub fn export_args(
             if sounds {
                 let delay = (clip.start * 1000.0).round() as u64;
                 filters.push(format!(
-                    "[{i}:a]aresample=48000,volume={:.3},adelay={delay}:all=1[a{i}]",
-                    track.gain
+                    "[{i}:a]aresample=48000,volume={:.3}{},adelay={delay}:all=1[a{i}]",
+                    track.gain,
+                    fade("afade", "")
                 ));
                 audio.push(format!("[a{i}]"));
             }
@@ -345,6 +359,38 @@ pub fn export(
     settings: ExportSettings,
     output: &Path,
 ) -> Result<()> {
+    encode(|codec| export_args(timeline, sources, settings, codec, output))
+}
+
+/// Joins the numbered images `frame-00000.png`… of a folder into a video.
+pub fn encode_frames(folder: &Path, fps: u32, size: (u32, u32), output: &Path) -> Result<()> {
+    encode(|codec| {
+        let (width, height) = (size.0 & !1, size.1 & !1);
+        let mut args: Vec<OsString> = vec![
+            "-framerate".into(),
+            fps.to_string().into(),
+            "-i".into(),
+            folder.join("frame-%05d.png").into(),
+            "-vf".into(),
+            format!("crop={width}:{height}:0:0").into(),
+        ];
+        if codec != "libx264" {
+            let bit_rate = (width as u64 * height as u64 * fps as u64) / 8;
+            args.extend(["-b:v".into(), bit_rate.to_string().into()]);
+        }
+        args.extend([
+            "-c:v".into(),
+            codec.into(),
+            "-pix_fmt".into(),
+            "yuv420p".into(),
+        ]);
+        args.push(arg_path(output));
+        Ok(args)
+    })
+}
+
+/// Runs a render with the best video encoder that works.
+fn encode(args: impl Fn(&str) -> Result<Vec<OsString>>) -> Result<()> {
     let mut cmd = command("ffmpeg");
     cmd.args(["-hide_banner", "-encoders"]);
     let encoders = String::from_utf8_lossy(&run(cmd)?).into_owned();
@@ -354,7 +400,7 @@ pub fn export(
         if codec != "mpeg4" && !encoders.contains(codec) {
             continue;
         }
-        match run_job(&export_args(timeline, sources, settings, codec, output)?) {
+        match run_job(&args(codec)?) {
             Ok(()) => return Ok(()),
             Err(e) => error = Some(e),
         }

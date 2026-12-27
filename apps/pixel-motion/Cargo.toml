@@ -1,0 +1,28 @@
+[package]
+name = "pixel-motion"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+crate-type = ["lib", "cdylib"]
+
+[features]
+default = ["android-entry"]
+# The exported Android entry point; off when another app embeds this one.
+android-entry = []
+
+[dependencies]
+pixel-core.workspace = true
+pixel-ui.workspace = true
+pixel-media.workspace = true
+pixel-project.workspace = true
+pixel-renderer.workspace = true
+egui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ab_glyph = "0.2"
+
+[lints]
+workspace = true

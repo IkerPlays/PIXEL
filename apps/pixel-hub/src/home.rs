@@ -15,8 +15,6 @@ pub(crate) enum Action {
     OpenFile(PathBuf),
 }
 
-const PLANNED: [(&str, [u8; 3]); 1] = [("PIXEL Motion", [180, 110, 255])];
-
 fn color([r, g, b]: [u8; 3]) -> Color32 {
     Color32::from_rgb(r, g, b)
 }
@@ -213,9 +211,9 @@ pub(crate) fn show(
                         ui.weak(shell.t("Free. Open Source. Built for Creators."));
                     });
                     ui.add_space(24.0);
-                    let columns = if width >= 820.0 {
-                        4
-                    } else if width >= 560.0 {
+                    let columns = if width >= 720.0 {
+                        3
+                    } else if width >= 520.0 {
                         2
                     } else {
                         1
@@ -223,7 +221,7 @@ pub(crate) fn show(
                     let gap = 16.0;
                     let each = (width - (columns - 1) as f32 * gap) / columns as f32;
                     let size = match columns {
-                        4 => vec2(each, 216.0),
+                        3 => vec2(each, 196.0),
                         _ => vec2(each, 108.0),
                     };
                     for (row, chunk) in entries.chunks(columns).enumerate() {
@@ -259,19 +257,6 @@ pub(crate) fn show(
                             }
                         });
                     }
-                    ui.add_space(22.0);
-                    motion::appear(ui, id(12), 0.42, |ui| {
-                        widgets::title(ui, &shell.t("Coming soon"));
-                        ui.horizontal_wrapped(|ui| {
-                            for (name, tint) in PLANNED {
-                                egui::Frame::new()
-                                    .fill(color(tint).gamma_multiply(0.16))
-                                    .corner_radius(20)
-                                    .inner_margin(egui::Margin::symmetric(14, 6))
-                                    .show(ui, |ui| ui.label(name));
-                            }
-                        });
-                    });
                     ui.add_space(28.0);
                 });
             });

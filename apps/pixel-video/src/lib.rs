@@ -289,6 +289,7 @@ impl App {
             );
         }
         session.refresh_voices();
+        self.view.clip_properties(ui, session, shell);
         ui.horizontal_wrapped(|ui| {
             for (kind, label) in [
                 (TrackKind::Video, "Add video track"),
@@ -341,7 +342,13 @@ impl App {
         let screen = egui::Rect::from_center_size(area.center(), egui::vec2(width, width / ratio));
         ui.painter().rect_filled(screen, 12.0, egui::Color32::BLACK);
         if let Some(texture) = self.preview.texture() {
+            let level = self
+                .session
+                .timeline
+                .visible_at(self.session.playhead)
+                .map_or(1.0, |c| c.level(self.session.playhead));
             egui::Image::new(texture)
+                .tint(egui::Color32::from_gray((level * 255.0) as u8))
                 .corner_radius(12)
                 .paint_at(ui, screen);
         }
