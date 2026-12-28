@@ -9,8 +9,10 @@ const GRAB: f32 = 12.0;
 
 /// What a drag is doing.
 pub(crate) enum Drag {
+    /// Moving the selection from where it was when the drag began.
     Move {
-        last: Point,
+        from: Point,
+        original: Vec<(usize, Shape)>,
     },
     /// Resizing from a corner; `fixed` is the opposite one.
     Scale {
@@ -52,6 +54,16 @@ impl View {
         let d = (p - self.origin) / self.zoom;
         [d.x, d.y]
     }
+}
+
+/// The box around several boxes.
+pub(crate) fn union(boxes: impl Iterator<Item = (Point, Point)>) -> Option<(Point, Point)> {
+    boxes.reduce(|(a, b), (c, d)| {
+        (
+            [a[0].min(c[0]), a[1].min(c[1])],
+            [b[0].max(d[0]), b[1].max(d[1])],
+        )
+    })
 }
 
 fn corners(a: Point, b: Point) -> [Point; 4] {
@@ -189,10 +201,11 @@ impl App {
                 self.press(start, view)
             };
         } else if response.clicked() && !pan_key {
-            self.click(pos, view);
+            let extend = ui.input(|i| i.modifiers.shift);
+            self.click(pos, view, extend);
         }
         if response.dragged() {
-            self.drag_to(ui, response.drag_delta(), view.document(pos));
+            self.drag_to(ui, response.drag_delta(), view.document(pos), view.zoom);
         }
         if response.drag_stopped() {
             self.release();
@@ -216,8 +229,19 @@ impl App {
                         }
                     }
                 }
-                self.selected = self.doc.pick(p, GRAB / view.zoom);
-                self.selected.map(|_| Drag::Move { last: p })
+                let found = self.doc.pick(p, GRAB / view.zoom);
+                // Dragging any chosen shape moves all of them.
+                if !found.is_some_and(|i| self.is_selected(i)) {
+                    self.choose(found);
+                }
+                found.map(|_| Drag::Move {
+                    from: p,
+                    original: self
+                        .selection()
+                        .into_iter()
+                        .map(|i| (i, self.doc.shapes[i].clone()))
+                        .collect(),
+                })
             }
             Tool::Node => self.grab_node(pos, view).inspect(|drag| {
                 if let Drag::Anchor { contour, node, .. } = drag {
@@ -235,16 +259,21 @@ impl App {
         }
     }
 
-    fn click(&mut self, pos: Pos2, view: View) {
+    fn click(&mut self, pos: Pos2, view: View, extend: bool) {
         let p = view.document(pos);
         match self.tool {
-            Tool::Select => self.selected = self.doc.pick(p, GRAB / view.zoom),
+            Tool::Select => {
+                let found = self.doc.pick(p, GRAB / view.zoom);
+                match found {
+                    Some(i) if extend || self.several => self.toggle(i),
+                    _ => self.choose(found),
+                }
+            }
             Tool::Node => match self.grab_node(pos, view) {
                 Some(Drag::Anchor { contour, node, .. }) => self.node = Some((contour, node)),
                 Some(_) => {}
                 None => {
-                    self.selected = self.doc.pick(p, GRAB / view.zoom);
-                    self.node = None;
+                    self.choose(self.doc.pick(p, GRAB / view.zoom));
                 }
             },
             Tool::Pen => self.pen_point(p, view.zoom),
@@ -257,15 +286,26 @@ impl App {
         }
     }
 
-    fn drag_to(&mut self, ui: &egui::Ui, delta: egui::Vec2, p: Point) {
+    fn drag_to(&mut self, ui: &egui::Ui, delta: egui::Vec2, p: Point, zoom: f32) {
         let keep = ui.input(|i| i.modifiers.shift);
         match &mut self.drag {
             Some(Drag::Pan) => self.pan += delta,
-            Some(Drag::Move { last }) => {
-                let by = sub(p, *last);
-                *last = p;
-                if let Some(shape) = self.selected.and_then(|i| self.doc.shapes.get_mut(i)) {
-                    shape.translate(by);
+            Some(Drag::Move { from, original }) => {
+                let mut by = sub(p, *from);
+                let moving: Vec<usize> = original.iter().map(|(i, _)| *i).collect();
+                let around = union(original.iter().filter_map(|(_, s)| s.bounds()));
+                self.guides = [None; 2];
+                if let (Some((a, b)), true) = (around, self.snapping) {
+                    let at = (add(a, by), add(b, by));
+                    let (fix, guides) = self.doc.snap(at, &moving, 6.0 / zoom);
+                    by = add(by, fix);
+                    self.guides = guides;
+                }
+                for (i, shape) in original {
+                    if let Some(target) = self.doc.shapes.get_mut(*i) {
+                        *target = shape.clone();
+                        target.translate(by);
+                    }
                 }
             }
             Some(Drag::Scale { fixed, original }) => {
@@ -365,6 +405,7 @@ impl App {
             }
         }
         self.drag = None;
+        self.guides = [None; 2];
     }
 
     fn node_mut(&mut self, contour: usize, node: usize) -> Option<&mut Node> {
@@ -390,6 +431,24 @@ impl App {
     fn overlay(&self, painter: &egui::Painter, visuals: &egui::Visuals, view: View) {
         let accent = visuals.selection.stroke.color;
         let line = Stroke::new(1.0, accent);
+        let guide = Stroke::new(1.0, Color32::from_rgb(230, 60, 200));
+        let clip = painter.clip_rect();
+        if let Some(x) = self.guides[0] {
+            painter.vline(view.screen([x, 0.0]).x, clip.y_range(), guide);
+        }
+        if let Some(y) = self.guides[1] {
+            painter.hline(clip.x_range(), view.screen([0.0, y]).y, guide);
+        }
+        for &i in &self.also {
+            if let Some((a, b)) = self.doc.shapes.get(i).and_then(Shape::bounds) {
+                painter.rect_stroke(
+                    Rect::from_two_pos(view.screen(a), view.screen(b)),
+                    0.0,
+                    line,
+                    egui::StrokeKind::Outside,
+                );
+            }
+        }
         let Some(shape) = self.selected.and_then(|i| self.doc.shapes.get(i)) else {
             return;
         };

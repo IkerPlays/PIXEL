@@ -300,5 +300,10 @@
   "Close path": "Close path",
   "Drawing exported": "Drawing exported",
   "Design a logo": "Design a logo",
-  "Draw with the pen, turn text into editable curves and export to SVG.": "Draw with the pen, turn text into editable curves and export to SVG."
+  "Draw with the pen, turn text into editable curves and export to SVG.": "Draw with the pen, turn text into editable curves and export to SVG.",
+  "Select several": "Select several",
+  "Snap": "Snap",
+  "Align to each other": "Align to each other",
+  "Gradient": "Gradient",
+  "Angle": "Angle"
 }

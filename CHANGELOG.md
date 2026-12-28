@@ -2,6 +2,7 @@
 
 ## 0.2.0 (in development)
 
+- PIXEL Vector: linear gradients, multiple selection with alignment, snapping.
 - PIXEL Vector, first version: pen, point editing, shapes, text as curves, SVG import and export, PNG export.
 
 ## 0.1.0

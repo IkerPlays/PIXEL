@@ -2,7 +2,10 @@
 
 use crate::doc::Document;
 use pixel_renderer::Raster;
-use tiny_skia::{Color, FillRule, LineCap, LineJoin, Paint, Pixmap, Rect, Stroke, Transform};
+use tiny_skia::{
+    Color, FillRule, GradientStop, LineCap, LineJoin, LinearGradient, Paint, Pixmap, Rect,
+    SpreadMode, Stroke, Transform,
+};
 
 fn paint([r, g, b, a]: [u8; 4]) -> Paint<'static> {
     let mut paint = Paint::default();
@@ -34,7 +37,22 @@ pub fn frame(doc: &Document, width: u32, height: u32, scale: f32, offset: [f32; 
             } else {
                 FillRule::Winding
             };
-            map.fill_path(&path, &paint(color), rule, transform, None);
+            let mut fill = paint(color);
+            if let (Some(gradient), Some((from, to))) = (shape.gradient, shape.gradient_line()) {
+                let stop = |at, [r, g, b, a]: [u8; 4]| {
+                    GradientStop::new(at, Color::from_rgba8(r, g, b, a))
+                };
+                if let Some(shader) = LinearGradient::new(
+                    tiny_skia::Point::from_xy(from[0], from[1]),
+                    tiny_skia::Point::from_xy(to[0], to[1]),
+                    vec![stop(0.0, color), stop(1.0, gradient.to)],
+                    SpreadMode::Pad,
+                    Transform::identity(),
+                ) {
+                    fill.shader = shader;
+                }
+            }
+            map.fill_path(&path, &fill, rule, transform, None);
         }
         if let (Some(color), true) = (shape.stroke, shape.width > 0.0) {
             let stroke = Stroke {

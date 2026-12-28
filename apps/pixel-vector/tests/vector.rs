@@ -60,6 +60,61 @@ fn draw_edit_save_and_exchange() {
 }
 
 #[test]
+fn several_shapes_align_and_gradients_survive_svg() {
+    let mut app = App::default();
+    for (x, y) in [(10.0, 10.0), (300.0, 200.0)] {
+        app.add_shape(pixel_vector::doc::rectangle([x, y], [x + 100.0, y + 50.0]));
+    }
+    app.doc.shapes[1].gradient = Some(pixel_vector::doc::Gradient {
+        to: [0, 0, 0, 255],
+        angle: 45.0,
+    });
+    app.toggle(0);
+    assert_eq!(app.selection(), vec![0, 1]);
+    app.align(0, 0);
+    assert_eq!(app.doc.shapes[1].bounds().unwrap().0[0], 10.0);
+    app.duplicate();
+    assert_eq!(app.selection(), vec![2, 3]);
+    app.delete();
+    assert_eq!(app.doc.shapes.len(), 2);
+
+    let text = pixel_vector::svg::write(&app.doc);
+    let back = pixel_vector::svg::read(text.as_bytes()).unwrap();
+    // The page background is the first shape read back.
+    let gradient = back.shapes[2].gradient.unwrap();
+    assert!((gradient.angle - 45.0).abs() < 1.0);
+    assert_eq!(gradient.to, [0, 0, 0, 255]);
+}
+
+#[test]
+fn shift_click_adds_to_the_selection() {
+    let mut h = Harness::new(App::default(), 1280.0, 800.0);
+    h.frame(Vec::new());
+    h.host.app.set_tool(Tool::Rectangle);
+    drag(&mut h, pos2(440.0, 250.0), pos2(540.0, 350.0));
+    drag(&mut h, pos2(700.0, 450.0), pos2(800.0, 550.0));
+    h.host.app.set_tool(Tool::Select);
+    let click = |h: &mut Harness<App>, at| {
+        let button = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: h.modifiers,
+        };
+        let events = [button(true), button(false)];
+        h.frame(vec![egui::Event::PointerMoved(at)]);
+        for event in events {
+            h.frame(vec![event]);
+        }
+    };
+    click(&mut h, pos2(490.0, 300.0));
+    assert_eq!(h.host.app.selection(), vec![0]);
+    h.modifiers = egui::Modifiers::SHIFT;
+    click(&mut h, pos2(750.0, 500.0));
+    assert_eq!(h.host.app.selection(), vec![0, 1]);
+}
+
+#[test]
 fn every_tool_lays_out_narrow() {
     let mut h = Harness::new(App::default(), 390.0, 780.0);
     for tool in [Tool::Pen, Tool::Node, Tool::Star, Tool::Select] {

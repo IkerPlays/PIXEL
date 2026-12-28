@@ -5,10 +5,12 @@ Logos, icons and illustration made of editable curves.
 Works today: rectangles, ellipses, polygons and stars; a pen for Bézier paths; editing
 points and handles; text turned into curves (Inter); fill and outline with opacity;
 moving, resizing, rotating, aligning and stacking; undo; `.pixel` projects; SVG import
-and export; PNG export.
+and export; PNG export. Linear gradients, selecting several shapes and lining them up,
+and snapping to the page and to other shapes.
 
-SVG import keeps paths and basic shapes. Gradients and patterns become a flat colour,
+SVG import keeps paths and basic shapes. Linear gradients keep their first and last colour; radial gradients and patterns become a
+flat colour,
 and embedded pictures and live text are left out.
 
-Not yet available: gradients, boolean operations, grouping, multiple selection,
-snapping and choosing the font.
+Not yet available: radial gradients, boolean operations, grouping and choosing
+the font.

@@ -300,5 +300,10 @@
   "Close path": "Cerrar trazado",
   "Drawing exported": "Dibujo exportado",
   "Design a logo": "Diseña un logotipo",
-  "Draw with the pen, turn text into editable curves and export to SVG.": "Dibuja con la pluma, convierte texto en curvas editables y exporta a SVG."
+  "Draw with the pen, turn text into editable curves and export to SVG.": "Dibuja con la pluma, convierte texto en curvas editables y exporta a SVG.",
+  "Select several": "Seleccionar varios",
+  "Snap": "Ajuste magnético",
+  "Align to each other": "Alinear entre sí",
+  "Gradient": "Degradado",
+  "Angle": "Ángulo"
 }

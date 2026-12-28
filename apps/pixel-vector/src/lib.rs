@@ -7,7 +7,7 @@ pub mod svg;
 pub mod text;
 
 use canvas::Drag;
-use doc::{Contour, Document, Node, Shape};
+use doc::{Contour, Document, Gradient, Node, Shape};
 use pixel_core::{AppInfo, Error, Result};
 use pixel_media::{kind_of, MediaKind};
 use pixel_project::Project;
@@ -67,6 +67,13 @@ const TOOLS: [(Tool, Icon, &str, &str); 7] = [
 pub struct App {
     pub doc: Document,
     pub selected: Option<usize>,
+    /// Other shapes chosen together with the selected one.
+    also: Vec<usize>,
+    /// Tapping adds to the selection (for screens without a Shift key).
+    several: bool,
+    pub snapping: bool,
+    /// Lines the moving shapes are aligned with.
+    guides: [Option<f32>; 2],
     /// Contour and node chosen with the point tool.
     node: Option<(usize, usize)>,
     pub tool: Tool,
@@ -100,6 +107,10 @@ impl App {
             saved: doc.clone(),
             doc,
             selected: None,
+            also: Vec::new(),
+            several: false,
+            snapping: true,
+            guides: [None; 2],
             node: None,
             tool: Tool::default(),
             drawing: None,
@@ -113,6 +124,61 @@ impl App {
             undo: Vec::new(),
             redo: Vec::new(),
             project_path: None,
+        }
+    }
+
+    pub fn is_selected(&self, index: usize) -> bool {
+        self.selected == Some(index) || self.also.contains(&index)
+    }
+
+    /// Every chosen shape, from the bottom up.
+    pub fn selection(&self) -> Vec<usize> {
+        let mut all: Vec<usize> = self.also.iter().copied().chain(self.selected).collect();
+        all.sort_unstable();
+        all.dedup();
+        all.retain(|&i| i < self.doc.shapes.len());
+        all
+    }
+
+    /// Selects only this shape, or nothing.
+    pub fn choose(&mut self, index: Option<usize>) {
+        self.selected = index;
+        self.also.clear();
+        self.node = None;
+    }
+
+    /// Adds a shape to the selection or takes it out.
+    pub fn toggle(&mut self, index: usize) {
+        self.node = None;
+        if let Some(at) = self.also.iter().position(|&i| i == index) {
+            self.also.remove(at);
+        } else if self.selected == Some(index) {
+            self.selected = self.also.pop();
+        } else {
+            self.also.extend(self.selected.replace(index));
+        }
+    }
+
+    /// Lines the chosen shapes up with each other. `side` is 0 for the start,
+    /// 1 for the middle and 2 for the end of the `axis`.
+    pub fn align(&mut self, axis: usize, side: u8) {
+        let chosen = self.selection();
+        let Some((a, b)) =
+            canvas::union(chosen.iter().filter_map(|&i| self.doc.shapes[i].bounds()))
+        else {
+            return;
+        };
+        let pick = |a: f32, b: f32| match side {
+            0 => a,
+            1 => (a + b) / 2.0,
+            _ => b,
+        };
+        for i in chosen {
+            if let Some((c, d)) = self.doc.shapes[i].bounds() {
+                let mut by = [0.0; 2];
+                by[axis] = pick(a[axis], b[axis]) - pick(c[axis], d[axis]);
+                self.doc.shapes[i].translate(by);
+            }
         }
     }
 
@@ -143,8 +209,7 @@ impl App {
         if let Some(previous) = from.pop() {
             to.push(std::mem::replace(&mut self.doc, previous));
             self.committed = self.doc.clone();
-            self.selected = self.selected.filter(|&i| i < self.doc.shapes.len());
-            self.node = None;
+            self.choose(self.selected.filter(|&i| i < self.doc.shapes.len()));
         }
     }
 
@@ -181,8 +246,7 @@ impl App {
         let [r, g, b] = PALETTE[self.doc.shapes.len() % PALETTE.len()];
         shape.fill = Some([r, g, b, 255]);
         self.doc.shapes.push(shape);
-        self.selected = Some(self.doc.shapes.len() - 1);
-        self.node = None;
+        self.choose(Some(self.doc.shapes.len() - 1));
     }
 
     /// Text as outlines, centred on the page.
@@ -198,8 +262,7 @@ impl App {
             shape.translate([(page[0] - a[0] - b[0]) / 2.0, (page[1] - a[1] - b[1]) / 2.0]);
         }
         self.doc.shapes.push(shape);
-        self.selected = Some(self.doc.shapes.len() - 1);
-        self.node = None;
+        self.choose(Some(self.doc.shapes.len() - 1));
     }
 
     /// One click of the pen: starts a path, continues it or closes it.
@@ -253,23 +316,30 @@ impl App {
 
     pub fn delete(&mut self) {
         self.drawing = None;
-        self.node = None;
-        if let Some(i) = self.selected.take() {
-            if i < self.doc.shapes.len() {
-                self.doc.shapes.remove(i);
-            }
+        for i in self.selection().into_iter().rev() {
+            self.doc.shapes.remove(i);
         }
+        self.choose(None);
     }
 
     pub fn duplicate(&mut self) {
-        if let Some(shape) = self.selected.and_then(|i| self.doc.shapes.get(i)) {
-            let mut copy = shape.clone();
-            copy.name.push_str(" copy");
-            copy.translate([24.0, 24.0]);
-            self.doc.shapes.push(copy);
-            self.selected = Some(self.doc.shapes.len() - 1);
-            self.node = None;
+        let copies: Vec<Shape> = self
+            .selection()
+            .into_iter()
+            .map(|i| {
+                let mut copy = self.doc.shapes[i].clone();
+                copy.name.push_str(" copy");
+                copy.translate([24.0, 24.0]);
+                copy
+            })
+            .collect();
+        if copies.is_empty() {
+            return;
         }
+        let first = self.doc.shapes.len();
+        self.doc.shapes.extend(copies);
+        self.choose(Some(self.doc.shapes.len() - 1));
+        self.also = (first..self.doc.shapes.len() - 1).collect();
     }
 
     fn restack(&mut self, up: bool) {
@@ -278,7 +348,7 @@ impl App {
         if other < self.doc.shapes.len() {
             self.finish_path();
             self.doc.shapes.swap(i, other);
-            self.selected = Some(other);
+            self.choose(Some(other));
         }
     }
 
@@ -365,8 +435,13 @@ impl App {
                 shell.open("import", "Import SVG…", &["svg"]);
             }
         });
+        ui.horizontal_wrapped(|ui| {
+            ui.toggle_value(&mut self.several, shell.t("Select several"));
+            ui.toggle_value(&mut self.snapping, shell.t("Snap"));
+        });
         ui.separator();
         for i in (0..self.doc.shapes.len()).rev() {
+            let chosen = self.is_selected(i);
             ui.horizontal(|ui| {
                 let shape = &mut self.doc.shapes[i];
                 let eye = if shape.visible {
@@ -377,13 +452,14 @@ impl App {
                 if icon_button(ui, eye, &shell.t("Show or hide"), false).clicked() {
                     shape.visible = !shape.visible;
                 }
-                if ui
-                    .selectable_label(self.selected == Some(i), shape.name.as_str())
-                    .clicked()
-                {
+                if ui.selectable_label(chosen, shape.name.as_str()).clicked() {
+                    let extend = self.several || ui.input(|i| i.modifiers.shift);
                     self.finish_path();
-                    self.selected = Some(i);
-                    self.node = None;
+                    if extend {
+                        self.toggle(i);
+                    } else {
+                        self.choose(Some(i));
+                    }
                 }
             });
         }
@@ -414,12 +490,36 @@ impl App {
             self.sides = sides.round() as u32;
         }
         match self.selected.filter(|&i| i < self.doc.shapes.len()) {
+            Some(_) if !self.also.is_empty() => self.group_properties(ui, shell),
             Some(index) => self.shape_properties(ui, shell, index),
             None => self.page_properties(ui, shell),
         }
         ui.separator();
         widgets::title(ui, &shell.t("Export"));
         self.export_buttons(ui, shell);
+    }
+
+    /// Controls for several shapes at once.
+    fn group_properties(&mut self, ui: &mut egui::Ui, shell: &Shell) {
+        widgets::title(
+            ui,
+            &format!("{} {}", self.selection().len(), shell.t("Shapes")),
+        );
+        ui.label(shell.t("Align to each other"));
+        ui.horizontal_wrapped(|ui| {
+            for (label, axis, side) in [
+                ("Left", 0, 0),
+                ("Centre", 0, 1),
+                ("Right", 0, 2),
+                ("Top", 1, 0),
+                ("Middle", 1, 1),
+                ("Bottom", 1, 2),
+            ] {
+                if ui.button(shell.t(label)).clicked() {
+                    self.align(axis, side);
+                }
+            }
+        });
     }
 
     fn page_properties(&mut self, ui: &mut egui::Ui, shell: &Shell) {
@@ -494,6 +594,33 @@ impl App {
         }
         ui.separator();
         paint_controls(ui, shell, "Fill", &mut shape.fill, [90, 140, 255, 255]);
+        if let Some([r, g, b, a]) = shape.fill {
+            let mut on = shape.gradient.is_some();
+            if ui.checkbox(&mut on, shell.t("Gradient")).changed() {
+                // Starts towards a darker shade of the same colour.
+                shape.gradient = on.then_some(Gradient {
+                    to: [r / 3, g / 3, b / 3, a],
+                    angle: 90.0,
+                });
+            }
+            if let Some(gradient) = &mut shape.gradient {
+                ui.push_id("gradient", |ui| {
+                    let [r, g, b, _] = gradient.to;
+                    let mut rgb = [r, g, b];
+                    if widgets::color_picker(ui, &mut rgb) {
+                        [gradient.to[0], gradient.to[1], gradient.to[2]] = rgb;
+                    }
+                    widgets::slider(
+                        ui,
+                        &shell.t("Angle"),
+                        &mut gradient.angle,
+                        -180.0..=180.0,
+                        false,
+                        |v| format!("{v:.0}°"),
+                    );
+                });
+            }
+        }
         ui.separator();
         ui.push_id("stroke", |ui| {
             paint_controls(ui, shell, "Outline", &mut shape.stroke, [28, 28, 32, 255]);

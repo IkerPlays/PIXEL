@@ -9,6 +9,8 @@ pub struct Harness<A: PixelApp> {
     ctx: egui::Context,
     size: egui::Vec2,
     time: f64,
+    /// Keys held during the following frames.
+    pub modifiers: Modifiers,
 }
 
 impl<A: PixelApp> Harness<A> {
@@ -20,11 +22,13 @@ impl<A: PixelApp> Harness<A> {
             ctx,
             size: egui::vec2(width, height),
             time: 0.0,
+            modifiers: Modifiers::NONE,
         }
     }
 
     /// Runs one frame with the given input events and returns the number of shapes painted.
-    pub fn frame(&mut self, events: Vec<Event>) -> usize {
+    pub fn frame(&mut self, mut events: Vec<Event>) -> usize {
+        events.insert(0, Event::ModifiersChanged(self.modifiers));
         self.time += 1.0 / 60.0;
         let input = RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, self.size)),
@@ -41,11 +45,12 @@ impl<A: PixelApp> Harness<A> {
 
     /// Press at `from`, drag to `to`, release.
     pub fn drag(&mut self, from: Pos2, to: Pos2) {
+        let modifiers = self.modifiers;
         let button = |pos, pressed| Event::PointerButton {
             pos,
             button: PointerButton::Primary,
             pressed,
-            modifiers: Modifiers::NONE,
+            modifiers,
         };
         self.frame(vec![Event::PointerMoved(from)]);
         self.frame(vec![button(from, true)]);

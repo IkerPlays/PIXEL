@@ -120,11 +120,21 @@ impl Contour {
     }
 }
 
+/// Turns the fill into a blend from its colour to another one.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Gradient {
+    pub to: [u8; 4],
+    /// Direction in degrees: 0 goes right, 90 goes down.
+    pub angle: f32,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Shape {
     pub name: String,
     pub contours: Vec<Contour>,
     pub fill: Option<[u8; 4]>,
+    #[serde(default)]
+    pub gradient: Option<Gradient>,
     pub stroke: Option<[u8; 4]>,
     pub width: f32,
     /// Overlapping parts cancel out, as some SVG files ask.
@@ -139,6 +149,7 @@ impl Shape {
             name: name.into(),
             contours,
             fill: Some([90, 140, 255, 255]),
+            gradient: None,
             stroke: None,
             width: 4.0,
             even_odd: false,
@@ -181,6 +192,18 @@ impl Shape {
     pub fn bounds(&self) -> Option<(Point, Point)> {
         let r = self.path()?.compute_tight_bounds()?;
         Some(([r.left(), r.top()], [r.right(), r.bottom()]))
+    }
+
+    /// Where the gradient starts and ends: across the bounds, along its angle.
+    pub fn gradient_line(&self) -> Option<(Point, Point)> {
+        let angle = self.gradient?.angle.to_radians();
+        let (a, b) = self.bounds()?;
+        let centre = mix(a, b, 0.5);
+        let (sin, cos) = angle.sin_cos();
+        // Half the length of the box seen from that direction.
+        let reach = ((b[0] - a[0]) * cos.abs() + (b[1] - a[1]) * sin.abs()) / 2.0;
+        let step = [cos * reach, sin * reach];
+        Some((sub(centre, step), add(centre, step)))
     }
 
     pub fn translate(&mut self, by: Point) {
@@ -346,6 +369,44 @@ impl Document {
             })
     }
 
+    /// How far to move the box `a`–`b` so that an edge or middle of it lines up
+    /// with the page or with a shape not being moved, and the lines it lines up
+    /// with. Only distances up to `reach` count.
+    pub fn snap(
+        &self,
+        (a, b): (Point, Point),
+        moving: &[usize],
+        reach: f32,
+    ) -> (Point, [Option<f32>; 2]) {
+        let page = [self.width as f32, self.height as f32];
+        let others: Vec<(Point, Point)> = self
+            .shapes
+            .iter()
+            .enumerate()
+            .filter(|(i, s)| s.visible && !moving.contains(i))
+            .filter_map(|(_, s)| s.bounds())
+            .chain([([0.0; 2], page)])
+            .collect();
+        let mut by = [0.0; 2];
+        let mut guides = [None; 2];
+        for axis in 0..2 {
+            let mine = [a[axis], (a[axis] + b[axis]) / 2.0, b[axis]];
+            let mut best = reach;
+            for (c, d) in &others {
+                for target in [c[axis], (c[axis] + d[axis]) / 2.0, d[axis]] {
+                    for edge in mine {
+                        if (target - edge).abs() < best {
+                            best = (target - edge).abs();
+                            by[axis] = target - edge;
+                            guides[axis] = Some(target);
+                        }
+                    }
+                }
+            }
+        }
+        (by, guides)
+    }
+
     /// The topmost visible shape under `p`.
     pub fn pick(&self, p: Point, slack: f32) -> Option<usize> {
         self.shapes
@@ -357,6 +418,22 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn snapping_finds_the_page_and_other_shapes() {
+        let mut doc = Document::default();
+        doc.shapes.push(Shape::new(
+            "a",
+            vec![rectangle([100.0, 100.0], [200.0, 200.0])],
+        ));
+        let (by, guides) = doc.snap(([203.0, 509.0], [303.0, 609.0]), &[], 5.0);
+        assert_eq!(by, [-3.0, 3.0]);
+        assert_eq!(guides, [Some(200.0), Some(512.0)]);
+        assert_eq!(
+            doc.snap(([350.0, 350.0], [360.0, 360.0]), &[], 5.0).0,
+            [0.0; 2]
+        );
+    }
 
     #[test]
     fn shapes_are_picked_resized_and_split() {

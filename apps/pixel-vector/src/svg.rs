@@ -1,6 +1,6 @@
 //! SVG in and out.
 
-use crate::doc::{mix, Contour, Document, Node, Point, Shape};
+use crate::doc::{mix, Contour, Document, Gradient, Node, Point, Shape};
 use std::fmt::Write;
 use usvg::tiny_skia_path::PathSegment;
 
@@ -37,7 +37,7 @@ pub fn write(doc: &Document) -> String {
             "  <rect width=\"{w}\" height=\"{h}\" fill=\"#{r:02x}{g:02x}{b:02x}\"/>"
         );
     }
-    for shape in doc.shapes.iter().filter(|s| s.visible) {
+    for (index, shape) in doc.shapes.iter().enumerate().filter(|(_, s)| s.visible) {
         let mut d = String::new();
         for contour in &shape.contours {
             let Some(first) = contour.nodes.first() else {
@@ -59,8 +59,28 @@ pub fn write(doc: &Document) -> String {
                 d.push('Z');
             }
         }
+        let gradient = shape.fill.zip(shape.gradient).zip(shape.gradient_line());
+        if let Some(((from, gradient), (a, b))) = gradient {
+            let _ = write!(
+                out,
+                "  <linearGradient id=\"fill{index}\" gradientUnits=\"userSpaceOnUse\" x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\">",
+                a[0], a[1], b[0], b[1]
+            );
+            for (at, [r, g, b, alpha]) in [(0, from), (1, gradient.to)] {
+                let _ = write!(
+                    out,
+                    "<stop offset=\"{at}\" stop-color=\"#{r:02x}{g:02x}{b:02x}\" stop-opacity=\"{:.3}\"/>",
+                    f32::from(alpha) / 255.0
+                );
+            }
+            out.push_str("</linearGradient>\n");
+        }
         let _ = write!(out, "  <path id=\"{}\" d=\"{d}\"", escape(&shape.name));
-        paint(&mut out, "fill", shape.fill);
+        if gradient.is_some() {
+            let _ = write!(out, " fill=\"url(#fill{index})\"");
+        } else {
+            paint(&mut out, "fill", shape.fill);
+        }
         paint(&mut out, "stroke", shape.stroke);
         if shape.stroke.is_some() {
             let _ = write!(
@@ -78,7 +98,38 @@ pub fn write(doc: &Document) -> String {
     out
 }
 
-/// Gradients and patterns become their first colour, or grey.
+/// The ends of a linear gradient as a fill colour and a blend. Stops in between
+/// are dropped.
+fn linear(
+    paint: &usvg::Paint,
+    opacity: f32,
+    place: usvg::Transform,
+) -> Option<([u8; 4], Gradient)> {
+    let usvg::Paint::LinearGradient(g) = paint else {
+        return None;
+    };
+    let end = |s: &usvg::Stop| {
+        let c = s.color();
+        let alpha = (s.opacity().get() * opacity).clamp(0.0, 1.0);
+        [c.red, c.green, c.blue, (alpha * 255.0).round() as u8]
+    };
+    let (first, last) = (g.stops().first()?, g.stops().last()?);
+    let mut a = usvg::tiny_skia_path::Point::from_xy(g.x1(), g.y1());
+    let mut b = usvg::tiny_skia_path::Point::from_xy(g.x2(), g.y2());
+    let place = place.pre_concat(g.transform());
+    place.map_point(&mut a);
+    place.map_point(&mut b);
+    let angle = (b.y - a.y).atan2(b.x - a.x).to_degrees();
+    Some((
+        end(first),
+        Gradient {
+            to: end(last),
+            angle,
+        },
+    ))
+}
+
+/// Radial gradients and patterns become their first colour, or grey.
 fn color(paint: &usvg::Paint, opacity: f32) -> [u8; 4] {
     let stop = |stops: &[usvg::Stop]| {
         stops.first().map_or([128, 128, 128], |s| {
@@ -159,6 +210,15 @@ fn collect(group: &usvg::Group, opacity: f32, shapes: &mut Vec<Shape>) {
                 shape.fill = path
                     .fill()
                     .map(|f| color(f.paint(), f.opacity().get() * opacity));
+                if let Some(fill) = path.fill() {
+                    let opacity = fill.opacity().get() * opacity;
+                    if let Some((from, gradient)) =
+                        linear(fill.paint(), opacity, path.abs_transform())
+                    {
+                        shape.fill = Some(from);
+                        shape.gradient = Some(gradient);
+                    }
+                }
                 shape.even_odd = path
                     .fill()
                     .is_some_and(|f| f.rule() == usvg::FillRule::EvenOdd);
