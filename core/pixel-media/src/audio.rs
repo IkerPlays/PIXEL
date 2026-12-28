@@ -149,6 +149,8 @@ pub struct Voice {
     pub gain: f32,
     pub fade_in: f64,
     pub fade_out: f64,
+    /// -1 is left only, 1 right only.
+    pub pan: f32,
 }
 
 impl Voice {
@@ -176,8 +178,8 @@ pub fn mix_at(voices: &[Voice], time: f64) -> (f32, f32) {
         if time >= v.start && time < v.end() {
             let (a, b) = v.buffer.sample_at(v.from + time - v.start);
             let level = v.level(time);
-            l += a * level;
-            r += b * level;
+            l += a * level * (1.0 - v.pan).min(1.0);
+            r += b * level * (1.0 + v.pan).min(1.0);
         }
     }
     (l.clamp(-1.0, 1.0), r.clamp(-1.0, 1.0))
@@ -246,6 +248,7 @@ mod tests {
             gain: 2.0,
             fade_in: 0.0,
             fade_out: 0.0,
+            pan: 0.0,
         };
         let mixed = mixdown(&[voice], 8000);
         assert!((mixed.duration() - 1.5).abs() < 0.001);

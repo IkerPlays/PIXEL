@@ -65,6 +65,16 @@ fn import_edit_and_export() {
     assert_eq!(app.timeline.tracks[0].clips.len(), 3);
     app.undo();
 
+    // A title, colour correction and balance must all survive the export.
+    app.playhead = 0.5;
+    app.add_title(&dir.join("titles"), "Hola").unwrap();
+    assert_eq!(app.timeline.layers_at(1.0).len(), 2);
+    let clip = &mut app.timeline.tracks[0].clips[0];
+    clip.brightness = 0.1;
+    clip.contrast = 1.2;
+    clip.saturation = 0.5;
+    clip.volume = 0.8;
+    app.timeline.tracks[0].pan = -0.5;
     app.settings.width = 320;
     app.settings.height = 180;
     app.file_chosen("save", dir.join("movie"), &mut h.host.shell);

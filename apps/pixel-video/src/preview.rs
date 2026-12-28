@@ -6,6 +6,7 @@ use pixel_media::timeline::Clip;
 use pixel_media::MediaKind;
 use pixel_renderer::Raster;
 use pixel_ui::jobs::Job;
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 pub(crate) const WIDTH: usize = 640;
@@ -29,25 +30,76 @@ pub(crate) struct Preview {
     shown: Option<Key>,
     job: Option<(Key, Job<Option<Raster>>)>,
     stream: Option<Stream>,
-    /// Nothing is under the playhead.
+    /// No video is under the playhead.
     blank: bool,
+    /// The frame as decoded, and the correction it is shown with.
+    raw: Option<Raster>,
+    grade: [f32; 3],
+    shown_grade: [f32; 3],
+    /// Images and titles, loaded once.
+    stills: HashMap<PathBuf, Option<egui::TextureHandle>>,
+}
+
+/// The same correction the export applies.
+fn graded(image: &Raster, [brightness, contrast, saturation]: [f32; 3]) -> Raster {
+    let mut out = image.clone();
+    for p in out.pixels.chunks_exact_mut(4) {
+        let [r, g, b] = [p[0], p[1], p[2]].map(f32::from);
+        let luma = 0.299 * r + 0.587 * g + 0.114 * b;
+        let lifted = (luma - 128.0) * contrast + 128.0 + brightness * 255.0;
+        for (channel, old) in p.iter_mut().zip([r, g, b]) {
+            *channel = (lifted + (old - luma) * saturation).clamp(0.0, 255.0) as u8;
+        }
+    }
+    out
+}
+
+fn upload(ctx: &egui::Context, name: &str, image: &Raster) -> egui::TextureHandle {
+    let pixels =
+        egui::ColorImage::from_rgba_unmultiplied([image.width, image.height], &image.pixels);
+    ctx.load_texture(name, pixels, egui::TextureOptions::LINEAR)
 }
 
 impl Preview {
-    fn set(&mut self, ctx: &egui::Context, image: &Raster) {
-        let pixels =
-            egui::ColorImage::from_rgba_unmultiplied([image.width, image.height], &image.pixels);
-        match &mut self.texture {
-            Some(t) => t.set(pixels, egui::TextureOptions::LINEAR),
-            None => {
-                self.texture =
-                    Some(ctx.load_texture("monitor", pixels, egui::TextureOptions::LINEAR));
-            }
-        }
+    fn set(&mut self, ctx: &egui::Context, image: Raster) {
+        self.raw = Some(image);
+        self.refresh(ctx);
     }
 
-    pub(crate) fn texture(&self) -> Option<&egui::TextureHandle> {
-        self.texture.as_ref().filter(|_| !self.blank)
+    fn refresh(&mut self, ctx: &egui::Context) {
+        let Some(raw) = &self.raw else { return };
+        let image = if self.grade == [0.0, 1.0, 1.0] {
+            raw.clone()
+        } else {
+            graded(raw, self.grade)
+        };
+        self.shown_grade = self.grade;
+        self.texture = Some(upload(ctx, "monitor", &image));
+    }
+
+    /// What to draw, bottom first, each with its opacity.
+    pub(crate) fn pictures(&self, session: &Session) -> Vec<(egui::TextureHandle, f32)> {
+        let time = session
+            .playhead
+            .min(session.timeline.duration() - 0.05)
+            .max(0.0);
+        let mut out = Vec::new();
+        for clip in session.timeline.layers_at(time) {
+            let Some(source) = session.sources.get(clip.source) else {
+                continue;
+            };
+            let level = clip.level(time);
+            if source.kind == MediaKind::Video {
+                // A video covers everything below it.
+                out.clear();
+                if let Some(t) = self.texture.as_ref().filter(|_| !self.blank) {
+                    out.push((t.clone(), level));
+                }
+            } else if let Some(Some(t)) = self.stills.get(&source.path) {
+                out.push((t.clone(), level));
+            }
+        }
+        out
     }
 
     pub(crate) fn update(&mut self, ctx: &egui::Context, session: &Session) {
@@ -57,16 +109,31 @@ impl Preview {
             .playhead
             .min(session.timeline.duration() - 0.05)
             .max(0.0);
-        let visible = session.timeline.visible_at(time);
-        self.blank = visible.is_none();
-        let Some((clip, source)) =
-            visible.and_then(|c| session.sources.get(c.source).map(|s| (c, s)))
-        else {
+        let mut video = None;
+        for clip in session.timeline.layers_at(time) {
+            let Some(source) = session.sources.get(clip.source) else {
+                continue;
+            };
+            if source.kind == MediaKind::Video {
+                video = Some((clip, source));
+            } else if !self.stills.contains_key(&source.path) {
+                let texture = pixel_media::images::thumbnail(&source.path, WIDTH as u32)
+                    .ok()
+                    .map(|image| upload(ctx, "still", &image));
+                self.stills.insert(source.path.clone(), texture);
+                ctx.request_repaint();
+            }
+        }
+        self.blank = video.is_none();
+        let Some((clip, source)) = video else {
             self.stream = None;
             return;
         };
-        let moving = source.kind == MediaKind::Video;
-        if playing && moving {
+        self.grade = [clip.brightness, clip.contrast, clip.saturation];
+        if self.grade != self.shown_grade {
+            self.refresh(ctx);
+        }
+        if playing {
             let stale = self
                 .stream
                 .as_ref()
@@ -94,18 +161,14 @@ impl Preview {
                 }
                 if let Some(frame) = latest {
                     self.shown = None;
-                    self.set(ctx, &frame);
+                    self.set(ctx, frame);
                 }
                 ctx.request_repaint();
                 return;
             }
         }
         self.stream = None;
-        let at = if moving {
-            clip.from + time - clip.start
-        } else {
-            0.0
-        };
+        let at = clip.from + time - clip.start;
         let key: Key = (source.path.clone(), (at * 1000.0) as u64);
         if let Some((pending, job)) = &self.job {
             match job.poll() {
@@ -114,7 +177,7 @@ impl Preview {
                     let pending = pending.clone();
                     self.job = None;
                     if let Some(Some(frame)) = result {
-                        self.set(ctx, &frame);
+                        self.set(ctx, frame);
                     }
                     self.shown = Some(pending);
                     ctx.request_repaint();

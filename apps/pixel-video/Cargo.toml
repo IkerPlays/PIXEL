@@ -20,6 +20,7 @@ egui.workspace = true
 pixel-media.workspace = true
 pixel-project.workspace = true
 pixel-renderer.workspace = true
+pixel-platform.workspace = true
 
 [lints]
 workspace = true

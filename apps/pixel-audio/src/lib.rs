@@ -234,6 +234,14 @@ impl App {
                     false,
                     |v| format!("{:.0}%", v * 100.0),
                 );
+                widgets::slider(
+                    ui,
+                    &shell.t("Balance"),
+                    &mut track.pan,
+                    -1.0..=1.0,
+                    false,
+                    |v| format!("{:+.0}", v * 100.0),
+                );
             });
         }
         if let Some(i) = remove {

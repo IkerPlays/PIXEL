@@ -2,6 +2,8 @@
 
 ## 0.1.0 (in development)
 
+- PIXEL Video: titles, brightness, contrast and saturation per clip.
+- Video and Audio: clip volume, normalize and track balance.
 - PIXEL Draw: symmetry, stroke stabilizer, four more blend modes and merge down.
 - PIXEL Motion: layers that follow other layers, pivots, stars and polygons.
 - PIXEL 3D: bones with automatic skinning, keyframe animation, turntable, GIF and MP4 export.

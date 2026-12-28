@@ -57,9 +57,27 @@ pub struct Clip {
     pub fade_in: f64,
     #[serde(default)]
     pub fade_out: f64,
+    #[serde(default = "one")]
+    pub volume: f32,
+    /// Picture corrections: -0.5..=0.5, and 1 meaning unchanged.
+    #[serde(default)]
+    pub brightness: f32,
+    #[serde(default = "one")]
+    pub contrast: f32,
+    #[serde(default = "one")]
+    pub saturation: f32,
+}
+
+fn one() -> f32 {
+    1.0
 }
 
 impl Clip {
+    /// Whether the picture is corrected at all.
+    pub fn graded(&self) -> bool {
+        self.brightness != 0.0 || self.contrast != 1.0 || self.saturation != 1.0
+    }
+
     pub fn length(&self) -> f64 {
         self.to - self.from
     }
@@ -114,6 +132,9 @@ pub struct Track {
     pub gain: f32,
     pub mute: bool,
     pub solo: bool,
+    /// -1 is left only, 1 right only.
+    #[serde(default)]
+    pub pan: f32,
 }
 
 impl Track {
@@ -125,6 +146,7 @@ impl Track {
             gain: 1.0,
             mute: false,
             solo: false,
+            pan: 0.0,
         }
     }
 
@@ -154,6 +176,10 @@ impl Timeline {
             to: duration.max(MIN_CLIP),
             fade_in: 0.0,
             fade_out: 0.0,
+            volume: 1.0,
+            brightness: 0.0,
+            contrast: 1.0,
+            saturation: 1.0,
         });
         Some(track.clips.len() - 1)
     }
@@ -175,12 +201,10 @@ impl Timeline {
         clips.insert(
             clip + 1,
             Clip {
-                source: c.source,
                 start: time,
                 from: cut,
-                to: c.to,
                 fade_in: 0.0,
-                fade_out: c.fade_out,
+                ..c
             },
         );
         true
@@ -204,12 +228,22 @@ impl Timeline {
                         start: c.start,
                         from: c.from,
                         to: c.to,
-                        gain: t.gain,
+                        gain: t.gain * c.volume,
+                        pan: t.pan,
                         fade_in: c.fade_in,
                         fade_out: c.fade_out,
                     })
                 })
             })
+            .collect()
+    }
+
+    /// Every picture on screen at `time`, the bottom one first.
+    pub fn layers_at(&self, time: f64) -> Vec<Clip> {
+        self.tracks
+            .iter()
+            .filter(|t| t.kind == TrackKind::Video && !t.mute)
+            .filter_map(|t| t.clips.iter().rev().find(|c| c.contains(time)).copied())
             .collect()
     }
 

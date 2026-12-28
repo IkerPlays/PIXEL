@@ -242,5 +242,12 @@
   "Right": "Derecha",
   "Stabilizer": "Estabilizador",
   "Symmetry": "Simetría",
-  "Merge down": "Combinar hacia abajo"
+  "Merge down": "Combinar hacia abajo",
+  "Clip volume": "Volumen del clip",
+  "Normalize": "Normalizar",
+  "Brightness": "Brillo",
+  "Contrast": "Contraste",
+  "Saturation": "Saturación",
+  "Add title": "Añadir título",
+  "Balance": "Balance"
 }

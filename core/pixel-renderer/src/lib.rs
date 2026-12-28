@@ -5,10 +5,12 @@
 mod document;
 mod raster;
 mod shapes;
+mod text;
 
 pub use document::{Document, History, Layer, Stroke};
 pub use raster::{BlendMode, Brush, Raster, Rect};
 pub use shapes::{flood_fill, Shape};
+pub use text::text;
 
 /// Description of the adapter that presents the canvas.
 #[derive(Debug, Clone, PartialEq, Eq)]

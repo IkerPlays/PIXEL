@@ -242,5 +242,12 @@
   "Right": "Right",
   "Stabilizer": "Stabilizer",
   "Symmetry": "Symmetry",
-  "Merge down": "Merge down"
+  "Merge down": "Merge down",
+  "Clip volume": "Clip volume",
+  "Normalize": "Normalize",
+  "Brightness": "Brightness",
+  "Contrast": "Contrast",
+  "Saturation": "Saturation",
+  "Add title": "Add title",
+  "Balance": "Balance"
 }

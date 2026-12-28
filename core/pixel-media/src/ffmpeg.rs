@@ -300,8 +300,26 @@ pub fn export_args(
                 out
             };
             if shows {
+                // Pictures keep their transparency, so titles show what is below.
+                let (keep, border) = if source.kind == crate::MediaKind::Image {
+                    ("format=rgba,", ":color=black@0")
+                } else {
+                    ("", "")
+                };
+                // lutyuv and hue are part of the LGPL build, unlike eq.
+                let mut grade = String::new();
+                if clip.brightness != 0.0 || clip.contrast != 1.0 {
+                    grade += &format!(
+                        ",lutyuv=y='clip((val-128)*{:.3}+128+{:.1},0,255)'",
+                        clip.contrast,
+                        clip.brightness * 255.0
+                    );
+                }
+                if clip.saturation != 1.0 {
+                    grade += &format!(",hue=s={:.3}", clip.saturation);
+                }
                 filters.push(format!(
-                    "[{i}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,setpts=PTS-STARTPTS,format=yuva420p{},setpts=PTS+{:.3}/TB[v{i}]",
+                    "[{i}:v]{keep}scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2{border},setsar=1,setpts=PTS-STARTPTS,format=yuva420p{grade}{},setpts=PTS+{:.3}/TB[v{i}]",
                     fade("fade", ":alpha=1"),
                     clip.start
                 ));
@@ -315,8 +333,10 @@ pub fn export_args(
             if sounds {
                 let delay = (clip.start * 1000.0).round() as u64;
                 filters.push(format!(
-                    "[{i}:a]aresample=48000,volume={:.3}{},adelay={delay}:all=1[a{i}]",
-                    track.gain,
+                    "[{i}:a]aresample=48000,aformat=channel_layouts=stereo,pan=stereo|c0={:.3}*c0|c1={:.3}*c1,volume={:.3}{},adelay={delay}:all=1[a{i}]",
+                    (1.0 - track.pan).min(1.0),
+                    (1.0 + track.pan).min(1.0),
+                    track.gain * clip.volume,
                     fade("afade", "")
                 ));
                 audio.push(format!("[a{i}]"));

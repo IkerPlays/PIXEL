@@ -8,6 +8,7 @@ use pixel_media::ffmpeg::{self, ExportSettings};
 use pixel_media::timeline::{self, Source, Timeline, Track, TrackKind};
 use pixel_media::{audio, kind_of, MediaKind};
 use pixel_project::Project;
+use pixel_renderer::Raster;
 use pixel_ui::icons::{icon_button, Icon};
 use pixel_ui::jobs::Job;
 use pixel_ui::timeline_view::TimelineView;
@@ -41,6 +42,8 @@ pub struct App {
     loading: Vec<Loading>,
     exporting: Option<Job<Result<PathBuf>>>,
     project_path: Option<PathBuf>,
+    /// Text of the next title.
+    title: String,
     pub settings: ExportSettings,
     /// Whether FFmpeg can be run, checked once.
     engine: Option<Job<bool>>,
@@ -79,6 +82,7 @@ impl Default for App {
             loading: Vec::new(),
             exporting: None,
             project_path: None,
+            title: "PIXEL".into(),
             settings: ExportSettings::default(),
             engine: None,
             ready: None,
@@ -115,6 +119,33 @@ fn placeholder(path: PathBuf) -> Source {
     Source::new(path, kind, 0.0, None)
 }
 
+/// A full frame, transparent but for the text in its lower part.
+fn title_picture(text: &str) -> Raster {
+    let (width, height) = (1280, 720);
+    let letters = pixel_renderer::text(text, 76.0);
+    let mut out = Raster::new(width, height);
+    let left = width.saturating_sub(letters.width) / 2;
+    let top = (height * 4 / 5).saturating_sub(letters.height / 2);
+    // A dark copy behind, a few pixels lower, keeps it readable.
+    for (shift, shade) in [(4, 0_u8), (0, 255)] {
+        for y in 0..letters.height.min(height) {
+            for x in 0..letters.width.min(width) {
+                let alpha = letters.pixel(x, y)[3];
+                let (x, y) = (left + x + shift, top + y + shift);
+                if alpha == 0 || x >= width || y >= height {
+                    continue;
+                }
+                let alpha = if shade == 0 { alpha / 2 } else { alpha };
+                let under = out.pixel(x, y);
+                let a = f32::from(alpha) / 255.0;
+                let value = (f32::from(shade) * a + f32::from(under[0]) * (1.0 - a)) as u8;
+                out.set_pixel(x, y, [value, value, value, alpha.max(under[3])]);
+            }
+        }
+    }
+    out
+}
+
 impl App {
     pub fn busy(&self) -> bool {
         !self.loading.is_empty() || self.exporting.is_some()
@@ -132,6 +163,47 @@ impl App {
         let index = self.sources.len();
         self.sources.push(placeholder(path.clone()));
         self.load(index, path, true);
+    }
+
+    /// Puts a title over the picture at the playhead.
+    pub fn add_title(&mut self, folder: &Path, text: &str) -> Result<()> {
+        let path = pixel_core::unique_path(&folder.join("title.png"));
+        std::fs::create_dir_all(folder)?;
+        pixel_media::images::save_png(&title_picture(text), &path)?;
+        let index = self.sources.len();
+        self.sources
+            .push(Source::new(path, MediaKind::Image, STILL_LIMIT, None));
+        let start = self.playhead;
+        self.edit(|s| {
+            let free = |t: &Track| {
+                t.name.starts_with("Titles")
+                    && !t
+                        .clips
+                        .iter()
+                        .any(|c| c.start < start + STILL && c.end() > start)
+            };
+            let track = s.timeline.tracks.iter().position(free).unwrap_or_else(|| {
+                // Later tracks cover earlier ones.
+                let n = 1 + s
+                    .timeline
+                    .tracks
+                    .iter()
+                    .filter(|t| t.name.starts_with("Titles"))
+                    .count();
+                s.timeline
+                    .tracks
+                    .push(Track::new(format!("Titles {n}"), TrackKind::Video));
+                s.timeline.tracks.len() - 1
+            });
+            if let Some(clip) = s.timeline.append(track, index, STILL) {
+                let c = &mut s.timeline.tracks[track].clips[clip];
+                c.start = start;
+                c.fade_in = 0.4;
+                c.fade_out = 0.4;
+                s.selected = Some((track, clip));
+            }
+        });
+        Ok(())
     }
 
     /// Appends a source to the selected track, or to the first one that can hold it.
@@ -269,6 +341,15 @@ impl App {
         if let Some(i) = add {
             self.place(i);
         }
+        ui.separator();
+        ui.add(egui::TextEdit::multiline(&mut self.title).desired_rows(2));
+        if ui.button(shell.t("Add title")).clicked() && !self.title.trim().is_empty() {
+            let folder = pixel_platform::user_dir().join("PIXEL titles");
+            let text = self.title.clone();
+            if let Err(e) = self.add_title(&folder, &text) {
+                shell.error(e);
+            }
+        }
     }
 
     fn settings_panel(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
@@ -286,6 +367,14 @@ impl App {
                 0.0..=2.0,
                 false,
                 |v| format!("{:.0}%", v * 100.0),
+            );
+            widgets::slider(
+                ui,
+                &shell.t("Balance"),
+                &mut track.pan,
+                -1.0..=1.0,
+                false,
+                |v| format!("{:+.0}", v * 100.0),
             );
         }
         session.refresh_voices();
@@ -341,16 +430,14 @@ impl App {
         let width = (area.width() - 24.0).min((area.height() - 8.0) * ratio);
         let screen = egui::Rect::from_center_size(area.center(), egui::vec2(width, width / ratio));
         ui.painter().rect_filled(screen, 12.0, egui::Color32::BLACK);
-        if let Some(texture) = self.preview.texture() {
-            let level = self
-                .session
-                .timeline
-                .visible_at(self.session.playhead)
-                .map_or(1.0, |c| c.level(self.session.playhead));
-            egui::Image::new(texture)
-                .tint(egui::Color32::from_gray((level * 255.0) as u8))
-                .corner_radius(12)
-                .paint_at(ui, screen);
+        for (texture, level) in self.preview.pictures(&self.session) {
+            // Pictures keep their shape inside the screen.
+            let size = texture.resolution_vec2();
+            let scale = (screen.width() / size.x).min(screen.height() / size.y);
+            let place = egui::Rect::from_center_size(screen.center(), size * scale);
+            egui::Image::new(&texture)
+                .tint(egui::Color32::WHITE.gamma_multiply(level))
+                .paint_at(ui, place);
         }
         let message = if self.ready == Some(false) {
             Some(if cfg!(target_os = "ios") {

@@ -2678,7 +2678,6 @@ dependencies = [
 name = "pixel-motion"
 version = "0.1.0"
 dependencies = [
- "ab_glyph",
  "egui",
  "pixel-core",
  "pixel-media",
@@ -2719,6 +2718,7 @@ dependencies = [
 name = "pixel-renderer"
 version = "0.1.0"
 dependencies = [
+ "ab_glyph",
  "serde",
 ]
 
@@ -2774,6 +2774,7 @@ dependencies = [
  "egui",
  "pixel-core",
  "pixel-media",
+ "pixel-platform",
  "pixel-project",
  "pixel-renderer",
  "pixel-ui",

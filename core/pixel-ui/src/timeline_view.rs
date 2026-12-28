@@ -76,13 +76,63 @@ impl TimelineView {
         self.pps = (self.pps * factor).clamp(4.0, 600.0);
     }
 
-    /// Fade controls of the selected clip.
+    /// Volume, fades and, for pictures, colour of the selected clip.
     pub fn clip_properties(&mut self, ui: &mut egui::Ui, session: &mut Session, shell: &Shell) {
         let before = session.timeline.clone();
         let clip = session
             .selected
             .and_then(|(t, c)| session.timeline.tracks.get_mut(t)?.clips.get_mut(c));
         if let Some(clip) = clip {
+            let source = session.sources.get(clip.source);
+            let kind = source.map(|s| s.kind);
+            let percent = |v: f32| format!("{:.0}%", v * 100.0);
+            if let Some(source) = source.filter(|s| !s.peaks.is_empty()) {
+                crate::widgets::slider(
+                    ui,
+                    &shell.t("Clip volume"),
+                    &mut clip.volume,
+                    0.0..=4.0,
+                    false,
+                    percent,
+                );
+                if ui.button(shell.t("Normalize")).clicked() {
+                    let at = |t: f64| (t * Source::PEAKS_PER_SECOND) as usize;
+                    let end = at(clip.to).min(source.peaks.len());
+                    let peak = source.peaks[at(clip.from).min(end)..end]
+                        .iter()
+                        .fold(0.0_f32, |a, b| a.max(*b));
+                    if peak > 0.001 {
+                        clip.volume = (0.97 / peak).min(4.0);
+                    }
+                }
+            }
+            if kind != Some(MediaKind::Audio) {
+                use crate::widgets::slider;
+                slider(
+                    ui,
+                    &shell.t("Brightness"),
+                    &mut clip.brightness,
+                    -0.5..=0.5,
+                    false,
+                    |v| format!("{:+.0}", v * 100.0),
+                );
+                slider(
+                    ui,
+                    &shell.t("Contrast"),
+                    &mut clip.contrast,
+                    0.5..=2.0,
+                    false,
+                    percent,
+                );
+                slider(
+                    ui,
+                    &shell.t("Saturation"),
+                    &mut clip.saturation,
+                    0.0..=2.0,
+                    false,
+                    percent,
+                );
+            }
             let longest = clip.length().min(10.0) as f32;
             for (label, value) in [
                 ("Fade in", &mut clip.fade_in),
