@@ -7,13 +7,14 @@
         <activity
             android:name="studio.iker.pixel.PixelActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density">
             <meta-data android:name="android.app.lib_name" android:value="@LIB@" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            @VIEW@
         </activity>
     </application>
 </manifest>

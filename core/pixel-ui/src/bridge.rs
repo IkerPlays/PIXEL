@@ -34,6 +34,16 @@ pub(crate) fn picked() -> Option<Vec<PathBuf>> {
     Some(text.lines().map(PathBuf::from).collect())
 }
 
+/// Files another application asked to open.
+pub(crate) fn opened() -> Vec<PathBuf> {
+    let file = dir().join("opened");
+    let Ok(text) = std::fs::read_to_string(&file) else {
+        return Vec::new();
+    };
+    let _ = std::fs::remove_file(file);
+    text.lines().map(PathBuf::from).collect()
+}
+
 /// Copies a saved file to the public Downloads folder.
 pub(crate) fn publish(path: &Path) {
     request("publish", &path.to_string_lossy());

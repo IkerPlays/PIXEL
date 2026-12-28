@@ -74,6 +74,9 @@ public class PixelActivity extends NativeActivity {
         write("libdir", getApplicationInfo().nativeLibraryDir);
         super.onCreate(state);
         watchInsets();
+        if (state == null) {
+            view(getIntent());
+        }
     }
 
     /** Tells native code how much of the window the system bars and cutouts cover. */
@@ -129,11 +132,20 @@ public class PixelActivity extends NativeActivity {
                 uris.add(chosen.getData());
             }
         }
-        new Thread(() -> copyPicked(uris)).start();
+        new Thread(() -> copyPicked(uris, "picked")).start();
+    }
+
+    /** A project opened from another app, such as a file manager. */
+    private void view(Intent intent) {
+        if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
+            final List<Uri> uris = new ArrayList<>();
+            uris.add(intent.getData());
+            new Thread(() -> copyPicked(uris, "opened")).start();
+        }
     }
 
     /** Native code can only read plain files, so the chosen documents are copied. */
-    private void copyPicked(List<Uri> uris) {
+    private void copyPicked(List<Uri> uris, String answer) {
         StringBuilder paths = new StringBuilder();
         File imports = new File(data, "imports");
         imports.mkdirs();
@@ -162,7 +174,7 @@ public class PixelActivity extends NativeActivity {
                 report("Cannot read " + name + ": " + e.getMessage());
             }
         }
-        write("picked", paths.toString());
+        write(answer, paths.toString());
     }
 
     private static void copy(InputStream in, OutputStream out) throws IOException {
@@ -222,6 +234,7 @@ public class PixelActivity extends NativeActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        view(intent);
         if (!STATUS.equals(intent.getAction())) {
             return;
         }

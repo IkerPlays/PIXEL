@@ -17,6 +17,13 @@ install -Dm755 "$binary" "$tree/usr/bin/$app"
 install -Dm644 "$root/apps/$app/resources/$app.desktop" "$tree/usr/share/applications/$app.desktop"
 install -Dm644 "$root/shared/icons/$app.png" "$tree/usr/share/icons/hicolor/256x256/apps/$app.png"
 
+# The Hub opens every kind of .pixel project.
+mime=""
+if [[ -f "$root/apps/$app/resources/$app.xml" ]]; then
+  install -Dm644 "$root/apps/$app/resources/$app.xml" "$tree/usr/share/mime/packages/$app.xml"
+  mime=/usr/share/mime/packages/$app.xml
+fi
+
 # Debian orders "~" before the final release, which is what a pre-release needs.
 package_version=${version/-/\~}
 mkdir -p "$work/deb/DEBIAN"; cp -r "$tree/." "$work/deb/"
@@ -51,6 +58,7 @@ cp -a $tree/. %{buildroot}/
 /usr/bin/$app
 /usr/share/applications/$app.desktop
 /usr/share/icons/hicolor/256x256/apps/$app.png
+$mime
 SPEC
   rpmbuild --quiet -bb --target "$rpm_arch" --define "_topdir $work/rpm" "$work/app.spec"
   cp "$work"/rpm/RPMS/*/*.rpm "$out/$name.rpm"

@@ -491,6 +491,11 @@ impl<A: PixelApp> Host<A> {
             }
             ctx.request_repaint();
         }
+        if cfg!(target_os = "android") {
+            for path in crate::bridge::opened() {
+                self.app.file_dropped(path, &mut self.shell);
+            }
+        }
         if let Some(tag) = self.shell.picking {
             if let Some(paths) = crate::bridge::picked() {
                 self.shell.picking = None;

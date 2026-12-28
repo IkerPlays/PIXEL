@@ -40,7 +40,13 @@ cat > "$work/res/mipmap-anydpi-v26/icon.xml" <<XML
     <foreground android:drawable="@mipmap/icon_foreground" />
 </adaptive-icon>
 XML
-sed "s/@ID@/$id/; s/@LABEL@/$label/; s/@LIB@/$lib/" "$here/android/AndroidManifest.xml" > "$work/AndroidManifest.xml"
+# Only the Hub offers to open files. Android has no type for .pixel, so file managers
+# report it as plain binary data.
+view=""
+if [[ $app == pixel-hub ]]; then
+  view='<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><data android:scheme="content" android:mimeType="application/octet-stream" /><data android:mimeType="application/x-pixel-project" /></intent-filter>'
+fi
+sed "s/@ID@/$id/; s/@LABEL@/$label/; s/@LIB@/$lib/; s|@VIEW@|$view|" "$here/android/AndroidManifest.xml" > "$work/AndroidManifest.xml"
 
 javac -nowarn --release 11 -classpath "$platform" -d "$work/classes" "$here/android/PixelActivity.java"
 "$tools/d8" --lib "$platform" --min-api 26 --output "$work/apk" "$work"/classes/studio/iker/pixel/*.class

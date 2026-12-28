@@ -6,3 +6,4 @@ Exec=pixel-hub %F
 Icon=pixel-hub
 Categories=Graphics;2DGraphics;
 Terminal=false
+MimeType=application/x-pixel-project;
