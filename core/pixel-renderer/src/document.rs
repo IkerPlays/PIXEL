@@ -296,7 +296,7 @@ impl Stroke {
             let p = fp + (pressure - fp) * t;
             let radius = (self.brush.size * 0.5 * p.clamp(0.05, 1.0)).max(0.5);
             let (cx, cy) = (fx + (x - fx) * t, fy + (y - fy) * t);
-            let other = self.mirror.then(|| layer.raster.width as f32 - cx);
+            let other = self.mirror.then_some(layer.raster.width as f32 - cx);
             for x in [Some(cx), other].into_iter().flatten() {
                 if let Some(r) = self.dab(&mut layer.raster, x, cy, radius) {
                     dirty = Some(dirty.map_or(r, |d| d.union(r)));
