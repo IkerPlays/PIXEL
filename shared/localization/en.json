@@ -226,5 +226,18 @@
   "Reset pose": "Reset pose",
   "Turntable": "Turntable",
   "Clear animation": "Clear animation",
-  "Bone mode": "Bone mode"
+  "Bone mode": "Bone mode",
+  "Star": "Star",
+  "Polygon": "Polygon",
+  "Sides": "Sides",
+  "Pointiness": "Pointiness",
+  "Rig": "Rig",
+  "Nothing": "Nothing",
+  "Follows": "Follows",
+  "Pivot": "Pivot",
+  "Centre": "Centre",
+  "Top": "Top",
+  "Bottom": "Bottom",
+  "Left": "Left",
+  "Right": "Right"
 }

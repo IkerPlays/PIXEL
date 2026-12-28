@@ -226,5 +226,18 @@
   "Reset pose": "Restablecer pose",
   "Turntable": "Plato giratorio",
   "Clear animation": "Borrar animación",
-  "Bone mode": "Modo huesos"
+  "Bone mode": "Modo huesos",
+  "Star": "Estrella",
+  "Polygon": "Polígono",
+  "Sides": "Lados",
+  "Pointiness": "Puntas",
+  "Rig": "Rig",
+  "Nothing": "Nada",
+  "Follows": "Sigue a",
+  "Pivot": "Punto de giro",
+  "Centre": "Centro",
+  "Top": "Arriba",
+  "Bottom": "Abajo",
+  "Left": "Izquierda",
+  "Right": "Derecha"
 }

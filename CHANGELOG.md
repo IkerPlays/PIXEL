@@ -2,6 +2,7 @@
 
 ## 0.1.0 (in development)
 
+- PIXEL Motion: layers that follow other layers, pivots, stars and polygons.
 - PIXEL 3D: bones with automatic skinning, keyframe animation, turntable, GIF and MP4 export.
 - PIXEL 3D: primitives, face editing, lighting, image rendering, OBJ import and OBJ/STL export.
 - PIXEL Motion: keyframe animation of shapes, text and images; GIF, MP4 and PNG export.

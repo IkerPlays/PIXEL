@@ -129,6 +129,8 @@ impl App {
             Kind::Ellipse { .. } => ("Ellipse", PALETTE[n % PALETTE.len()]),
             Kind::Text { .. } => ("Text", [255, 255, 255]),
             Kind::Image { .. } => ("Image", [255, 255, 255]),
+            Kind::Polygon { inner, .. } if *inner < 0.999 => ("Star", PALETTE[n % PALETTE.len()]),
+            Kind::Polygon { .. } => ("Polygon", PALETTE[n % PALETTE.len()]),
         };
         let (x, y) = (
             self.scene.width as f32 / 2.0,
@@ -137,12 +139,20 @@ impl App {
         self.scene
             .layers
             .push(Layer::new(format!("{name} {}", n + 1), kind, color, x, y));
+        self.scene.number();
         self.selected = Some(n);
     }
 
     pub fn delete(&mut self) {
         if let Some(i) = self.selected.take() {
             if i < self.scene.layers.len() {
+                // Whoever followed it stays where it was.
+                let id = self.scene.layers[i].id;
+                for child in 0..self.scene.layers.len() {
+                    if self.scene.layers[child].parent == Some(id) {
+                        self.scene.set_parent(child, None, self.time);
+                    }
+                }
                 self.scene.layers.remove(i);
             }
         }
@@ -152,7 +162,9 @@ impl App {
         if let Some(layer) = self.selected.and_then(|i| self.scene.layers.get(i)) {
             let mut copy = layer.clone();
             copy.name.push_str(" copy");
+            copy.id = 0;
             self.scene.layers.push(copy);
+            self.scene.number();
             self.selected = Some(self.scene.layers.len() - 1);
         }
     }
@@ -205,11 +217,12 @@ impl App {
             .entries
             .get("scene.json")
             .ok_or_else(|| Error::msg("the project has no animation"))?;
-        let scene: Scene = serde_json::from_slice(bytes)
+        let mut scene: Scene = serde_json::from_slice(bytes)
             .map_err(|e| Error::msg(format!("invalid animation: {e}")))?;
         if !scene.valid() {
             return Err(Error::msg("the animation has invalid values"));
         }
+        scene.number();
         *self = Self::with_scene(scene);
         self.project_path = Some(path.to_path_buf());
         Ok(())
@@ -261,6 +274,15 @@ impl App {
                     width: 220.0,
                     height: 220.0,
                 });
+            }
+            for (label, sides, inner) in [("Star", 5, 0.45), ("Polygon", 6, 1.0)] {
+                if ui.button(shell.t(label)).clicked() {
+                    self.add(Kind::Polygon {
+                        size: 260.0,
+                        sides,
+                        inner,
+                    });
+                }
             }
             if ui.button(shell.t("Text")).clicked() {
                 self.add(Kind::Text {
@@ -339,6 +361,17 @@ impl App {
                 widgets::slider(ui, &shell.t("Size"), size, 8.0..=500.0, true, pixels);
             }
             Kind::Image { .. } => {}
+            Kind::Polygon { size, sides, inner } => {
+                widgets::slider(ui, &shell.t("Size"), size, 4.0..=2000.0, true, pixels);
+                let mut count = *sides as f32;
+                widgets::slider(ui, &shell.t("Sides"), &mut count, 3.0..=16.0, false, |v| {
+                    format!("{v:.0}")
+                });
+                *sides = count.round() as u32;
+                widgets::slider(ui, &shell.t("Pointiness"), inner, 0.15..=1.0, false, |v| {
+                    format!("{:.0}%", (1.0 - v) * 100.0)
+                });
+            }
         }
         if !matches!(layer.kind, Kind::Image { .. }) {
             widgets::color_picker(ui, &mut layer.color);
@@ -411,9 +444,50 @@ impl App {
         }
     }
 
+    /// Which layer it follows and where it turns around.
+    fn rig_section(&mut self, ui: &mut egui::Ui, shell: &Shell, index: usize) {
+        widgets::title(ui, &shell.t("Rig"));
+        let current = self.scene.layers[index]
+            .parent
+            .and_then(|id| self.scene.index_of(id));
+        let none = shell.t("Nothing");
+        let mut choice = current;
+        egui::ComboBox::from_label(shell.t("Follows"))
+            .selected_text(current.map_or(none.clone(), |i| self.scene.layers[i].name.clone()))
+            .show_ui(ui, |ui| {
+                ui.selectable_value(&mut choice, None, none);
+                for (i, layer) in self.scene.layers.iter().enumerate() {
+                    if !self.scene.follows(i, index) {
+                        ui.selectable_value(&mut choice, Some(i), layer.name.as_str());
+                    }
+                }
+            });
+        if choice != current {
+            self.scene.set_parent(index, choice, self.time);
+        }
+        let (w, h) = self.cache.size(&self.scene.layers[index]);
+        ui.label(shell.t("Pivot"));
+        ui.horizontal_wrapped(|ui| {
+            for (label, pivot) in [
+                ("Centre", [0.0, 0.0]),
+                ("Top", [0.0, -h / 2.0]),
+                ("Bottom", [0.0, h / 2.0]),
+                ("Left", [-w / 2.0, 0.0]),
+                ("Right", [w / 2.0, 0.0]),
+            ] {
+                let selected = self.scene.layers[index].pivot == pivot;
+                if ui.selectable_label(selected, shell.t(label)).clicked() {
+                    self.scene.set_pivot(index, pivot, self.time);
+                }
+            }
+        });
+    }
+
     fn properties_panel(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
         if let Some(index) = self.selected.filter(|&i| i < self.scene.layers.len()) {
             self.layer_properties(ui, shell, index);
+            ui.separator();
+            self.rig_section(ui, shell, index);
             ui.separator();
         }
         widgets::title(ui, &shell.t("Scene"));
@@ -468,24 +542,23 @@ impl App {
                 });
                 let time = self.time;
                 let cache = &mut self.cache;
-                self.selected = self
-                    .scene
-                    .layers
-                    .iter()
-                    .rposition(|l| render::hit(cache, l, time, origin.0, origin.1));
+                let scene = &self.scene;
+                self.selected = (0..scene.layers.len())
+                    .rev()
+                    .find(|&i| render::hit(cache, scene, i, time, origin.0, origin.1));
                 self.grab = self.selected.filter(|_| response.drag_started()).map(|i| {
-                    let layer = &self.scene.layers[i];
-                    (
-                        layer.at(Property::X, time) - origin.0,
-                        layer.at(Property::Y, time) - origin.1,
-                    )
+                    let at = self.scene.placement(i, time);
+                    (at.x - origin.0, at.y - origin.1)
                 });
             }
             if let (Some((dx, dy)), Some(i), true) = (self.grab, self.selected, response.dragged())
             {
+                // The position is stored relative to the parent.
+                let parent = self.scene.parent_placement(i, self.time);
+                let (px, py) = parent.undo(x + dx - parent.x, y + dy - parent.y);
                 let layer = &mut self.scene.layers[i];
-                layer.channel_mut(Property::X).set(self.time, x + dx);
-                layer.channel_mut(Property::Y).set(self.time, y + dy);
+                layer.channel_mut(Property::X).set(self.time, px);
+                layer.channel_mut(Property::Y).set(self.time, py);
             }
         }
         if response.drag_stopped() {
@@ -519,16 +592,18 @@ impl App {
                 .corner_radius(10)
                 .paint_at(ui, screen);
         }
-        if let Some(layer) = self.selected.and_then(|i| self.scene.layers.get(i)) {
-            let (w, h) = self.cache.size(layer);
-            let scale = layer.at(Property::Scale, self.time) * zoom;
-            let centre = screen.min
-                + egui::vec2(
-                    layer.at(Property::X, self.time),
-                    layer.at(Property::Y, self.time),
-                ) * zoom;
-            let turn =
-                egui::emath::Rot2::from_angle(layer.at(Property::Rotation, self.time).to_radians());
+        if let Some(index) = self.selected.filter(|&i| i < self.scene.layers.len()) {
+            let (w, h) = self.cache.size(&self.scene.layers[index]);
+            let at = self.scene.placement(index, self.time);
+            let scale = at.scale * zoom;
+            let (cx, cy) = self.scene.centre(index, self.time);
+            let centre = screen.min + egui::vec2(cx, cy) * zoom;
+            let turn = egui::emath::Rot2::from_angle(at.degrees.to_radians());
+            ui.painter().with_clip_rect(area).circle_filled(
+                screen.min + egui::vec2(at.x, at.y) * zoom,
+                4.0,
+                ui.visuals().selection.stroke.color,
+            );
             let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
                 .map(|(x, y)| centre + turn * egui::vec2(x * w, y * h) * (scale / 2.0));
             let accent = ui.visuals().selection.stroke.color;

@@ -182,6 +182,12 @@ pub enum Kind {
     Image {
         path: PathBuf,
     },
+    /// A regular polygon, or a star when `inner` is below one.
+    Polygon {
+        size: f32,
+        sides: u32,
+        inner: f32,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -190,8 +196,65 @@ pub struct Layer {
     pub kind: Kind,
     pub color: [u8; 3],
     pub visible: bool,
-    /// Position of the centre, scale (1 = original), degrees and 0..=1 opacity.
+    /// Position of the pivot, scale (1 = original), degrees and 0..=1 opacity.
     pub channels: [Channel; 5],
+    /// Identifies the layer for others that follow it.
+    #[serde(default)]
+    pub id: u64,
+    /// The layer this one is attached to: it moves, turns and grows with it.
+    #[serde(default)]
+    pub parent: Option<u64>,
+    /// Point it turns and scales around, in layer pixels from the centre.
+    #[serde(default)]
+    pub pivot: [f32; 2],
+}
+
+/// Where a layer ends up: its pivot, size and angle in scene coordinates.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Placement {
+    pub x: f32,
+    pub y: f32,
+    pub scale: f32,
+    pub degrees: f32,
+}
+
+impl Placement {
+    const ORIGIN: Placement = Placement {
+        x: 0.0,
+        y: 0.0,
+        scale: 1.0,
+        degrees: 0.0,
+    };
+
+    /// A vector of this layer's own space, turned and scaled into the parent's.
+    pub fn apply(self, x: f32, y: f32) -> (f32, f32) {
+        let (sin, cos) = self.degrees.to_radians().sin_cos();
+        (
+            (x * cos - y * sin) * self.scale,
+            (x * sin + y * cos) * self.scale,
+        )
+    }
+
+    /// The opposite of [`apply`](Self::apply).
+    pub fn undo(self, x: f32, y: f32) -> (f32, f32) {
+        let (sin, cos) = self.degrees.to_radians().sin_cos();
+        let scale = if self.scale.abs() < 1e-4 {
+            1e-4
+        } else {
+            self.scale
+        };
+        ((x * cos + y * sin) / scale, (-x * sin + y * cos) / scale)
+    }
+
+    fn inside(self, parent: Placement) -> Placement {
+        let (x, y) = parent.apply(self.x, self.y);
+        Placement {
+            x: parent.x + x,
+            y: parent.y + y,
+            scale: self.scale * parent.scale,
+            degrees: self.degrees + parent.degrees,
+        }
+    }
 }
 
 /// Ready made entrance animations.
@@ -232,6 +295,9 @@ impl Layer {
             color,
             visible: true,
             channels: [x, y, 1.0, 0.0, 1.0].map(Channel::fixed),
+            id: 0,
+            parent: None,
+            pivot: [0.0; 2],
         }
     }
 
@@ -245,6 +311,16 @@ impl Layer {
 
     pub fn at(&self, p: Property, time: f32) -> f32 {
         self.channel(p).at(time)
+    }
+
+    /// The layer's own transform, relative to its parent.
+    pub fn local(&self, time: f32) -> Placement {
+        Placement {
+            x: self.at(Property::X, time),
+            y: self.at(Property::Y, time),
+            scale: self.at(Property::Scale, time),
+            degrees: self.at(Property::Rotation, time),
+        }
     }
 
     /// Animates the layer for `length` seconds starting at `time`.
@@ -304,6 +380,136 @@ impl Scene {
             && self.layers.len() <= 500
     }
 
+    pub fn index_of(&self, id: u64) -> Option<usize> {
+        self.layers.iter().position(|l| l.id == id)
+    }
+
+    /// Gives every layer its own identity (files from before had none).
+    pub fn number(&mut self) {
+        let mut next = self.layers.iter().map(|l| l.id).max().unwrap_or(0);
+        let mut seen = std::collections::HashSet::new();
+        for layer in &mut self.layers {
+            if layer.id == 0 || !seen.insert(layer.id) {
+                next += 1;
+                layer.id = next;
+                seen.insert(next);
+            }
+        }
+    }
+
+    /// Where the parents of a layer put its space. Loops are cut off.
+    pub fn parent_placement(&self, index: usize, time: f32) -> Placement {
+        let mut chain = Vec::new();
+        let mut current = self.layers.get(index).and_then(|l| l.parent);
+        while let Some(i) = current.and_then(|id| self.index_of(id)) {
+            if i == index || chain.contains(&i) {
+                break;
+            }
+            chain.push(i);
+            current = self.layers[i].parent;
+        }
+        chain.iter().rev().fold(Placement::ORIGIN, |outer, &i| {
+            self.layers[i].local(time).inside(outer)
+        })
+    }
+
+    pub fn placement(&self, index: usize, time: f32) -> Placement {
+        self.layers[index]
+            .local(time)
+            .inside(self.parent_placement(index, time))
+    }
+
+    /// Where the middle of the layer is, which the pivot may be away from.
+    pub fn centre(&self, index: usize, time: f32) -> (f32, f32) {
+        let at = self.placement(index, time);
+        let [px, py] = self.layers[index].pivot;
+        let (x, y) = at.apply(px, py);
+        (at.x - x, at.y - y)
+    }
+
+    /// True if `ancestor` is `index` or one of its parents.
+    pub fn follows(&self, index: usize, ancestor: usize) -> bool {
+        let mut current = Some(index);
+        for _ in 0..self.layers.len() {
+            match current {
+                Some(i) if i == ancestor => return true,
+                Some(i) => current = self.layers[i].parent.and_then(|id| self.index_of(id)),
+                None => break,
+            }
+        }
+        false
+    }
+
+    /// Attaches a layer to another, or frees it, without moving it on screen.
+    pub fn set_parent(&mut self, index: usize, parent: Option<usize>, time: f32) -> bool {
+        if index >= self.layers.len()
+            || parent.is_some_and(|p| p >= self.layers.len() || self.follows(p, index))
+        {
+            return false;
+        }
+        let old = self.parent_placement(index, time);
+        let new = parent.map_or(Placement::ORIGIN, |p| self.placement(p, time));
+        let layer = &mut self.layers[index];
+        // Every instant with a position keyframe is converted.
+        let mut times: Vec<f32> = [Property::X, Property::Y]
+            .iter()
+            .flat_map(|&p| layer.channel(p).keys.iter().map(|k| k.time))
+            .collect();
+        times.sort_by(f32::total_cmp);
+        times.dedup_by(|a, b| (*a - *b).abs() < SAME_TIME);
+        let convert = |x: f32, y: f32| {
+            let (wx, wy) = old.apply(x, y);
+            new.undo(old.x + wx - new.x, old.y + wy - new.y)
+        };
+        let moved: Vec<(f32, (f32, f32))> = times
+            .iter()
+            .map(|&t| {
+                (
+                    t,
+                    convert(layer.at(Property::X, t), layer.at(Property::Y, t)),
+                )
+            })
+            .collect();
+        let fixed = convert(
+            layer.channel(Property::X).value,
+            layer.channel(Property::Y).value,
+        );
+        for (axis, value) in [(Property::X, fixed.0), (Property::Y, fixed.1)] {
+            let channel = layer.channel_mut(axis);
+            channel.value = value;
+            if !channel.keys.is_empty() {
+                for &(t, (x, y)) in &moved {
+                    let value = if axis == Property::X { x } else { y };
+                    channel.add_key(t, value, Easing::default());
+                }
+            }
+        }
+        let turn = old.degrees - new.degrees;
+        let grow = old.scale / new.scale.abs().max(1e-4);
+        let rotation = layer.channel_mut(Property::Rotation);
+        rotation.value += turn;
+        rotation.keys.iter_mut().for_each(|k| k.value += turn);
+        let scale = layer.channel_mut(Property::Scale);
+        scale.value *= grow;
+        scale.keys.iter_mut().for_each(|k| k.value *= grow);
+        let parent = parent.map(|p| self.layers[p].id);
+        self.layers[index].parent = parent;
+        true
+    }
+
+    /// Moves the pivot without moving what is seen.
+    pub fn set_pivot(&mut self, index: usize, pivot: [f32; 2], time: f32) {
+        let local = self.layers[index].local(time);
+        let layer = &mut self.layers[index];
+        let (dx, dy) = local.apply(pivot[0] - layer.pivot[0], pivot[1] - layer.pivot[1]);
+        layer.pivot = pivot;
+        for (axis, delta) in [(Property::X, dx), (Property::Y, dy)] {
+            let channel = layer.channel_mut(axis);
+            channel.value += delta;
+            channel.keys.iter_mut().for_each(|k| k.value += delta);
+        }
+    }
+
     pub fn frames(&self) -> u32 {
         (self.duration * self.fps as f32).round().max(1.0) as u32
     }
@@ -312,6 +518,33 @@ impl Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn children_follow_and_pivots_hold_still() {
+        let shape = Kind::Ellipse {
+            width: 20.0,
+            height: 20.0,
+        };
+        let mut scene = Scene {
+            layers: vec![
+                Layer::new("arm", shape.clone(), [0; 3], 100.0, 100.0),
+                Layer::new("hand", shape, [0; 3], 150.0, 100.0),
+            ],
+            ..Scene::default()
+        };
+        scene.number();
+        assert!(scene.set_parent(1, Some(0), 0.0));
+        assert!(!scene.set_parent(0, Some(1), 0.0), "no loops");
+        assert_eq!(scene.centre(1, 0.0), (150.0, 100.0));
+        scene.layers[0].channel_mut(Property::Rotation).value = 90.0;
+        let (x, y) = scene.centre(1, 0.0);
+        assert!((x - 100.0).abs() < 1e-3 && (y - 150.0).abs() < 1e-3);
+        assert!(scene.set_parent(1, None, 0.0));
+        assert!((scene.centre(1, 0.0).1 - 150.0).abs() < 1e-3);
+        scene.set_pivot(0, [-10.0, 0.0], 0.0);
+        let (x, y) = scene.centre(0, 0.0);
+        assert!((x - 100.0).abs() < 1e-3 && (y - 100.0).abs() < 1e-3);
+    }
 
     #[test]
     fn keyframes_and_presets() {

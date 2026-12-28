@@ -110,6 +110,7 @@ impl Cache {
             Kind::Rectangle { width, height, .. } | Kind::Ellipse { width, height } => {
                 (width, height)
             }
+            Kind::Polygon { size, .. } => (size, size),
             _ => self
                 .picture(&layer.kind)
                 .map_or((100.0, 100.0), |r| (r.width as f32, r.height as f32)),
@@ -141,6 +142,45 @@ fn distance(kind: &Kind, x: f32, y: f32, half: (f32, f32)) -> f32 {
             qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - r
         }
         _ => (x.abs() - half.0).max(y.abs() - half.1),
+    }
+}
+
+/// Corners of a polygon or star centred on the origin, the first one up.
+fn corners(size: f32, sides: u32, inner: f32) -> Vec<(f32, f32)> {
+    let sides = sides.clamp(3, 24);
+    let star = inner < 0.999;
+    let count = if star { sides * 2 } else { sides };
+    (0..count)
+        .map(|i| {
+            let angle = i as f32 / count as f32 * std::f32::consts::TAU;
+            let radius = size / 2.0
+                * if star && i % 2 == 1 {
+                    inner.clamp(0.05, 1.0)
+                } else {
+                    1.0
+                };
+            (radius * angle.sin(), -radius * angle.cos())
+        })
+        .collect()
+}
+
+/// Signed distance to a closed outline, negative inside.
+fn outline_distance(points: &[(f32, f32)], x: f32, y: f32) -> f32 {
+    let mut nearest = f32::MAX;
+    let mut inside = false;
+    for (i, &(ax, ay)) in points.iter().enumerate() {
+        let (bx, by) = points[(i + 1) % points.len()];
+        let (ex, ey) = (bx - ax, by - ay);
+        let t = (((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey).max(1e-6)).clamp(0.0, 1.0);
+        nearest = nearest.min((x - ax - ex * t).hypot(y - ay - ey * t));
+        if (ay > y) != (by > y) && x < ax + (y - ay) / (by - ay) * ex {
+            inside = !inside;
+        }
+    }
+    if inside {
+        -nearest
+    } else {
+        nearest
     }
 }
 
@@ -176,29 +216,39 @@ fn sample(r: &Raster, x: f32, y: f32) -> [f32; 4] {
 }
 
 /// Whether the layer covers the scene point `(x, y)` at `time`.
-pub fn hit(cache: &mut Cache, layer: &Layer, time: f32, x: f32, y: f32) -> bool {
+pub fn hit(cache: &mut Cache, scene: &Scene, index: usize, time: f32, x: f32, y: f32) -> bool {
+    let layer = &scene.layers[index];
     let (w, h) = cache.size(layer);
-    let scale = layer.at(Property::Scale, time);
-    if !layer.visible || scale <= 0.001 {
+    let at = scene.placement(index, time);
+    if !layer.visible || at.scale <= 0.001 {
         return false;
     }
-    let centre = (layer.at(Property::X, time), layer.at(Property::Y, time));
-    let (u, v) = to_local(x, y, centre, scale, layer.at(Property::Rotation, time));
-    distance(&layer.kind, u, v, (w / 2.0, h / 2.0)) <= 6.0 / scale
+    let (u, v) = to_local(x, y, scene.centre(index, time), at.scale, at.degrees);
+    let d = match layer.kind {
+        Kind::Polygon { size, sides, inner } => {
+            outline_distance(&corners(size, sides, inner), u, v)
+        }
+        _ => distance(&layer.kind, u, v, (w / 2.0, h / 2.0)),
+    };
+    d <= 6.0 / at.scale
 }
 
-fn draw(out: &mut Raster, cache: &mut Cache, layer: &Layer, time: f32, zoom: f32) {
+fn draw(out: &mut Raster, cache: &mut Cache, scene: &Scene, index: usize, time: f32, zoom: f32) {
+    let layer = &scene.layers[index];
     let (w, h) = cache.size(layer);
-    let scale = layer.at(Property::Scale, time) * zoom;
+    let at = scene.placement(index, time);
+    let scale = at.scale * zoom;
     let opacity = layer.at(Property::Opacity, time).clamp(0.0, 1.0);
     if !layer.visible || scale <= 0.001 || opacity <= 0.0 {
         return;
     }
-    let centre = (
-        layer.at(Property::X, time) * zoom,
-        layer.at(Property::Y, time) * zoom,
-    );
-    let degrees = layer.at(Property::Rotation, time);
+    let (cx, cy) = scene.centre(index, time);
+    let centre = (cx * zoom, cy * zoom);
+    let degrees = at.degrees;
+    let outline = match layer.kind {
+        Kind::Polygon { size, sides, inner } => corners(size, sides, inner),
+        _ => Vec::new(),
+    };
     // The circle around the layer bounds the pixels to visit.
     let reach = (w.hypot(h) / 2.0) * scale + 1.0;
     let x0 = (centre.0 - reach).floor().max(0.0) as usize;
@@ -213,6 +263,10 @@ fn draw(out: &mut Raster, cache: &mut Cache, layer: &Layer, time: f32, zoom: f32
             let (color, coverage) = match &layer.kind {
                 Kind::Rectangle { .. } | Kind::Ellipse { .. } => {
                     let d = distance(&layer.kind, u, v, (w / 2.0, h / 2.0)) * scale;
+                    ([r, g, b], (0.5 - d).clamp(0.0, 1.0))
+                }
+                Kind::Polygon { .. } => {
+                    let d = outline_distance(&outline, u, v) * scale;
                     ([r, g, b], (0.5 - d).clamp(0.0, 1.0))
                 }
                 Kind::Text { .. } | Kind::Image { .. } => {
@@ -246,8 +300,8 @@ pub fn frame(scene: &Scene, cache: &mut Cache, time: f32, width: u32) -> Raster 
     let height = (scene.height as f32 * zoom).round().max(1.0) as usize;
     let [r, g, b] = scene.background;
     let mut out = Raster::filled(width.max(1) as usize, height, [r, g, b, 255]);
-    for layer in &scene.layers {
-        draw(&mut out, cache, layer, time, zoom);
+    for index in 0..scene.layers.len() {
+        draw(&mut out, cache, scene, index, time, zoom);
     }
     out
 }
@@ -276,8 +330,8 @@ mod tests {
         let f = frame(&scene, &mut cache, 0.0, 100);
         assert_eq!(f.pixel(50, 30), [255, 0, 0, 255]);
         assert_eq!(f.pixel(50, 40), [0, 0, 0, 255]);
-        assert!(hit(&mut cache, &scene.layers[0], 0.0, 55.0, 32.0));
-        assert!(!hit(&mut cache, &scene.layers[0], 0.0, 90.0, 32.0));
+        assert!(hit(&mut cache, &scene, 0, 0.0, 55.0, 32.0));
+        assert!(!hit(&mut cache, &scene, 0, 0.0, 90.0, 32.0));
         // Turned a quarter, the long side is vertical.
         scene.layers[0].channel_mut(Property::Rotation).value = 90.0;
         assert_eq!(frame(&scene, &mut cache, 0.0, 100).pixel(50, 38)[0], 255);
