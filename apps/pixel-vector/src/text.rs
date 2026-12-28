@@ -6,9 +6,15 @@ use ab_glyph::{Font, FontRef, OutlineCurve};
 const FONT: &[u8] = include_bytes!("../../../shared/fonts/Inter-SemiBold.otf");
 const LIMIT: usize = 500;
 
-/// The contours of `text` with its top left corner at `origin`.
-pub fn outlines(text: &str, size: f32, origin: Point) -> Vec<Contour> {
-    let Ok(font) = FontRef::try_from_slice(FONT) else {
+/// Whether these bytes are a TrueType or OpenType font that can be used.
+pub fn usable(font: &[u8]) -> bool {
+    FontRef::try_from_slice(font).is_ok_and(|f| f.units_per_em().is_some())
+}
+
+/// The contours of `text` with its top left corner at `origin`, in the given
+/// font or, without one, in Inter.
+pub fn outlines(font: Option<&[u8]>, text: &str, size: f32, origin: Point) -> Vec<Contour> {
+    let Ok(font) = FontRef::try_from_slice(font.unwrap_or(FONT)) else {
         return Vec::new();
     };
     let Some(units) = font.units_per_em() else {

@@ -129,6 +129,29 @@ fn combining_cuts_a_hole_and_breaking_apart_undoes_it() {
 }
 
 #[test]
+fn text_uses_a_loaded_font() {
+    let mut app = App::default();
+    let dir = std::env::temp_dir().join(format!("pixel-vector-font-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("broken.ttf"), b"not a font").unwrap();
+    assert!(app.load_font(&dir.join("broken.ttf")).is_err());
+    let regular = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../shared/fonts/Inter-Regular.otf"
+    );
+    app.add_text("I", 200.0);
+    app.load_font(std::path::Path::new(regular)).unwrap();
+    app.add_text("I", 200.0);
+    let width = |i: usize| {
+        let (a, b) = app.doc.shapes[i].bounds().unwrap();
+        b[0] - a[0]
+    };
+    // The regular weight is thinner than the default one.
+    assert!(width(1) < width(0));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn every_tool_lays_out_narrow() {
     let mut h = Harness::new(App::default(), 390.0, 780.0);
     for tool in [Tool::Pen, Tool::Node, Tool::Star, Tool::Select] {

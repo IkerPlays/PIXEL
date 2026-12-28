@@ -86,6 +86,8 @@ pub struct App {
     sides: u32,
     text: String,
     text_size: f32,
+    /// A font loaded for new text: its name and bytes. Inter otherwise.
+    font: Option<(String, Vec<u8>)>,
     preview: Option<(Document, ViewKey, egui::TextureHandle)>,
     committed: Document,
     undo: Vec<Document>,
@@ -120,6 +122,7 @@ impl App {
             sides: 5,
             text: "PIXEL".into(),
             text_size: 160.0,
+            font: None,
             preview: None,
             undo: Vec::new(),
             redo: Vec::new(),
@@ -251,7 +254,8 @@ impl App {
 
     /// Text as outlines, centred on the page.
     pub fn add_text(&mut self, text: &str, size: f32) {
-        let contours = text::outlines(text, size, [0.0, 0.0]);
+        let font = self.font.as_ref().map(|(_, bytes)| bytes.as_slice());
+        let contours = text::outlines(font, text, size, [0.0, 0.0]);
         if contours.is_empty() {
             return;
         }
@@ -404,6 +408,21 @@ impl App {
         }
     }
 
+    /// Uses a font file for the text added from now on.
+    pub fn load_font(&mut self, path: &Path) -> Result<()> {
+        const LIMIT: u64 = 32 << 20;
+        if std::fs::metadata(path)?.len() > LIMIT {
+            return Err(Error::msg("the font file is too large"));
+        }
+        let bytes = std::fs::read(path)?;
+        if !text::usable(&bytes) {
+            return Err(Error::msg("this is not a TrueType or OpenType font"));
+        }
+        let name = path.file_stem().unwrap_or_default().to_string_lossy();
+        self.font = Some((name.into_owned(), bytes));
+        Ok(())
+    }
+
     /// Replaces the document with an SVG drawing.
     pub fn import_svg(&mut self, path: &Path) -> Result<()> {
         let data = std::fs::read(path)?;
@@ -437,7 +456,9 @@ impl App {
         if !doc.valid() {
             return Err(Error::msg("the drawing has invalid values"));
         }
+        let font = self.font.take();
         *self = Self::with_document(doc);
+        self.font = font;
         self.project_path = Some(path.to_path_buf());
         Ok(())
     }
@@ -477,6 +498,16 @@ impl App {
             true,
             |v| format!("{v:.0} px"),
         );
+        ui.horizontal_wrapped(|ui| {
+            let font = self
+                .font
+                .as_ref()
+                .map_or("Inter", |(name, _)| name.as_str());
+            ui.weak(font);
+            if ui.button(shell.t("Load font…")).clicked() {
+                shell.open("font", "Load font…", &["ttf", "otf"]);
+            }
+        });
         ui.horizontal_wrapped(|ui| {
             if ui.button(shell.t("Add text")).clicked() {
                 let (text, size) = (self.text.clone(), self.text_size);
@@ -933,7 +964,7 @@ impl PixelApp for App {
                 let result = self.save_project(&path);
                 shell.report(result, "Project saved");
             }
-            "import" => self.file_dropped(path, shell),
+            "import" | "font" => self.file_dropped(path, shell),
             "svg" | "png" => {
                 self.finish_path();
                 let path = path.with_extension(tag);
@@ -955,7 +986,14 @@ impl PixelApp for App {
         let svg = path
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("svg"));
-        if kind_of(&path) == MediaKind::Project {
+        let font = path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("ttf") || e.eq_ignore_ascii_case("otf"));
+        if font {
+            if let Err(e) = self.load_font(&path) {
+                shell.error(e);
+            }
+        } else if kind_of(&path) == MediaKind::Project {
             self.file_chosen("open", path, shell);
         } else if svg {
             if let Err(e) = self.import_svg(&path) {
