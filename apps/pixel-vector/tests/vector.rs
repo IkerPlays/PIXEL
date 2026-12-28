@@ -115,6 +115,20 @@ fn shift_click_adds_to_the_selection() {
 }
 
 #[test]
+fn combining_cuts_a_hole_and_breaking_apart_undoes_it() {
+    let mut app = App::default();
+    app.add_shape(pixel_vector::doc::rectangle([0.0, 0.0], [100.0, 100.0]));
+    app.add_shape(pixel_vector::doc::ellipse([25.0, 25.0], [75.0, 75.0]));
+    app.toggle(0);
+    app.combine();
+    assert_eq!(app.doc.shapes.len(), 1);
+    let ring = &app.doc.shapes[0];
+    assert!(ring.hit([10.0, 10.0], 0.0) && !ring.hit([50.0, 50.0], 0.0));
+    app.break_apart();
+    assert_eq!(app.selection(), vec![0, 1]);
+}
+
+#[test]
 fn every_tool_lays_out_narrow() {
     let mut h = Harness::new(App::default(), 390.0, 780.0);
     for tool in [Tool::Pen, Tool::Node, Tool::Star, Tool::Select] {

@@ -309,5 +309,8 @@
   "Flip horizontal": "Voltear en horizontal",
   "Flip vertical": "Voltear en vertical",
   "Reverse animation": "Invertir animación",
-  "Mirror copy": "Copia en espejo"
+  "Mirror copy": "Copia en espejo",
+  "Combine": "Combinar",
+  "Overlapping parts become holes.": "Las partes superpuestas quedan huecas.",
+  "Break apart": "Separar"
 }

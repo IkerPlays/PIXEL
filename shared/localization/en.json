@@ -309,5 +309,8 @@
   "Flip horizontal": "Flip horizontal",
   "Flip vertical": "Flip vertical",
   "Reverse animation": "Reverse animation",
-  "Mirror copy": "Mirror copy"
+  "Mirror copy": "Mirror copy",
+  "Combine": "Combine",
+  "Overlapping parts become holes.": "Overlapping parts become holes.",
+  "Break apart": "Break apart"
 }

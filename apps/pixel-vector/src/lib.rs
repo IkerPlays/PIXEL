@@ -314,6 +314,58 @@ impl App {
         }
     }
 
+    /// Makes one shape of the chosen ones, keeping the look of the bottom one.
+    /// Where an even number of them overlap there is a hole.
+    pub fn combine(&mut self) {
+        let chosen = self.selection();
+        let Some((&first, rest)) = chosen.split_first() else {
+            return;
+        };
+        if rest.is_empty() {
+            return;
+        }
+        self.finish_path();
+        let mut shape = self.doc.shapes[first].clone();
+        for &i in rest {
+            shape
+                .contours
+                .extend(self.doc.shapes[i].contours.iter().cloned());
+        }
+        shape.even_odd = true;
+        self.doc.shapes[first] = shape;
+        for &i in rest.iter().rev() {
+            self.doc.shapes.remove(i);
+        }
+        self.choose(Some(first));
+    }
+
+    /// Turns every contour of the selected shape into a shape of its own.
+    pub fn break_apart(&mut self) {
+        let Some(i) = self.selected.filter(|&i| i < self.doc.shapes.len()) else {
+            return;
+        };
+        if self.doc.shapes[i].contours.len() < 2 {
+            return;
+        }
+        self.finish_path();
+        let whole = self.doc.shapes.remove(i);
+        let parts: Vec<Shape> = whole
+            .contours
+            .iter()
+            .enumerate()
+            .map(|(n, contour)| {
+                let mut part = whole.clone();
+                part.name = format!("{} · {}", whole.name, n + 1);
+                part.contours = vec![contour.clone()];
+                part
+            })
+            .collect();
+        let count = parts.len();
+        self.doc.shapes.splice(i..i, parts);
+        self.choose(Some(i + count - 1));
+        self.also = (i..i + count - 1).collect();
+    }
+
     pub fn delete(&mut self) {
         self.drawing = None;
         for i in self.selection().into_iter().rev() {
@@ -505,6 +557,14 @@ impl App {
             ui,
             &format!("{} {}", self.selection().len(), shell.t("Shapes")),
         );
+        if ui
+            .button(shell.t("Combine"))
+            .on_hover_text(shell.t("Overlapping parts become holes."))
+            .clicked()
+        {
+            self.combine();
+            return;
+        }
         ui.label(shell.t("Align to each other"));
         ui.horizontal_wrapped(|ui| {
             for (label, axis, side) in [
@@ -548,6 +608,11 @@ impl App {
     fn shape_properties(&mut self, ui: &mut egui::Ui, shell: &Shell, index: usize) {
         if self.tool == Tool::Node {
             self.point_properties(ui, shell, index);
+        }
+        if self.doc.shapes[index].contours.len() > 1 && ui.button(shell.t("Break apart")).clicked()
+        {
+            self.break_apart();
+            return;
         }
         let page = [self.doc.width as f32, self.doc.height as f32];
         let shape = &mut self.doc.shapes[index];

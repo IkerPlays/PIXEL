@@ -6,7 +6,8 @@ Works today: rectangles, ellipses, polygons and stars; a pen for Bézier paths; 
 points and handles; text turned into curves (Inter); fill and outline with opacity;
 moving, resizing, rotating, aligning and stacking; undo; `.pixel` projects; SVG import
 and export; PNG export. Linear gradients, selecting several shapes and lining them up,
-and snapping to the page and to other shapes.
+and snapping to the page and to other shapes. Combining shapes into one with holes, and
+breaking them apart again.
 
 SVG import keeps paths and basic shapes. Linear gradients keep their first and last colour; radial gradients and patterns become a
 flat colour,
