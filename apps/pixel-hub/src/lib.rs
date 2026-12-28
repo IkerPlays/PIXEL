@@ -2,7 +2,9 @@
 
 mod home;
 
-use home::{Action, Entry};
+pub use home::{Home, Tab};
+
+use home::{Action, Entry, Recent};
 use pixel_core::AppInfo;
 use pixel_media::{kind_of, MediaKind};
 use pixel_ui::{PanelSpec, PixelApp, Shell};
@@ -16,7 +18,7 @@ pub const INFO: AppInfo = AppInfo {
     accent: [120, 150, 255],
 };
 
-const RECENT: usize = 5;
+const RECENT: usize = 12;
 
 const ENTRIES: [Entry; 6] = [
     Entry {
@@ -79,7 +81,8 @@ pub struct App {
     audio: pixel_audio::App,
     assets: pixel_assets::App,
     opening: Option<Opening>,
-    recent: Vec<PathBuf>,
+    pub home: Home,
+    recent: Vec<Recent>,
     loaded_recent: bool,
 }
 
@@ -96,10 +99,24 @@ impl Default for App {
             audio: pixel_audio::App::default(),
             assets,
             opening: None,
+            home: Home::default(),
             recent: Vec::new(),
             loaded_recent: false,
         }
     }
+}
+
+/// Finds out which application a project belongs to, to show its icon.
+fn recent_of(path: PathBuf) -> Recent {
+    let made_by = pixel_project::Project::load(&path)
+        .map(|p| p.manifest.app_id)
+        .unwrap_or_default();
+    let app = ENTRIES
+        .iter()
+        .map(|e| e.info.id)
+        .find(|id| *id == made_by)
+        .unwrap_or(INFO.id);
+    Recent { path, app }
 }
 
 impl App {
@@ -137,13 +154,13 @@ impl App {
         if !path.is_file() {
             return;
         }
-        self.recent.retain(|p| *p != path);
-        self.recent.insert(0, path);
+        self.recent.retain(|p| p.path != path);
+        self.recent.insert(0, recent_of(path));
         self.recent.truncate(RECENT);
         let list: Vec<String> = self
             .recent
             .iter()
-            .map(|p| p.to_string_lossy().into_owned())
+            .map(|p| p.path.to_string_lossy().into_owned())
             .collect();
         shell.settings.extra.insert("recent".into(), list.into());
         shell.save_settings();
@@ -192,10 +209,12 @@ impl App {
                     .map(PathBuf::from)
                     .filter(|p| p.is_file())
                     .take(RECENT)
+                    .map(recent_of)
                     .collect();
             }
         }
-        match home::show(ui, shell, &ENTRIES, &self.recent) {
+        match home::show(ui, shell, &mut self.home, &ENTRIES, &self.recent) {
+            Some(Action::CheckUpdates) => shell.check_updates(),
             Some(Action::Launch(index)) => {
                 let (time, from) = ui.input(|i| (i.time, i.pointer.interact_pos()));
                 if ui.style().animation_time > 0.0 {

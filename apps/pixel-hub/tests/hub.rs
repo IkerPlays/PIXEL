@@ -31,6 +31,23 @@ fn every_application_opens_and_returns_home() {
 }
 
 #[test]
+fn tabs_and_search_lay_out() {
+    for (width, height) in [(1280.0, 800.0), (800.0, 600.0), (390.0, 780.0)] {
+        let mut h = Harness::new(App::default(), width, height);
+        for tab in [
+            pixel_hub::Tab::Apps,
+            pixel_hub::Tab::Files,
+            pixel_hub::Tab::Home,
+        ] {
+            h.host.app.home.tab = tab;
+            assert!(h.frame(Vec::new()) > 10);
+        }
+        h.host.app.home.search = "video".into();
+        assert!(h.frame(Vec::new()) > 10);
+    }
+}
+
+#[test]
 fn narrow_home_lays_out() {
     let mut h = Harness::new(App::default(), 390.0, 780.0);
     for _ in 0..3 {

@@ -242,6 +242,13 @@ impl Shell {
         self.settings.extra.get("preview_updates") == Some(&true.into())
     }
 
+    /// Looks for a newer release now, showing the answer.
+    pub fn check_updates(&mut self) {
+        if let Some(id) = self.package {
+            self.start_update_check(id, true);
+        }
+    }
+
     pub(crate) fn start_update_check(&mut self, app_id: &'static str, manual: bool) {
         self.package = Some(app_id);
         let automatic = self.settings.extra.get("check_updates") != Some(&false.into());

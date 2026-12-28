@@ -2,6 +2,7 @@
 
 ## 0.1.0 (in development)
 
+- PIXEL Hub: new start screen with side bar, search, shortcuts, suggestions, recent projects and an information column.
 - PIXEL Video: titles, brightness, contrast and saturation per clip.
 - Video and Audio: clip volume, normalize and track balance.
 - PIXEL Draw: symmetry, stroke stabilizer, four more blend modes and merge down.

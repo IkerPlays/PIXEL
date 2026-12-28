@@ -1,265 +1,395 @@
-//! The start screen: drifting color, one big card per application and recent projects.
+//! The start screen: side bar, search, shortcuts, suggestions, recent projects and
+//! an information column.
 
-use egui::epaint::{Mesh, Shadow};
-use egui::{pos2, vec2, Color32, Rect, Sense, Shape, Stroke, StrokeKind};
-use pixel_ui::{brand, motion, theme, widgets, Shell};
+mod widgets;
+
+use egui::{vec2, Color32, Margin};
+use pixel_ui::icons::Icon;
+use pixel_ui::{brand, motion, theme, Shell};
 use std::path::PathBuf;
+use widgets::{
+    backdrop, heading, info_row, list_row, pill, rail_item, recent_card, search_bar, shortcut,
+    suggestion, Picture,
+};
+
+const RELEASES: &str = "https://github.com/IkerPlays/PIXEL/releases";
+const SOURCE: &str = "https://github.com/IkerPlays/PIXEL";
 
 pub(crate) struct Entry {
     pub info: pixel_core::AppInfo,
+}
+
+/// A recent project and the application that made it.
+pub(crate) struct Recent {
+    pub path: PathBuf,
+    pub app: &'static str,
+}
+
+impl Recent {
+    fn name(&self) -> String {
+        self.path
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned()
+    }
 }
 
 pub(crate) enum Action {
     Launch(usize),
     OpenDialog,
     OpenFile(PathBuf),
+    CheckUpdates,
 }
 
-fn color([r, g, b]: [u8; 3]) -> Color32 {
-    Color32::from_rgb(r, g, b)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Tab {
+    #[default]
+    Home,
+    Apps,
+    Files,
 }
 
-/// Three soft lights that wander slowly behind the content.
-fn backdrop(ui: &egui::Ui, rect: Rect, colors: [Color32; 3]) {
-    let still = ui.style().animation_time <= 0.0;
-    let time = if still {
-        0.0
-    } else {
-        ui.ctx()
-            .request_repaint_after(std::time::Duration::from_millis(33));
-        ui.input(|i| i.time) as f32
-    };
-    let strength = if ui.visuals().dark_mode { 0.16 } else { 0.22 };
-    let radius = rect.width().max(rect.height()) * 0.42;
-    for (i, tint) in colors.into_iter().enumerate() {
-        let phase = i as f32 * 2.1;
-        let center = rect.min
-            + rect.size()
-                * vec2(
-                    0.2 + 0.3 * i as f32 + 0.08 * (time * 0.17 + phase).sin(),
-                    0.3 + 0.18 * (time * 0.13 + phase * 1.7).cos(),
-                );
-        let mut mesh = Mesh::default();
-        mesh.colored_vertex(center, tint.gamma_multiply(strength));
-        const SIDES: u32 = 40;
-        for k in 0..=SIDES {
-            let angle = k as f32 / SIDES as f32 * std::f32::consts::TAU;
-            mesh.colored_vertex(
-                center + radius * vec2(angle.cos(), angle.sin()),
-                Color32::TRANSPARENT,
-            );
-        }
-        for k in 1..=SIDES {
-            mesh.add_triangle(0, k, k + 1);
-        }
-        ui.painter().with_clip_rect(rect).add(Shape::mesh(mesh));
-    }
+/// What the start screen remembers between frames.
+#[derive(Default)]
+pub struct Home {
+    pub tab: Tab,
+    pub search: String,
+    /// Where the suggestions should scroll to after an arrow is pressed.
+    scroll: Option<f32>,
+    offset: f32,
 }
 
-/// A large tile that lifts and glows on hover and sinks when pressed.
-fn app_card(
-    ui: &mut egui::Ui,
-    shell: &Shell,
-    entry: &Entry,
-    icon: &egui::TextureHandle,
-    size: egui::Vec2,
-) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
-    let name = entry.info.name;
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
-    let ctx = ui.ctx();
-    let hover = ctx.animate_bool_with_time(
-        response.id,
-        response.hovered() || response.has_focus(),
-        ui.style().animation_time * 1.4,
-    );
-    let press = ctx.animate_bool_with_time(
-        response.id.with("press"),
-        response.is_pointer_button_down_on(),
-        ui.style().animation_time * 0.5,
-    );
-    let rect = rect
-        .translate(vec2(0.0, -6.0 * hover))
-        .expand(2.0 * hover - 4.0 * press);
-    let accent = color(entry.info.accent);
-    let painter = ui.painter().clone();
-    let glow = Shadow {
-        offset: [0, 14],
-        blur: 40,
-        spread: 0,
-        color: accent.gamma_multiply(0.08 + 0.3 * hover),
-    };
-    painter.add(glow.as_shape(rect, 22.0));
-    painter.rect(
-        rect,
-        22.0,
-        ui.visuals().panel_fill.gamma_multiply(0.92),
-        Stroke::new(1.0 + hover, accent.gamma_multiply(0.25 + 0.75 * hover)),
-        StrokeKind::Inside,
-    );
-    // Wide cards put the icon on the left, tall ones on top.
-    let wide = size.x > size.y * 1.8;
-    let side = if wide { 64.0 } else { 76.0 };
-    let image = if wide {
-        Rect::from_min_size(
-            pos2(rect.left() + 20.0, rect.center().y - side / 2.0),
-            vec2(side, side),
-        )
-    } else {
-        Rect::from_min_size(rect.min + vec2(22.0, 22.0), vec2(side, side))
-    };
-    // A band of light crosses the card when the pointer arrives.
-    if hover > 0.0 && hover < 1.0 {
-        let x = rect.left() - 80.0 + (rect.width() + 160.0) * hover;
-        let tint = Color32::WHITE.gamma_multiply(0.09 * (1.0 - hover));
-        let mut band = Mesh::default();
-        for (dx, color) in [
-            (-60.0, Color32::TRANSPARENT),
-            (0.0, tint),
-            (60.0, Color32::TRANSPARENT),
-        ] {
-            band.colored_vertex(pos2(x + dx + 30.0, rect.top()), color);
-            band.colored_vertex(pos2(x + dx - 30.0, rect.bottom()), color);
-        }
-        for k in [0, 2] {
-            band.add_triangle(k, k + 1, k + 2);
-            band.add_triangle(k + 1, k + 3, k + 2);
-        }
-        painter
-            .with_clip_rect(rect.shrink(2.0))
-            .add(Shape::mesh(band));
-    }
-    let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
-    painter.image(icon.id(), image.expand(4.0 * hover), uv, Color32::WHITE);
-    motion::ripple(ui, &response, rect, accent);
-    let (at, width) = if wide {
-        (
-            pos2(image.right() + 18.0, rect.center().y - 24.0),
-            rect.right() - image.right() - 30.0,
-        )
-    } else {
-        (
-            pos2(rect.left() + 22.0, image.bottom() + 16.0),
-            rect.width() - 44.0,
-        )
-    };
-    painter.text(
-        at,
-        egui::Align2::LEFT_TOP,
-        name,
-        egui::FontId::new(20.0, theme::strong_family()),
-        ui.visuals().text_color(),
-    );
-    let about = painter.layout(
-        shell.t(entry.info.tagline),
-        egui::TextStyle::Body.resolve(ui.style()),
-        ui.visuals().weak_text_color(),
-        width,
-    );
-    painter.galley(at + vec2(0.0, 30.0), about, ui.visuals().text_color());
-    response.on_hover_cursor(egui::CursorIcon::PointingHand)
-}
+const TABS: [(Tab, Icon, &str); 3] = [
+    (Tab::Home, Icon::Home, "Home"),
+    (Tab::Apps, Icon::Grid, "Apps"),
+    (Tab::Files, Icon::Folder, "Files"),
+];
 
-fn recent_row(ui: &mut egui::Ui, path: &std::path::Path) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::click());
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
-    let hover = ui.ctx().animate_bool(response.id, response.hovered());
-    let painter = ui.painter();
-    painter.rect_filled(
-        rect,
-        12.0,
-        ui.visuals().panel_fill.gamma_multiply(0.6 + 0.4 * hover),
-    );
-    painter.text(
-        pos2(rect.left() + 16.0 + 4.0 * hover, rect.center().y),
-        egui::Align2::LEFT_CENTER,
-        name,
-        egui::TextStyle::Body.resolve(ui.style()),
-        ui.visuals().text_color(),
-    );
-    response.on_hover_cursor(egui::CursorIcon::PointingHand)
-}
+/// Features worth knowing about: the application's index, a title and a sentence.
+const SUGGESTED: [(usize, &str, &str); 4] = [
+    (
+        0,
+        "Paint with symmetry",
+        "Mirror every stroke, steady your line and mix layers with seven blend modes.",
+    ),
+    (
+        1,
+        "Add titles to your videos",
+        "Put text over the picture and correct brightness, contrast and color clip by clip.",
+    ),
+    (
+        3,
+        "Bring models to life",
+        "Add bones, pose them, record keyframes and export the animation as GIF or MP4.",
+    ),
+    (
+        2,
+        "Rig a 2D character",
+        "Attach layers to each other, choose where they turn and animate them.",
+    ),
+];
 
 pub(crate) fn show(
     ui: &mut egui::Ui,
     shell: &Shell,
+    home: &mut Home,
     entries: &[Entry],
-    recent: &[PathBuf],
+    recent: &[Recent],
 ) -> Option<Action> {
     let area = ui.max_rect();
-    let colors = [0, 1, 2].map(|i| color(entries[i % entries.len()].info.accent));
-    backdrop(ui, area, colors);
+    let width = area.width();
+    let dark = ui.visuals().dark_mode;
+    let surface = if dark {
+        Color32::from_rgb(18, 18, 19)
+    } else {
+        Color32::from_rgb(244, 244, 247)
+    };
+    ui.painter().rect_filled(area, 0.0, surface);
     let mut action = None;
-    egui::ScrollArea::vertical()
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            let width = (ui.available_width() - 32.0).clamp(240.0, 900.0);
-            let side = ((ui.available_width() - width) / 2.0).max(0.0);
-            ui.add_space((ui.available_height() * 0.07).max(20.0));
-            ui.horizontal(|ui| {
-                ui.add_space(side);
-                ui.vertical(|ui| {
-                    ui.set_width(width);
-                    let id = |n: usize| egui::Id::unique(("pixel-hub", n));
-                    motion::appear(ui, id(0), 0.0, |ui| {
-                        ui.label(
-                            egui::RichText::new("PIXEL")
-                                .family(theme::strong_family())
-                                .size(48.0),
-                        );
-                        ui.weak(shell.t("Free. Open Source. Built for Creators."));
-                    });
-                    ui.add_space(24.0);
-                    let columns = if width >= 720.0 {
-                        3
-                    } else if width >= 520.0 {
-                        2
-                    } else {
-                        1
-                    };
-                    let gap = 16.0;
-                    let each = (width - (columns - 1) as f32 * gap) / columns as f32;
-                    let size = match columns {
-                        3 => vec2(each, 196.0),
-                        _ => vec2(each, 108.0),
-                    };
-                    for (row, chunk) in entries.chunks(columns).enumerate() {
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = gap;
-                            for (column, entry) in chunk.iter().enumerate() {
-                                let index = row * columns + column;
-                                let delay = 0.07 * (index + 1) as f64;
-                                motion::appear(ui, id(1 + index), delay, |ui| {
-                                    let icon = brand::icon(ui.ctx(), entry.info.id);
-                                    if app_card(ui, shell, entry, &icon, size).clicked() {
-                                        action = Some(Action::Launch(index));
+    let bare = egui::Frame::new();
+    let rail = width >= 640.0;
+    if rail {
+        egui::Panel::left("pixel-hub-rail")
+            .exact_size(84.0)
+            .resizable(false)
+            .show_separator_line(false)
+            .frame(bare.inner_margin(Margin::symmetric(6, 14)))
+            .show(ui, |ui| {
+                for (tab, icon, label) in TABS {
+                    if rail_item(ui, icon, &shell.t(label), home.tab == tab).clicked() {
+                        home.tab = tab;
+                        home.search.clear();
+                    }
+                }
+            });
+    }
+    if width >= 1040.0 {
+        egui::Panel::right("pixel-hub-side")
+            .exact_size(272.0)
+            .resizable(false)
+            .show_separator_line(false)
+            .frame(bare.inner_margin(Margin::symmetric(18, 18)))
+            .show(ui, |ui| side(ui, shell, home, &mut action));
+    }
+    egui::CentralPanel::default().frame(bare).show(ui, |ui| {
+        let top = ui.max_rect();
+        let glow = egui::Rect::from_min_size(top.min, vec2(top.width(), 330.0));
+        let colors = [0, 4, 5].map(|i| entries[i].info.accent);
+        backdrop(ui, glow, colors);
+        egui::ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                let margin = if rail { 28 } else { 14 };
+                egui::Frame::new()
+                    .inner_margin(Margin::symmetric(margin, 14))
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        search_bar(ui, &shell.t("Search apps and projects"), &mut home.search);
+                        ui.add_space(12.0);
+                        if !rail {
+                            ui.horizontal(|ui| {
+                                for (tab, _, label) in TABS {
+                                    let selected = home.tab == tab;
+                                    if ui.selectable_label(selected, shell.t(label)).clicked() {
+                                        home.tab = tab;
+                                        home.search.clear();
                                     }
-                                });
-                            }
-                        });
-                        ui.add_space(gap - 8.0);
-                    }
-                    ui.add_space(14.0);
-                    motion::appear(ui, id(10), 0.3, |ui| {
-                        if ui.button(shell.t("Open project…")).clicked() {
-                            action = Some(Action::OpenDialog);
-                        }
-                    });
-                    if !recent.is_empty() {
-                        ui.add_space(20.0);
-                        motion::appear(ui, id(11), 0.36, |ui| {
-                            widgets::title(ui, &shell.t("Recent"));
-                            for path in recent {
-                                if recent_row(ui, path).clicked() {
-                                    action = Some(Action::OpenFile(path.clone()));
                                 }
+                            });
+                            ui.add_space(8.0);
+                        }
+                        let query = home.search.trim().to_lowercase();
+                        if !query.is_empty() {
+                            results(ui, shell, &query, entries, recent, &mut action);
+                        } else {
+                            match home.tab {
+                                Tab::Home => {
+                                    dashboard(ui, shell, home, entries, recent, &mut action)
+                                }
+                                Tab::Apps => apps(ui, shell, entries, "", &mut action),
+                                Tab::Files => files(ui, shell, recent, &mut action),
                             }
-                        });
+                        }
+                        ui.add_space(24.0);
+                    });
+            });
+    });
+    action
+}
+
+fn dashboard(
+    ui: &mut egui::Ui,
+    shell: &Shell,
+    home: &mut Home,
+    entries: &[Entry],
+    recent: &[Recent],
+    action: &mut Option<Action>,
+) {
+    let id = |n: usize| egui::Id::unique(("pixel-hub", n));
+    heading(ui, &shell.t("Shortcuts"));
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(8.0, 10.0);
+        for (index, entry) in entries.iter().enumerate() {
+            motion::appear(ui, id(index), 0.04 * index as f64, |ui| {
+                let picture = Picture::Image(brand::icon(ui.ctx(), entry.info.id));
+                let name = entry.info.name.trim_start_matches("PIXEL ");
+                if shortcut(ui, picture, name).clicked() {
+                    *action = Some(Action::Launch(index));
+                }
+            });
+        }
+        motion::appear(ui, id(20), 0.28, |ui| {
+            if shortcut(ui, Picture::Icon(Icon::Grid), &shell.t("All apps")).clicked() {
+                home.tab = Tab::Apps;
+            }
+        });
+    });
+
+    ui.add_space(22.0);
+    motion::appear(ui, id(21), 0.2, |ui| {
+        ui.horizontal(|ui| {
+            heading(ui, &shell.t("Suggested"));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                for (label, step) in [("›", 316.0), ("‹", -316.0)] {
+                    if pill(ui, label, false).clicked() {
+                        home.scroll = Some((home.offset + step).max(0.0));
                     }
-                    ui.add_space(28.0);
-                });
+                }
             });
         });
-    action
+        let mut row = egui::ScrollArea::horizontal()
+            .id_salt("pixel-hub-suggested")
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
+        if let Some(offset) = home.scroll.take() {
+            row = row.horizontal_scroll_offset(offset);
+        }
+        let shown = row.show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 16.0;
+                for (app, title, text) in SUGGESTED {
+                    let icon = brand::icon(ui.ctx(), entries[app].info.id);
+                    let open = shell.t("Open");
+                    if suggestion(ui, &icon, &shell.t(title), &shell.t(text), &open) {
+                        *action = Some(Action::Launch(app));
+                    }
+                }
+            });
+        });
+        home.offset = shown.state.clamped_offset().x;
+    });
+
+    ui.add_space(22.0);
+    motion::appear(ui, id(22), 0.28, |ui| {
+        ui.horizontal(|ui| {
+            heading(ui, &shell.t("Recent"));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if pill(ui, &shell.t("Go to files"), false).clicked() {
+                    home.tab = Tab::Files;
+                }
+            });
+        });
+        if recent.is_empty() {
+            ui.weak(shell.t("Projects you save or open will appear here."));
+            ui.add_space(8.0);
+            if pill(ui, &shell.t("Open project…"), true).clicked() {
+                *action = Some(Action::OpenDialog);
+            }
+            return;
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(14.0, 14.0);
+            for project in recent.iter().take(8) {
+                let icon = brand::icon(ui.ctx(), project.app);
+                if recent_card(ui, &icon, &project.name()).clicked() {
+                    *action = Some(Action::OpenFile(project.path.clone()));
+                }
+            }
+        });
+    });
+}
+
+fn apps(
+    ui: &mut egui::Ui,
+    shell: &Shell,
+    entries: &[Entry],
+    query: &str,
+    action: &mut Option<Action>,
+) {
+    if query.is_empty() {
+        heading(ui, &shell.t("Apps"));
+    }
+    for (index, entry) in entries.iter().enumerate() {
+        let about = shell.t(entry.info.tagline);
+        let text = format!("{} {about}", entry.info.name).to_lowercase();
+        if !text.contains(query) {
+            continue;
+        }
+        let icon = brand::icon(ui.ctx(), entry.info.id);
+        if list_row(ui, &icon, entry.info.name, &about, &shell.t("Open")) {
+            *action = Some(Action::Launch(index));
+        }
+    }
+}
+
+fn file_rows<'a>(
+    ui: &mut egui::Ui,
+    shell: &Shell,
+    projects: impl Iterator<Item = &'a Recent>,
+    action: &mut Option<Action>,
+) {
+    for project in projects {
+        let icon = brand::icon(ui.ctx(), project.app);
+        let place = project.path.to_string_lossy();
+        if list_row(ui, &icon, &project.name(), &place, &shell.t("Open")) {
+            *action = Some(Action::OpenFile(project.path.clone()));
+        }
+    }
+}
+
+fn files(ui: &mut egui::Ui, shell: &Shell, recent: &[Recent], action: &mut Option<Action>) {
+    ui.horizontal(|ui| {
+        heading(ui, &shell.t("Files"));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if pill(ui, &shell.t("Open project…"), true).clicked() {
+                *action = Some(Action::OpenDialog);
+            }
+        });
+    });
+    if recent.is_empty() {
+        ui.weak(shell.t("Projects you save or open will appear here."));
+    }
+    file_rows(ui, shell, recent.iter(), action);
+}
+
+fn results(
+    ui: &mut egui::Ui,
+    shell: &Shell,
+    query: &str,
+    entries: &[Entry],
+    recent: &[Recent],
+    action: &mut Option<Action>,
+) {
+    heading(ui, &shell.t("Results"));
+    apps(ui, shell, entries, query, action);
+    let matches = recent
+        .iter()
+        .filter(|p| p.name().to_lowercase().contains(query));
+    file_rows(ui, shell, matches, action);
+}
+
+/// The column on the right of wide windows.
+fn side(ui: &mut egui::Ui, shell: &Shell, home: &mut Home, action: &mut Option<Action>) {
+    ui.horizontal(|ui| {
+        let icon = brand::icon(ui.ctx(), "pixel-hub");
+        ui.add(egui::Image::new((icon.id(), vec2(48.0, 48.0))));
+        ui.vertical(|ui| {
+            ui.label(
+                egui::RichText::new("PIXEL")
+                    .family(theme::strong_family())
+                    .size(20.0),
+            );
+            ui.weak(format!("Version {}", pixel_core::build_version()));
+        });
+    });
+    ui.add_space(10.0);
+    ui.separator();
+    ui.add_space(8.0);
+    heading(ui, &shell.t("All apps included"));
+    ui.weak(shell.t("Free and open source. No account needed."));
+    ui.add_space(10.0);
+    ui.separator();
+    ui.add_space(8.0);
+    let rows: [(Icon, &str, &str); 3] = [
+        (Icon::Grid, "Apps", "Open any app"),
+        (Icon::Rotate, "Updates", "Check for new versions"),
+        (Icon::Folder, "Open project…", "Pick a .pixel file"),
+    ];
+    for (index, (icon, title, about)) in rows.into_iter().enumerate() {
+        if info_row(ui, icon, &shell.t(title), &shell.t(about)).clicked() {
+            match index {
+                0 => home.tab = Tab::Apps,
+                1 => *action = Some(Action::CheckUpdates),
+                _ => *action = Some(Action::OpenDialog),
+            }
+        }
+    }
+    for (icon, title, about, url) in [
+        (
+            Icon::Import,
+            "Downloads",
+            "PIXEL for your other devices",
+            RELEASES,
+        ),
+        (
+            Icon::Star,
+            "Source code",
+            "See it and help improve it",
+            SOURCE,
+        ),
+    ] {
+        if info_row(ui, icon, &shell.t(title), &shell.t(about)).clicked() {
+            ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+        }
+    }
 }

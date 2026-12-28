@@ -39,6 +39,9 @@ pub enum Icon {
     Rotate,
     Cube,
     Bone,
+    Home,
+    Grid,
+    Search,
 }
 
 /// Draws an icon inside `r`.
@@ -56,6 +59,21 @@ pub fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
         ));
     };
     match icon {
+        Icon::Home => {
+            line(&[(0.08, 0.5), (0.5, 0.12), (0.92, 0.5)]);
+            line(&[(0.2, 0.42), (0.2, 0.88), (0.8, 0.88), (0.8, 0.42)]);
+            line(&[(0.4, 0.88), (0.4, 0.62), (0.6, 0.62), (0.6, 0.88)]);
+        }
+        Icon::Grid => {
+            for (x, y) in [(0.1, 0.1), (0.56, 0.1), (0.1, 0.56), (0.56, 0.56)] {
+                let (a, b) = (x + 0.34, y + 0.34);
+                line(&[(x, y), (a, y), (a, b), (x, b), (x, y)]);
+            }
+        }
+        Icon::Search => {
+            p.circle_stroke(at(0.42, 0.42), r.width() * 0.32, s);
+            line(&[(0.66, 0.66), (0.92, 0.92)]);
+        }
         Icon::Folder => {
             line(&[
                 (0.08, 0.82),
