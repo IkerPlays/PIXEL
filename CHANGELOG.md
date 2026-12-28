@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (in development)
+## 0.1.0
 
 - PIXEL Hub: new start screen with side bar, search, shortcuts, suggestions, recent projects and an information column.
 - PIXEL Video: titles, brightness, contrast and saturation per clip.
