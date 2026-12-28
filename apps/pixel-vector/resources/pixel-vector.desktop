@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Vector
+Comment=Part of the PIXEL creative suite
+Exec=pixel-vector %F
+Icon=pixel-vector
+Categories=Graphics;VectorGraphics;
+MimeType=image/svg+xml;
+Terminal=false
