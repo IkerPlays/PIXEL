@@ -753,7 +753,7 @@ impl<A: PixelApp> Host<A> {
             });
             ui.separator();
             let mut motion = shell.animations();
-            if ui.checkbox(&mut motion, shell.t("Animations")).changed() {
+            if crate::widgets::switch(ui, &mut motion, shell.t("Animations")).changed() {
                 shell
                     .settings
                     .extra
@@ -784,7 +784,7 @@ impl<A: PixelApp> Host<A> {
                     .get(key)
                     .and_then(|v| v.as_bool())
                     .unwrap_or(default);
-                if ui.checkbox(&mut on, shell.t(label)).changed() {
+                if crate::widgets::switch(ui, &mut on, shell.t(label)).changed() {
                     shell.settings.extra.insert(key.into(), on.into());
                     changed = true;
                 }

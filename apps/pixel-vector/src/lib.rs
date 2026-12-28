@@ -519,8 +519,8 @@ impl App {
             }
         });
         ui.horizontal_wrapped(|ui| {
-            ui.toggle_value(&mut self.several, shell.t("Select several"));
-            ui.toggle_value(&mut self.snapping, shell.t("Snap"));
+            pixel_ui::widgets::switch(ui, &mut self.several, shell.t("Select several"));
+            pixel_ui::widgets::switch(ui, &mut self.snapping, shell.t("Snap"));
         });
         ui.separator();
         for i in (0..self.doc.shapes.len()).rev() {
@@ -625,10 +625,7 @@ impl App {
             }
         });
         let mut background = self.doc.background.is_some();
-        if ui
-            .checkbox(&mut background, shell.t("Background"))
-            .changed()
-        {
+        if pixel_ui::widgets::switch(ui, &mut background, shell.t("Background")).changed() {
             self.doc.background = background.then_some([255, 255, 255]);
         }
         if let Some(color) = &mut self.doc.background {
@@ -692,7 +689,7 @@ impl App {
         paint_controls(ui, shell, "Fill", &mut shape.fill, [90, 140, 255, 255]);
         if let Some([r, g, b, a]) = shape.fill {
             let mut on = shape.gradient.is_some();
-            if ui.checkbox(&mut on, shell.t("Gradient")).changed() {
+            if pixel_ui::widgets::switch(ui, &mut on, shell.t("Gradient")).changed() {
                 // Starts towards a darker shade of the same colour.
                 shape.gradient = on.then_some(Gradient {
                     to: [r / 3, g / 3, b / 3, a],
@@ -800,7 +797,7 @@ fn paint_controls(
     default: [u8; 4],
 ) {
     let mut on = paint.is_some();
-    if ui.checkbox(&mut on, shell.t(label)).changed() {
+    if pixel_ui::widgets::switch(ui, &mut on, shell.t(label)).changed() {
         *paint = on.then_some(default);
     }
     if let Some([r, g, b, a]) = paint {

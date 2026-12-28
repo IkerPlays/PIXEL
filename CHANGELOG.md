@@ -5,6 +5,8 @@
 - `.pixel` files open in PIXEL Hub from the file manager (Linux packages, Windows installer, Android).
 - Ten more languages: Portuguese, French, German, Italian, Polish, Turkish, Russian,
   Chinese, Japanese and Korean.
+- Interface: on/off switches, icon buttons to flip and merge layers, softer edges in the
+  Hub suggestions.
 - Video and Audio: clip speed from 0.25x to 4x (the pitch follows the speed).
 - Draw: flip a layer. 3D: mirrored copies. Motion: reverse the animation.
 - PIXEL Vector: linear gradients, multiple selection with alignment, snapping, combine and break apart, loading your own fonts.

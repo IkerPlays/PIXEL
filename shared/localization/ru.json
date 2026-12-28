@@ -254,7 +254,7 @@
   "Files": "Файлы",
   "Search apps and projects": "Поиск приложений и проектов",
   "Shortcuts": "Быстрые действия",
-  "All apps": "Все приложения",
+  "All apps": "Все",
   "Suggested": "Рекомендуем",
   "Go to files": "К файлам",
   "Projects you save or open will appear here.": "Здесь появятся сохранённые и открытые проекты.",
@@ -314,5 +314,6 @@
   "Overlapping parts become holes.": "Пересечения становятся отверстиями.",
   "Break apart": "Разъединить",
   "Load font…": "Загрузить шрифт…",
-  "Speed": "Скорость"
+  "Speed": "Скорость",
+  "Version": "Версия"
 }

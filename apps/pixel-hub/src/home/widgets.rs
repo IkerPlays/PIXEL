@@ -372,3 +372,31 @@ pub(crate) fn info_row(ui: &mut egui::Ui, icon: Icon, title: &str, about: &str) 
         .galley(rect.min + vec2(54.0, 28.0), second, weak);
     response
 }
+
+/// The color behind the start screen.
+pub(super) fn surface(ui: &egui::Ui) -> Color32 {
+    if ui.visuals().dark_mode {
+        Color32::from_rgb(18, 18, 19)
+    } else {
+        Color32::from_rgb(244, 244, 247)
+    }
+}
+
+/// Blends one side of `view` into the background.
+pub(super) fn fade_edge(ui: &egui::Ui, view: Rect, right: bool) {
+    let solid = surface(ui);
+    let width = 56.0;
+    let (from, to) = if right {
+        (view.right() - width, view.right())
+    } else {
+        (view.left() + width, view.left())
+    };
+    let mut mesh = Mesh::default();
+    for (x, color) in [(from, Color32::TRANSPARENT), (to, solid)] {
+        mesh.colored_vertex(egui::pos2(x, view.top()), color);
+        mesh.colored_vertex(egui::pos2(x, view.bottom()), color);
+    }
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(1, 3, 2);
+    ui.painter().add(mesh);
+}

@@ -254,7 +254,7 @@
   "Files": "Dosyalar",
   "Search apps and projects": "Uygulama ve proje ara",
   "Shortcuts": "Kısayollar",
-  "All apps": "Tüm uygulamalar",
+  "All apps": "Tümü",
   "Suggested": "Önerilenler",
   "Go to files": "Dosyalara git",
   "Projects you save or open will appear here.": "Kaydettiğiniz veya açtığınız projeler burada görünür.",
@@ -314,5 +314,6 @@
   "Overlapping parts become holes.": "Üst üste binen bölümler delik olur.",
   "Break apart": "Ayır",
   "Load font…": "Yazı tipi yükle…",
-  "Speed": "Hız"
+  "Speed": "Hız",
+  "Version": "Sürüm"
 }

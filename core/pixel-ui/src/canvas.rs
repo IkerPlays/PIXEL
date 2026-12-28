@@ -586,7 +586,7 @@ impl CanvasEditor {
             false,
             percent,
         );
-        ui.toggle_value(&mut self.symmetry, shell.t("Symmetry"));
+        crate::widgets::switch(ui, &mut self.symmetry, shell.t("Symmetry"));
     }
 
     pub fn layers_panel(
@@ -620,6 +620,42 @@ impl CanvasEditor {
                 }
             }
         });
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 2.0;
+            type Action = fn(&mut Document);
+            let actions: [(Icon, &str, Action, bool); 3] = [
+                (
+                    Icon::FlipHorizontal,
+                    "Flip horizontal",
+                    |d| d.flip_active(true),
+                    true,
+                ),
+                (
+                    Icon::FlipVertical,
+                    "Flip vertical",
+                    |d| d.flip_active(false),
+                    true,
+                ),
+                (
+                    Icon::MergeDown,
+                    "Merge down",
+                    |d| {
+                        d.merge_down();
+                    },
+                    doc.active > 0,
+                ),
+            ];
+            for (icon, label, action, enabled) in actions {
+                ui.add_enabled_ui(enabled, |ui| {
+                    if icon_button(ui, icon, &shell.t(label), false).clicked() {
+                        self.finish_stroke(history);
+                        history.snapshot(doc);
+                        action(doc);
+                        self.invalidate();
+                    }
+                });
+            }
+        });
         let mut changed = false;
         let count = doc.layers.len();
         for index in (0..count).rev() {
@@ -630,22 +666,6 @@ impl CanvasEditor {
             });
         }
         ui.add_space(4.0);
-        ui.horizontal_wrapped(|ui| {
-            for (label, horizontal) in [("Flip horizontal", true), ("Flip vertical", false)] {
-                if ui.button(shell.t(label)).clicked() {
-                    self.finish_stroke(history);
-                    history.snapshot(doc);
-                    doc.flip_active(horizontal);
-                    self.invalidate();
-                }
-            }
-        });
-        if doc.active > 0 && ui.button(shell.t("Merge down")).clicked() {
-            self.finish_stroke(history);
-            history.snapshot(doc);
-            doc.merge_down();
-            self.invalidate();
-        }
         let layer = &mut doc.layers[doc.active];
         ui.add(
             egui::TextEdit::singleline(&mut layer.name)
@@ -662,15 +682,19 @@ impl CanvasEditor {
             |v| format!("{:.0}%", v * 100.0),
         )
         .changed();
-        egui::ComboBox::from_label(shell.t("Blend"))
-            .selected_text(format!("{:?}", layer.blend))
-            .show_ui(ui, |ui| {
-                for mode in BlendMode::ALL {
-                    changed |= ui
-                        .selectable_value(&mut layer.blend, mode, format!("{mode:?}"))
-                        .changed();
-                }
-            });
+        ui.horizontal(|ui| {
+            ui.weak(shell.t("Blend"));
+            egui::ComboBox::from_id_salt("pixel-blend")
+                .width(ui.available_width())
+                .selected_text(format!("{:?}", layer.blend))
+                .show_ui(ui, |ui| {
+                    for mode in BlendMode::ALL {
+                        changed |= ui
+                            .selectable_value(&mut layer.blend, mode, format!("{mode:?}"))
+                            .changed();
+                    }
+                });
+        });
         if changed {
             self.invalidate();
         }

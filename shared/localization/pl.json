@@ -254,7 +254,7 @@
   "Files": "Pliki",
   "Search apps and projects": "Szukaj aplikacji i projektów",
   "Shortcuts": "Skróty",
-  "All apps": "Wszystkie aplikacje",
+  "All apps": "Wszystkie",
   "Suggested": "Polecane",
   "Go to files": "Przejdź do plików",
   "Projects you save or open will appear here.": "Tu pojawią się zapisane i otwierane projekty.",
@@ -314,5 +314,6 @@
   "Overlapping parts become holes.": "Nakładające się części stają się otworami.",
   "Break apart": "Rozdziel",
   "Load font…": "Wczytaj czcionkę…",
-  "Speed": "Szybkość"
+  "Speed": "Szybkość",
+  "Version": "Wersja"
 }

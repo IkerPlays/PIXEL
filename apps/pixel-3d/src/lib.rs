@@ -482,7 +482,7 @@ impl App {
             if pose != before {
                 o.set_pose(time, pose);
             }
-            ui.checkbox(&mut o.smooth, shell.t("Smooth shading"));
+            pixel_ui::widgets::switch(ui, &mut o.smooth, shell.t("Smooth shading"));
             widgets::color_picker(ui, &mut o.color);
             ui.separator();
         }

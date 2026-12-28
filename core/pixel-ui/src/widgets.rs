@@ -34,6 +34,61 @@ pub fn primary_button(ui: &mut Ui, text: &str) -> Response {
     ui.add(egui::Button::new(label).fill(accent))
 }
 
+/// An on/off option: its label and a sliding switch, clickable as a whole.
+pub fn switch(ui: &mut Ui, on: &mut bool, label: impl Into<String>) -> Response {
+    let label: String = label.into();
+    let track = vec2(32.0, 18.0);
+    let gap = 8.0;
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let wrap = (ui.available_width() - track.x - gap).max(40.0);
+    let text = ui
+        .painter()
+        .layout(label.clone(), font, ui.visuals().text_color(), wrap);
+    let size = vec2(
+        track.x + gap + text.size().x,
+        text.size().y.max(ui.spacing().interact_size.y),
+    );
+    let (rect, mut response) = ui.allocate_exact_size(size, Sense::click());
+    if response.clicked() {
+        *on = !*on;
+        response.mark_changed();
+    }
+    let enabled = ui.is_enabled();
+    let selected = *on;
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::CheckBox, enabled, selected, &label)
+    });
+
+    let visuals = ui.visuals();
+    let t = ui.ctx().animate_bool(response.id, *on);
+    let accent = visuals.selection.stroke.color;
+    let off = visuals.widgets.inactive.bg_fill;
+    let pill = Rect::from_min_size(pos2(rect.left(), rect.center().y - track.y / 2.0), track);
+    let focus = response.hovered() || response.has_focus();
+    ui.painter().rect(
+        pill,
+        track.y / 2.0,
+        off.lerp_to_gamma(accent, t),
+        Stroke::new(
+            1.0,
+            if focus {
+                accent
+            } else {
+                visuals.widgets.noninteractive.bg_stroke.color
+            },
+        ),
+        StrokeKind::Inside,
+    );
+    let knob = pos2(
+        egui::lerp(pill.left() + 9.0..=pill.right() - 9.0, t),
+        pill.center().y,
+    );
+    ui.painter().circle_filled(knob, 6.5, Color32::WHITE);
+    let at = pos2(pill.right() + gap, rect.center().y - text.size().y / 2.0);
+    ui.painter().galley(at, text, Color32::WHITE);
+    response
+}
+
 /// Label and value above a thin track with a round knob. Arrow keys work when focused.
 pub fn slider(
     ui: &mut Ui,

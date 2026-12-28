@@ -146,7 +146,7 @@ impl App {
                 }
             }
             if !d.resize {
-                ui.checkbox(&mut d.white, shell.t("White background"));
+                pixel_ui::widgets::switch(ui, &mut d.white, shell.t("White background"));
             }
             ui.horizontal(|ui| {
                 if ui.button(shell.t("Cancel")).clicked() {

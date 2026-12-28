@@ -3,13 +3,13 @@
 
 mod widgets;
 
-use egui::{vec2, Color32, Margin};
+use egui::{vec2, Margin};
 use pixel_ui::icons::Icon;
 use pixel_ui::{brand, motion, theme, Shell};
 use std::path::PathBuf;
 use widgets::{
-    backdrop, heading, info_row, list_row, pill, rail_item, recent_card, search_bar, shortcut,
-    suggestion, Picture,
+    backdrop, fade_edge, heading, info_row, list_row, pill, rail_item, recent_card, search_bar,
+    shortcut, suggestion, surface, Picture,
 };
 
 const RELEASES: &str = "https://github.com/IkerPlays/PIXEL/releases";
@@ -104,13 +104,7 @@ pub(crate) fn show(
 ) -> Option<Action> {
     let area = ui.max_rect();
     let width = area.width();
-    let dark = ui.visuals().dark_mode;
-    let surface = if dark {
-        Color32::from_rgb(18, 18, 19)
-    } else {
-        Color32::from_rgb(244, 244, 247)
-    };
-    ui.painter().rect_filled(area, 0.0, surface);
+    ui.painter().rect_filled(area, 0.0, surface(ui));
     let mut action = None;
     let bare = egui::Frame::new();
     let rail = width >= 640.0;
@@ -242,6 +236,15 @@ fn dashboard(
             });
         });
         home.offset = shown.state.clamped_offset().x;
+        // Cards leaving the view fade out instead of being cut.
+        let mut view = shown.inner_rect;
+        view.set_height(shown.content_size.y.min(view.height()));
+        if home.offset > 1.0 {
+            fade_edge(ui, view, false);
+        }
+        if home.offset + view.width() < shown.content_size.x - 1.0 {
+            fade_edge(ui, view, true);
+        }
     });
 
     ui.add_space(22.0);
@@ -354,7 +357,11 @@ fn side(ui: &mut egui::Ui, shell: &Shell, home: &mut Home, action: &mut Option<A
                     .family(theme::strong_family())
                     .size(20.0),
             );
-            ui.weak(format!("Version {}", pixel_core::build_version()));
+            ui.weak(format!(
+                "{} {}",
+                shell.t("Version"),
+                pixel_core::build_version()
+            ));
         });
     });
     ui.add_space(10.0);
