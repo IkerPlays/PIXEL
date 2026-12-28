@@ -68,6 +68,7 @@ fn several_shapes_align_and_gradients_survive_svg() {
     app.doc.shapes[1].gradient = Some(pixel_vector::doc::Gradient {
         to: [0, 0, 0, 255],
         angle: 45.0,
+        radial: false,
     });
     app.toggle(0);
     assert_eq!(app.selection(), vec![0, 1]);
@@ -84,6 +85,11 @@ fn several_shapes_align_and_gradients_survive_svg() {
     let gradient = back.shapes[2].gradient.unwrap();
     assert!((gradient.angle - 45.0).abs() < 1.0);
     assert_eq!(gradient.to, [0, 0, 0, 255]);
+
+    app.doc.shapes[1].gradient.as_mut().unwrap().radial = true;
+    let text = pixel_vector::svg::write(&app.doc);
+    let back = pixel_vector::svg::read(text.as_bytes()).unwrap();
+    assert!(back.shapes[2].gradient.unwrap().radial);
 }
 
 #[test]

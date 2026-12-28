@@ -61,11 +61,24 @@ pub fn write(doc: &Document) -> String {
         }
         let gradient = shape.fill.zip(shape.gradient).zip(shape.gradient_line());
         if let Some(((from, gradient), (a, b))) = gradient {
-            let _ = write!(
-                out,
-                "  <linearGradient id=\"fill{index}\" gradientUnits=\"userSpaceOnUse\" x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\">",
-                a[0], a[1], b[0], b[1]
-            );
+            let tag = match shape.gradient_circle() {
+                Some((c, r)) if gradient.radial => {
+                    let _ = write!(
+                        out,
+                        "  <radialGradient id=\"fill{index}\" gradientUnits=\"userSpaceOnUse\" cx=\"{:.2}\" cy=\"{:.2}\" r=\"{r:.2}\">",
+                        c[0], c[1]
+                    );
+                    "radialGradient"
+                }
+                _ => {
+                    let _ = write!(
+                        out,
+                        "  <linearGradient id=\"fill{index}\" gradientUnits=\"userSpaceOnUse\" x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\">",
+                        a[0], a[1], b[0], b[1]
+                    );
+                    "linearGradient"
+                }
+            };
             for (at, [r, g, b, alpha]) in [(0, from), (1, gradient.to)] {
                 let _ = write!(
                     out,
@@ -73,7 +86,7 @@ pub fn write(doc: &Document) -> String {
                     f32::from(alpha) / 255.0
                 );
             }
-            out.push_str("</linearGradient>\n");
+            let _ = writeln!(out, "</{tag}>");
         }
         let _ = write!(out, "  <path id=\"{}\" d=\"{d}\"", escape(&shape.name));
         if gradient.is_some() {
@@ -98,38 +111,39 @@ pub fn write(doc: &Document) -> String {
     out
 }
 
-/// The ends of a linear gradient as a fill colour and a blend. Stops in between
-/// are dropped.
-fn linear(
-    paint: &usvg::Paint,
-    opacity: f32,
-    place: usvg::Transform,
-) -> Option<([u8; 4], Gradient)> {
-    let usvg::Paint::LinearGradient(g) = paint else {
-        return None;
+/// The ends of a gradient as a fill colour and a blend. Stops in between are
+/// dropped.
+fn blend(paint: &usvg::Paint, opacity: f32, place: usvg::Transform) -> Option<([u8; 4], Gradient)> {
+    let (stops, radial, angle) = match paint {
+        usvg::Paint::LinearGradient(g) => {
+            let mut a = usvg::tiny_skia_path::Point::from_xy(g.x1(), g.y1());
+            let mut b = usvg::tiny_skia_path::Point::from_xy(g.x2(), g.y2());
+            let place = place.pre_concat(g.transform());
+            place.map_point(&mut a);
+            place.map_point(&mut b);
+            let angle = (b.y - a.y).atan2(b.x - a.x).to_degrees();
+            (g.stops(), false, angle)
+        }
+        usvg::Paint::RadialGradient(g) => (g.stops(), true, 90.0),
+        _ => return None,
     };
     let end = |s: &usvg::Stop| {
         let c = s.color();
         let alpha = (s.opacity().get() * opacity).clamp(0.0, 1.0);
         [c.red, c.green, c.blue, (alpha * 255.0).round() as u8]
     };
-    let (first, last) = (g.stops().first()?, g.stops().last()?);
-    let mut a = usvg::tiny_skia_path::Point::from_xy(g.x1(), g.y1());
-    let mut b = usvg::tiny_skia_path::Point::from_xy(g.x2(), g.y2());
-    let place = place.pre_concat(g.transform());
-    place.map_point(&mut a);
-    place.map_point(&mut b);
-    let angle = (b.y - a.y).atan2(b.x - a.x).to_degrees();
+    let (first, last) = (stops.first()?, stops.last()?);
     Some((
         end(first),
         Gradient {
             to: end(last),
             angle,
+            radial,
         },
     ))
 }
 
-/// Radial gradients and patterns become their first colour, or grey.
+/// Gradients on outlines and patterns become their first colour, or grey.
 fn color(paint: &usvg::Paint, opacity: f32) -> [u8; 4] {
     let stop = |stops: &[usvg::Stop]| {
         stops.first().map_or([128, 128, 128], |s| {
@@ -213,7 +227,7 @@ fn collect(group: &usvg::Group, opacity: f32, shapes: &mut Vec<Shape>) {
                 if let Some(fill) = path.fill() {
                     let opacity = fill.opacity().get() * opacity;
                     if let Some((from, gradient)) =
-                        linear(fill.paint(), opacity, path.abs_transform())
+                        blend(fill.paint(), opacity, path.abs_transform())
                     {
                         shape.fill = Some(from);
                         shape.gradient = Some(gradient);

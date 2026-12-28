@@ -126,6 +126,9 @@ pub struct Gradient {
     pub to: [u8; 4],
     /// Direction in degrees: 0 goes right, 90 goes down.
     pub angle: f32,
+    /// Spreads from the centre outwards, ignoring the angle.
+    #[serde(default)]
+    pub radial: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -192,6 +195,13 @@ impl Shape {
     pub fn bounds(&self) -> Option<(Point, Point)> {
         let r = self.path()?.compute_tight_bounds()?;
         Some(([r.left(), r.top()], [r.right(), r.bottom()]))
+    }
+
+    /// The centre and radius of a radial gradient: it reaches the corners.
+    pub fn gradient_circle(&self) -> Option<(Point, f32)> {
+        let (a, b) = self.bounds()?;
+        let radius = (b[0] - a[0]).hypot(b[1] - a[1]) / 2.0;
+        Some((mix(a, b, 0.5), radius))
     }
 
     /// Where the gradient starts and ends: across the bounds, along its angle.

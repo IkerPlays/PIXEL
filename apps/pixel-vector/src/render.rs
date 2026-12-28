@@ -3,8 +3,8 @@
 use crate::doc::Document;
 use pixel_renderer::Raster;
 use tiny_skia::{
-    Color, FillRule, GradientStop, LineCap, LineJoin, LinearGradient, Paint, Pixmap, Rect,
-    SpreadMode, Stroke, Transform,
+    Color, FillRule, GradientStop, LineCap, LineJoin, LinearGradient, Paint, Pixmap,
+    RadialGradient, Rect, SpreadMode, Stroke, Transform,
 };
 
 fn paint([r, g, b, a]: [u8; 4]) -> Paint<'static> {
@@ -42,13 +42,30 @@ pub fn frame(doc: &Document, width: u32, height: u32, scale: f32, offset: [f32; 
                 let stop = |at, [r, g, b, a]: [u8; 4]| {
                     GradientStop::new(at, Color::from_rgba8(r, g, b, a))
                 };
-                if let Some(shader) = LinearGradient::new(
-                    tiny_skia::Point::from_xy(from[0], from[1]),
-                    tiny_skia::Point::from_xy(to[0], to[1]),
-                    vec![stop(0.0, color), stop(1.0, gradient.to)],
-                    SpreadMode::Pad,
-                    Transform::identity(),
-                ) {
+                let stops = vec![stop(0.0, color), stop(1.0, gradient.to)];
+                let point = |p: [f32; 2]| tiny_skia::Point::from_xy(p[0], p[1]);
+                let shader = if gradient.radial {
+                    shape.gradient_circle().and_then(|(centre, radius)| {
+                        RadialGradient::new(
+                            point(centre),
+                            0.0,
+                            point(centre),
+                            radius,
+                            stops,
+                            SpreadMode::Pad,
+                            Transform::identity(),
+                        )
+                    })
+                } else {
+                    LinearGradient::new(
+                        point(from),
+                        point(to),
+                        stops,
+                        SpreadMode::Pad,
+                        Transform::identity(),
+                    )
+                };
+                if let Some(shader) = shader {
                     fill.shader = shader;
                 }
             }

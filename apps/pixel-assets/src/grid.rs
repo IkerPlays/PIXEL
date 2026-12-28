@@ -1,7 +1,7 @@
 //! The library view: location, search and a grid of cards with thumbnails.
 
 use crate::library::Item;
-use crate::{App, Filter};
+use crate::{App, Filter, Sort};
 use egui::{pos2, vec2, Color32, Rect, Sense, Stroke, StrokeKind};
 use pixel_media::MediaKind;
 use pixel_ui::icons::{icon_button, Icon};
@@ -43,6 +43,20 @@ pub(crate) fn show(app: &mut App, ui: &mut egui::Ui, shell: &mut Shell) {
                         .margin(egui::Margin::symmetric(12, 7))
                         .desired_width(ui.available_width().min(320.0)),
                 );
+                let label = |sort| {
+                    shell.t(match sort {
+                        Sort::Name => "Name",
+                        Sort::Size => "Size",
+                        Sort::Type => "Type",
+                    })
+                };
+                egui::ComboBox::from_id_salt("pixel-asset-sort")
+                    .selected_text(label(app.sort))
+                    .show_ui(ui, |ui| {
+                        for sort in [Sort::Name, Sort::Size, Sort::Type] {
+                            ui.selectable_value(&mut app.sort, sort, label(sort));
+                        }
+                    });
             });
             ui.add_space(8.0);
             let items = app.visible();

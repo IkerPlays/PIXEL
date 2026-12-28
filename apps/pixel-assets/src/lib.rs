@@ -34,6 +34,17 @@ pub enum Filter {
     Tag(String),
 }
 
+/// The order of what is shown. Folders always come first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Sort {
+    #[default]
+    Name,
+    /// Largest first.
+    Size,
+    /// By file extension.
+    Type,
+}
+
 enum Thumb {
     Loading(Job<Option<Raster>>),
     Ready(egui::TextureHandle),
@@ -46,6 +57,7 @@ pub struct App {
     pub selected: Option<PathBuf>,
     pub query: String,
     pub filter: Filter,
+    pub sort: Sort,
     /// Set by the Hub: files can be opened in the other applications.
     pub can_open: bool,
     /// A file the user asked to open elsewhere; the Hub takes it.
@@ -73,6 +85,7 @@ impl App {
             selected: None,
             query: String::new(),
             filter: Filter::All,
+            sort: Sort::default(),
             can_open: false,
             send: None,
             name_field: String::new(),
@@ -94,7 +107,8 @@ impl App {
         } else {
             &self.folder
         };
-        self.library
+        let mut items: Vec<Item> = self
+            .library
             .list(folder, deep)
             .into_iter()
             .filter(|item| {
@@ -110,7 +124,20 @@ impl App {
                     || meta.tags.iter().any(|t| t.to_lowercase().contains(&query));
                 matches_filter && matches_query
             })
-            .collect()
+            .collect();
+        items.sort_by_cached_key(|item| {
+            let kind = item
+                .path
+                .extension()
+                .map(|e| e.to_string_lossy().to_lowercase());
+            let group = match self.sort {
+                Sort::Name => (0, None),
+                Sort::Size => (u64::MAX - item.size, None),
+                Sort::Type => (0, kind),
+            };
+            (!item.folder, group, item.name.to_lowercase())
+        });
+        items
     }
 
     pub fn select(&mut self, path: &Path) {

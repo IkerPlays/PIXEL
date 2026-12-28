@@ -27,3 +27,23 @@ fn import_browse_and_filter() {
     assert_eq!(h.host.app.visible().len(), 1);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn sorting_keeps_folders_first() {
+    let dir = std::env::temp_dir().join(format!("pixel-assets-sort-{}", std::process::id()));
+    let library = dir.join("library");
+    std::fs::create_dir_all(library.join("zz")).unwrap();
+    std::fs::write(library.join("a.wav"), [0; 2]).unwrap();
+    std::fs::write(library.join("b.png"), [0; 9]).unwrap();
+    let mut app = App::at(library);
+    let names = |app: &App| {
+        let items = app.visible();
+        items.into_iter().map(|i| i.name).collect::<Vec<_>>()
+    };
+    assert_eq!(names(&app), ["zz", "a.wav", "b.png"]);
+    app.sort = pixel_assets::Sort::Size;
+    assert_eq!(names(&app), ["zz", "b.png", "a.wav"]);
+    app.sort = pixel_assets::Sort::Type;
+    assert_eq!(names(&app), ["zz", "b.png", "a.wav"]);
+    std::fs::remove_dir_all(dir).unwrap();
+}

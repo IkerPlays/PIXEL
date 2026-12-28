@@ -694,6 +694,7 @@ impl App {
                 shape.gradient = on.then_some(Gradient {
                     to: [r / 3, g / 3, b / 3, a],
                     angle: 90.0,
+                    radial: false,
                 });
             }
             if let Some(gradient) = &mut shape.gradient {
@@ -703,14 +704,17 @@ impl App {
                     if widgets::color_picker(ui, &mut rgb) {
                         [gradient.to[0], gradient.to[1], gradient.to[2]] = rgb;
                     }
-                    widgets::slider(
-                        ui,
-                        &shell.t("Angle"),
-                        &mut gradient.angle,
-                        -180.0..=180.0,
-                        false,
-                        |v| format!("{v:.0}°"),
-                    );
+                    pixel_ui::widgets::switch(ui, &mut gradient.radial, shell.t("Radial"));
+                    if !gradient.radial {
+                        widgets::slider(
+                            ui,
+                            &shell.t("Angle"),
+                            &mut gradient.angle,
+                            -180.0..=180.0,
+                            false,
+                            |v| format!("{v:.0}°"),
+                        );
+                    }
                 });
             }
         }
