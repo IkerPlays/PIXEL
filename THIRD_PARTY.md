@@ -20,7 +20,7 @@ Starter assets in `web/store` are CC0-1.0.
 
 ## FFmpeg in the Android packages
 
-The Android APKs of PIXEL Video, PIXEL Motion and PIXEL Hub include the `ffmpeg` and `ffprobe` programs
+The Android APKs of PIXEL Video, Motion, 3D and Hub include the `ffmpeg` and `ffprobe` programs
 of FFmpeg 7.1.1 (https://ffmpeg.org), built without GPL parts and distributed under the
 LGPL 2.1 or later. They run as separate programs. `scripts/build/ffmpeg-android.sh`
 downloads the unmodified sources and contains the whole build configuration. On other

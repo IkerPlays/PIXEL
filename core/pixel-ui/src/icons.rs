@@ -38,6 +38,7 @@ pub enum Icon {
     Orbit,
     Rotate,
     Cube,
+    Bone,
 }
 
 /// Draws an icon inside `r`.
@@ -132,6 +133,12 @@ pub fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
             ]);
             line(&[(0.1, 0.29), (0.5, 0.5), (0.9, 0.29)]);
             line(&[(0.5, 0.5), (0.5, 0.94)]);
+        }
+        Icon::Bone => {
+            line(&[(0.3, 0.7), (0.7, 0.3)]);
+            for (x, y) in [(0.14, 0.72), (0.28, 0.86), (0.72, 0.14), (0.86, 0.28)] {
+                p.circle_filled(at(x, y), r.width() * 0.11, c);
+            }
         }
         Icon::Fill => {
             // A tipped bucket and a drop.

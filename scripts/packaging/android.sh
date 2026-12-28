@@ -2,7 +2,7 @@
 # android.sh <app> <version> <outdir>
 # Builds an installable APK (and an AAB when BUNDLETOOL points to bundletool.jar).
 # Needs ANDROID_HOME, ANDROID_NDK_HOME, a JDK and cargo-ndk.
-# FFMPEG_ANDROID_DIR (from scripts/build/ffmpeg-android.sh) is needed by Video and Hub.
+# FFMPEG_ANDROID_DIR (from scripts/build/ffmpeg-android.sh) is needed by Video, Motion, 3D and Hub.
 # Signing: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS.
 # Without them a throwaway debug key is generated: such builds install, but Android
 # refuses to update one over another because the signatures differ.
@@ -23,7 +23,7 @@ work=$(mktemp -d)
 mkdir -p "$work/apk/lib/arm64-v8a" "$work/res/mipmap-xxxhdpi" "$work/classes"
 cp "$work"/jni/arm64-v8a/*.so "$work/apk/lib/arm64-v8a/"
 [[ -f "$work/apk/lib/arm64-v8a/lib$lib.so" ]] || { echo "lib$lib.so was not built" >&2; exit 1; }
-if [[ $app == pixel-video || $app == pixel-motion || $app == pixel-hub ]]; then
+if [[ $app == pixel-video || $app == pixel-motion || $app == pixel-3d || $app == pixel-hub ]]; then
   : "${FFMPEG_ANDROID_DIR:?FFmpeg for Android is required by $app}"
   cp "$FFMPEG_ANDROID_DIR"/lib{ffmpeg,ffprobe}.so "$work/apk/lib/arm64-v8a/"
   mkdir -p "$work/apk/assets"; cp "$FFMPEG_ANDROID_DIR/COPYING.LGPLv2.1" "$work/apk/assets/ffmpeg-license.txt"

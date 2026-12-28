@@ -14,6 +14,11 @@ pub struct Options {
     pub face: Option<usize>,
     /// Draw the edges of the selected object.
     pub edges: bool,
+    /// Moment of the animation.
+    pub time: f32,
+    /// Draw the bones of the selected object, one of them highlighted.
+    pub bones: bool,
+    pub bone: Option<usize>,
 }
 
 /// Object and face under each pixel.
@@ -136,6 +141,34 @@ fn clip(points: &[(Vec3, f32)]) -> Vec<(Vec3, f32)> {
     out
 }
 
+/// Head and tail of every bone in the world.
+pub fn bone_lines(object: &crate::scene::Object, time: f32) -> Vec<(Vec3, Vec3)> {
+    let pose = object.pose_at(time);
+    object
+        .bones
+        .iter()
+        .enumerate()
+        .map(|(i, bone)| {
+            let end = |p| crate::scene::place(object.follow(i, &pose, p), &pose);
+            (end(bone.head), end(bone.tail))
+        })
+        .collect()
+}
+
+/// Screen position, in pixels, of a point of the world.
+pub fn on_screen(camera: &Camera, width: f32, height: f32, p: Vec3) -> Option<[f32; 2]> {
+    let d = sub(p, camera.position());
+    let [right, up, forward] = camera.axes();
+    let z = dot(d, forward);
+    (z > NEAR).then(|| {
+        let k = Camera::focal(height) / z;
+        [
+            width / 2.0 + dot(d, right) * k,
+            height / 2.0 - dot(d, up) * k,
+        ]
+    })
+}
+
 pub fn render(
     scene: &Scene,
     camera: &Camera,
@@ -164,12 +197,7 @@ pub fn render(
         if !object.visible {
             continue;
         }
-        let world: Vec<Vec3> = object
-            .mesh
-            .vertices
-            .iter()
-            .map(|&p| object.world(p))
-            .collect();
+        let world = object.vertices_at(options.time);
         let normals: Vec<Vec3> = object
             .mesh
             .faces
@@ -260,6 +288,22 @@ pub fn render(
         }
     }
 
+    // Bones show through the mesh.
+    if options.bones {
+        if let Some(object) = options.selected.and_then(|i| scene.objects.get(i)) {
+            target.depth.fill(0.0);
+            for (i, (head, tail)) in bone_lines(object, options.time).into_iter().enumerate() {
+                let color = if options.bone == Some(i) {
+                    [255, 220, 60]
+                } else {
+                    [235, 240, 255]
+                };
+                target.line(view(head), view(tail), color, 3);
+                target.line(view(head), view(head), [255, 90, 120], 7);
+            }
+        }
+    }
+
     // A two pixel outline around the selection.
     if let (Some(selected), false) = (options.selected, options.edges) {
         let inside = |x: isize, y: isize| {
@@ -287,8 +331,12 @@ pub fn render(
 }
 
 /// A finished picture without editor marks, smoothed by rendering at twice the size.
-pub fn photo(scene: &Scene, camera: &Camera, width: usize, height: usize) -> Raster {
-    let (big, _) = render(scene, camera, width * 2, height * 2, Options::default());
+pub fn photo(scene: &Scene, camera: &Camera, width: usize, height: usize, time: f32) -> Raster {
+    let options = Options {
+        time,
+        ..Options::default()
+    };
+    let (big, _) = render(scene, camera, width * 2, height * 2, options);
     let mut out = Raster::new(width, height);
     for y in 0..out.height {
         for x in 0..out.width {
@@ -332,7 +380,7 @@ mod tests {
         assert_eq!(picks[0], None);
         let centre = image.pixel(80, 45);
         assert!(centre[0] > 80 && centre[1] == 0);
-        assert_eq!(photo(&scene, &camera, 40, 30).width, 40);
+        assert_eq!(photo(&scene, &camera, 40, 30, 0.0).width, 40);
         // Standing inside an object must not break the projection.
         let inside = Camera {
             distance: 0.1,

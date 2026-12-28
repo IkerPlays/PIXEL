@@ -2,6 +2,7 @@
 
 use crate::math::{add, cross, normalize, rotate, scale, sub, Vec3};
 use crate::mesh::{Mesh, Primitive};
+use crate::rig::{Bone, Key, Pose, MAX_BONES};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -16,6 +17,13 @@ pub struct Object {
     pub visible: bool,
     /// Blends the light across the edges, for round things.
     pub smooth: bool,
+    #[serde(default)]
+    pub bones: Vec<Bone>,
+    /// Bone rotations while the object is not animated.
+    #[serde(default)]
+    pub bend: Vec<Vec3>,
+    #[serde(default)]
+    pub keys: Vec<Key>,
 }
 
 impl Object {
@@ -29,17 +37,39 @@ impl Object {
             color: [190, 195, 210],
             visible: true,
             smooth: false,
+            bones: Vec::new(),
+            bend: Vec::new(),
+            keys: Vec::new(),
         }
     }
 
     pub fn world(&self, p: Vec3) -> Vec3 {
-        let p = [
-            p[0] * self.scale[0],
-            p[1] * self.scale[1],
-            p[2] * self.scale[2],
+        let pose = self.pose_at(0.0);
+        let scaled = [
+            p[0] * pose.scale[0],
+            p[1] * pose.scale[1],
+            p[2] * pose.scale[2],
         ];
-        add(rotate(p, self.rotation), self.position)
+        place(scaled, &pose)
     }
+
+    /// The vertices in the world at `time`, bones applied.
+    pub fn vertices_at(&self, time: f32) -> Vec<Vec3> {
+        let pose = self.pose_at(time);
+        self.skinned(&pose)
+            .into_iter()
+            .map(|p| place(p, &pose))
+            .collect()
+    }
+}
+
+/// Turns and moves an already scaled point of an object into the world.
+pub fn place(p: Vec3, pose: &Pose) -> Vec3 {
+    add(rotate(p, pose.rotation), pose.position)
+}
+
+fn default_duration() -> f32 {
+    4.0
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -49,6 +79,9 @@ pub struct Scene {
     pub light_turn: f32,
     pub light_height: f32,
     pub background: [u8; 3],
+    /// Length of the animation in seconds.
+    #[serde(default = "default_duration")]
+    pub duration: f32,
 }
 
 impl Default for Scene {
@@ -60,15 +93,20 @@ impl Default for Scene {
             light_turn: 35.0,
             light_height: 55.0,
             background: [28, 30, 40],
+            duration: default_duration(),
         }
     }
 }
 
 impl Scene {
     pub fn valid(&self) -> bool {
-        self.objects.len() <= 500
+        (0.1..=600.0).contains(&self.duration)
+            && self.objects.len() <= 500
             && self.objects.iter().all(|o| {
                 o.mesh.valid()
+                    && o.bones.len() <= MAX_BONES
+                    && o.keys.len() <= 1000
+                    && o.keys.iter().all(|k| k.time.is_finite())
                     && o.position
                         .iter()
                         .chain(&o.rotation)

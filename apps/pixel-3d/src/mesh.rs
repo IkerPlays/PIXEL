@@ -68,7 +68,13 @@ impl Primitive {
                     .collect::<Vec<_>>(),
                 24,
             ),
-            Primitive::Cylinder => revolve(&[(0.0, 1.0), (1.0, 1.0), (1.0, -1.0), (0.0, -1.0)], 24),
+            // Rings along the side give bones something to bend.
+            Primitive::Cylinder => {
+                let mut profile = vec![(0.0, 1.0)];
+                profile.extend((0..=8).map(|i| (1.0, 1.0 - i as f32 / 4.0)));
+                profile.push((0.0, -1.0));
+                revolve(&profile, 24)
+            }
             Primitive::Cone => revolve(&[(0.0, 1.0), (1.0, -1.0), (0.0, -1.0)], 24),
             Primitive::Torus => revolve(
                 &(0..=12)

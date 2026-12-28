@@ -80,3 +80,50 @@ fn model_and_export() {
     assert_eq!(other.host.app.scene.objects.len(), 4);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn rig_animate_and_export() {
+    let dir = std::env::temp_dir().join(format!("pixel-3d-rig-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut h = Harness::new(App::default(), 1280.0, 800.0);
+    h.frame(Vec::new());
+    let app = &mut h.host.app;
+    app.scene.duration = 1.0;
+    app.scene.objects[0].add_spine(3);
+    app.bone_mode = true;
+    app.bone = Some(2);
+    app.toggle_key();
+    app.time = 1.0;
+    app.tool = Tool::Rotate;
+    app.toggle_key();
+    h.drag(pos2(640.0, 300.0), pos2(720.0, 300.0));
+    let cube = &h.host.app.scene.objects[0];
+    assert_eq!(cube.keys.len(), 2);
+    assert!(cube.pose_at(1.0).bones[2][2] != 0.0);
+    assert_ne!(cube.vertices_at(0.0), cube.vertices_at(1.0));
+
+    h.host
+        .app
+        .file_chosen("save", dir.join("r"), &mut h.host.shell);
+    h.host
+        .app
+        .file_chosen("gif", dir.join("r"), &mut h.host.shell);
+    for _ in 0..6000 {
+        h.frame(Vec::new());
+        if !h.host.app.busy() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert!(std::fs::read(dir.join("r.gif"))
+        .unwrap()
+        .starts_with(b"GIF89a"));
+    let mut other = Harness::new(App::default(), 390.0, 780.0);
+    other
+        .host
+        .app
+        .file_chosen("open", dir.join("r.pixel"), &mut other.host.shell);
+    other.frame(Vec::new());
+    assert_eq!(other.host.app.scene, h.host.app.scene);
+    std::fs::remove_dir_all(dir).unwrap();
+}

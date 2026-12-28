@@ -215,5 +215,16 @@
   "Rotate": "Rotate",
   "Face mode": "Face mode",
   "Image rendered": "Image rendered",
-  "Model exported": "Model exported"
+  "Model exported": "Model exported",
+  "Skeleton": "Skeleton",
+  "Spine": "Spine",
+  "Add bone": "Add bone",
+  "Remove bones": "Remove bones",
+  "Bone rotation": "Bone rotation",
+  "Bone start": "Bone start",
+  "Bone end": "Bone end",
+  "Reset pose": "Reset pose",
+  "Turntable": "Turntable",
+  "Clear animation": "Clear animation",
+  "Bone mode": "Bone mode"
 }

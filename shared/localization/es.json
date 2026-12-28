@@ -215,5 +215,16 @@
   "Rotate": "Rotar",
   "Face mode": "Modo caras",
   "Image rendered": "Imagen renderizada",
-  "Model exported": "Modelo exportado"
+  "Model exported": "Modelo exportado",
+  "Skeleton": "Esqueleto",
+  "Spine": "Columna",
+  "Add bone": "Añadir hueso",
+  "Remove bones": "Quitar huesos",
+  "Bone rotation": "Giro del hueso",
+  "Bone start": "Inicio del hueso",
+  "Bone end": "Final del hueso",
+  "Reset pose": "Restablecer pose",
+  "Turntable": "Plato giratorio",
+  "Clear animation": "Borrar animación",
+  "Bone mode": "Modo huesos"
 }

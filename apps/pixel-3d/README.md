@@ -9,7 +9,11 @@ click to select. Keys: G move, R rotate, S scale, Q orbit, V face mode, E extrud
 Shift+D duplicate, Delete, F centre on the selection.
 
 The picture is drawn on the processor, so it suits models of some tens of thousands of
-faces. Not available: sculpting, UV unwrapping and textures, modifiers, rigging,
-animation and ray traced rendering.
+faces. Rigging: add a spine or single bones, pose them in bone mode (B) with the rotate tool;
+the mesh follows automatically. Animation: keyframes (I) store position, rotation, scale
+and bone pose; a turntable is one button; export to GIF or MP4.
+
+Not available: sculpting, UV unwrapping and textures, modifiers, weight painting,
+inverse kinematics and ray traced rendering.
 
 Run with `cargo run --release -p pixel-3d`.
