@@ -40,6 +40,7 @@ pub(crate) fn show(app: &mut App, ui: &mut egui::Ui, shell: &mut Shell) {
                 ui.add(
                     egui::TextEdit::singleline(&mut app.query)
                         .hint_text(shell.t("Search"))
+                        .background_color(ui.visuals().widgets.inactive.weak_bg_fill)
                         .margin(egui::Margin::symmetric(12, 7))
                         .desired_width(ui.available_width().min(320.0)),
                 );
