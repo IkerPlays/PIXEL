@@ -66,6 +66,16 @@ pub struct Clip {
     pub contrast: f32,
     #[serde(default = "one")]
     pub saturation: f32,
+    /// How fast the source plays: 2 is twice as fast, and higher pitched.
+    #[serde(default = "normal")]
+    pub speed: f64,
+}
+
+/// The slowest and fastest a clip can play.
+pub const SPEEDS: std::ops::RangeInclusive<f64> = 0.25..=4.0;
+
+fn normal() -> f64 {
+    1.0
 }
 
 fn one() -> f32 {
@@ -78,8 +88,13 @@ impl Clip {
         self.brightness != 0.0 || self.contrast != 1.0 || self.saturation != 1.0
     }
 
+    /// Seconds it lasts on the timeline.
     pub fn length(&self) -> f64 {
-        self.to - self.from
+        (self.to - self.from) / self.speed
+    }
+    /// The instant of the source heard and seen at timeline `time`.
+    pub fn source_time(&self, time: f64) -> f64 {
+        self.from + (time - self.start) * self.speed
     }
     pub fn end(&self) -> f64 {
         self.start + self.length()
@@ -105,16 +120,17 @@ impl Clip {
 
     /// Moves the left edge by `delta` seconds, keeping the right edge in place.
     pub fn trim_start(&mut self, delta: f64) {
-        let delta = delta.clamp((-self.from).max(-self.start), self.length() - MIN_CLIP);
-        self.from += delta;
+        let delta = delta.clamp(
+            (-self.from / self.speed).max(-self.start),
+            self.length() - MIN_CLIP,
+        );
+        self.from += delta * self.speed;
         self.start += delta;
     }
 
     pub fn trim_end(&mut self, delta: f64, source_duration: f64) {
-        self.to = (self.to + delta).clamp(
-            self.from + MIN_CLIP,
-            source_duration.max(self.from + MIN_CLIP),
-        );
+        let shortest = self.from + MIN_CLIP * self.speed;
+        self.to = (self.to + delta * self.speed).clamp(shortest, source_duration.max(shortest));
     }
 }
 
@@ -180,6 +196,7 @@ impl Timeline {
             brightness: 0.0,
             contrast: 1.0,
             saturation: 1.0,
+            speed: 1.0,
         });
         Some(track.clips.len() - 1)
     }
@@ -192,8 +209,8 @@ impl Timeline {
         let Some(c) = clips.get(clip).copied() else {
             return false;
         };
-        let cut = c.from + (time - c.start);
-        if cut - c.from < MIN_CLIP || c.to - cut < MIN_CLIP {
+        let cut = c.source_time(time);
+        if time - c.start < MIN_CLIP || c.end() - time < MIN_CLIP {
             return false;
         }
         clips[clip].to = cut;
@@ -208,6 +225,22 @@ impl Timeline {
             },
         );
         true
+    }
+
+    /// Changes how fast a clip plays and moves the clips after it along.
+    pub fn set_speed(&mut self, track: usize, clip: usize, speed: f64) {
+        let Some(clips) = self.tracks.get_mut(track).map(|t| &mut t.clips) else {
+            return;
+        };
+        let Some(c) = clips.get_mut(clip) else { return };
+        let end = c.end();
+        c.speed = speed.clamp(*SPEEDS.start(), *SPEEDS.end());
+        let grown = c.end() - end;
+        for (i, other) in clips.iter_mut().enumerate() {
+            if i != clip && other.start >= end - 1e-6 {
+                other.start += grown;
+            }
+        }
     }
 
     fn audible(&self) -> impl Iterator<Item = &Track> {
@@ -232,6 +265,7 @@ impl Timeline {
                         pan: t.pan,
                         fade_in: c.fade_in,
                         fade_out: c.fade_out,
+                        speed: c.speed,
                     })
                 })
             })
@@ -287,11 +321,13 @@ pub fn restore(project: &Project) -> Result<(Timeline, Vec<PathBuf>)> {
         .iter()
         .map(|a| (&a.path).into())
         .collect();
-    let valid = timeline
-        .tracks
-        .iter()
-        .flat_map(|t| &t.clips)
-        .all(|c| c.source < paths.len() && c.start >= 0.0 && c.from >= 0.0 && c.to > c.from);
+    let valid = timeline.tracks.iter().flat_map(|t| &t.clips).all(|c| {
+        c.source < paths.len()
+            && c.start >= 0.0
+            && c.from >= 0.0
+            && c.to > c.from
+            && SPEEDS.contains(&c.speed)
+    });
     if !valid {
         return Err(Error::msg("the timeline refers to invalid media"));
     }
@@ -311,6 +347,18 @@ mod tests {
         };
         t.append(0, 0, 10.0);
         t
+    }
+
+    #[test]
+    fn speed_changes_length_and_keeps_neighbours_apart() {
+        let mut t = timeline();
+        t.append(0, 0, 10.0);
+        t.set_speed(0, 0, 2.0);
+        let [a, b] = [t.tracks[0].clips[0], t.tracks[0].clips[1]];
+        assert_eq!((a.length(), b.start, a.source_time(2.0)), (5.0, 5.0, 4.0));
+        assert!(t.split(0, 0, 2.0));
+        assert_eq!(t.tracks[0].clips[0].to, 4.0);
+        assert_eq!(t.tracks[0].clips[1].from, 4.0);
     }
 
     #[test]

@@ -79,6 +79,7 @@ impl TimelineView {
     /// Volume, fades and, for pictures, colour of the selected clip.
     pub fn clip_properties(&mut self, ui: &mut egui::Ui, session: &mut Session, shell: &Shell) {
         let before = session.timeline.clone();
+        let mut speed = None;
         let clip = session
             .selected
             .and_then(|(t, c)| session.timeline.tracks.get_mut(t)?.clips.get_mut(c));
@@ -133,6 +134,21 @@ impl TimelineView {
                     percent,
                 );
             }
+            if kind != Some(MediaKind::Image) {
+                let mut times = clip.speed as f32;
+                let changed = crate::widgets::slider(
+                    ui,
+                    &shell.t("Speed"),
+                    &mut times,
+                    0.25..=4.0,
+                    true,
+                    |v| format!("{v:.2}×"),
+                )
+                .changed();
+                if changed {
+                    speed = Some(f64::from(times));
+                }
+            }
             let longest = clip.length().min(10.0) as f32;
             for (label, value) in [
                 ("Fade in", &mut clip.fade_in),
@@ -151,6 +167,10 @@ impl TimelineView {
                     *value = f64::from(seconds);
                 }
             }
+        }
+        // Applied to the whole track, so that the following clips move along.
+        if let (Some(speed), Some((t, c))) = (speed, session.selected) {
+            session.timeline.set_speed(t, c, speed);
         }
         if session.timeline != before {
             self.before_fade.get_or_insert(before);

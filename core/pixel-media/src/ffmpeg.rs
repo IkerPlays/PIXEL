@@ -279,11 +279,13 @@ pub fn export_args(
             } else {
                 args.extend(["-ss".into(), format!("{:.3}", clip.from).into()]);
             }
-            args.extend([
-                "-t".into(),
-                format!("{:.3}", clip.length()).into(),
-                "-i".into(),
-            ]);
+            // Images have no time of their own; other files are read at theirs.
+            let read = if source.kind == crate::MediaKind::Image {
+                clip.length()
+            } else {
+                clip.to - clip.from
+            };
+            args.extend(["-t".into(), format!("{read:.3}").into(), "-i".into()]);
             args.push(arg_path(&source.path));
             let i = inputs;
             inputs += 1;
@@ -319,7 +321,12 @@ pub fn export_args(
                     grade += &format!(",hue=s={:.3}", clip.saturation);
                 }
                 filters.push(format!(
-                    "[{i}:v]{keep}scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2{border},setsar=1,setpts=PTS-STARTPTS,format=yuva420p{grade}{},setpts=PTS+{:.3}/TB[v{i}]",
+                    "[{i}:v]{keep}scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2{border},setsar=1,setpts=(PTS-STARTPTS)/{:.4},format=yuva420p{grade}{},setpts=PTS+{:.3}/TB[v{i}]",
+                    if source.kind == crate::MediaKind::Image {
+                        1.0
+                    } else {
+                        clip.speed
+                    },
                     fade("fade", ":alpha=1"),
                     clip.start
                 ));
@@ -332,8 +339,14 @@ pub fn export_args(
             }
             if sounds {
                 let delay = (clip.start * 1000.0).round() as u64;
+                // Played like a tape: the pitch follows the speed, as in the preview.
+                let tempo = if clip.speed == 1.0 {
+                    String::new()
+                } else {
+                    format!(",asetrate={:.0},aresample=48000", 48000.0 * clip.speed)
+                };
                 filters.push(format!(
-                    "[{i}:a]aresample=48000,aformat=channel_layouts=stereo,pan=stereo|c0={:.3}*c0|c1={:.3}*c1,volume={:.3}{},adelay={delay}:all=1[a{i}]",
+                    "[{i}:a]aresample=48000{tempo},aformat=channel_layouts=stereo,pan=stereo|c0={:.3}*c0|c1={:.3}*c1,volume={:.3}{},adelay={delay}:all=1[a{i}]",
                     (1.0 - track.pan).min(1.0),
                     (1.0 + track.pan).min(1.0),
                     track.gain * clip.volume,

@@ -139,7 +139,7 @@ impl Preview {
                 .as_ref()
                 .is_none_or(|s| s.clip != clip || (session.playhead - s.start) < 0.0);
             if stale {
-                let from = clip.from + time - clip.start;
+                let from = clip.source_time(time);
                 self.stream = VideoStream::open(&source.path, from, WIDTH, HEIGHT, FPS)
                     .ok()
                     .map(|video| Stream {
@@ -150,7 +150,9 @@ impl Preview {
                     });
             }
             if let Some(stream) = &mut self.stream {
-                let wanted = ((session.playhead - stream.start) * f64::from(FPS)) as u64 + 1;
+                let wanted =
+                    ((session.playhead - stream.start) * stream.clip.speed * f64::from(FPS)) as u64
+                        + 1;
                 let mut latest = None;
                 while stream.taken < wanted {
                     let Some(frame) = stream.video.try_next() else {
@@ -168,7 +170,7 @@ impl Preview {
             }
         }
         self.stream = None;
-        let at = clip.from + time - clip.start;
+        let at = clip.source_time(time);
         let key: Key = (source.path.clone(), (at * 1000.0) as u64);
         if let Some((pending, job)) = &self.job {
             match job.poll() {

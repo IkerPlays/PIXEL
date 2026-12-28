@@ -75,6 +75,8 @@ fn import_edit_and_export() {
     clip.saturation = 0.5;
     clip.volume = 0.8;
     app.timeline.tracks[0].pan = -0.5;
+    // The video clip (2 s) at double speed pulls the still image back by 1 s.
+    app.timeline.set_speed(0, 0, 2.0);
     app.settings.width = 320;
     app.settings.height = 180;
     app.file_chosen("save", dir.join("movie"), &mut h.host.shell);
@@ -83,7 +85,7 @@ fn import_edit_and_export() {
     let out = ffmpeg::probe(&dir.join("out.mp4")).unwrap();
     assert!(out.has_video && out.has_audio);
     assert_eq!((out.width, out.height), (320, 180));
-    assert!((out.duration - 7.0).abs() < 0.3);
+    assert!((out.duration - 6.0).abs() < 0.3);
 
     let mut other = Harness::new(App::default(), 390.0, 780.0);
     other

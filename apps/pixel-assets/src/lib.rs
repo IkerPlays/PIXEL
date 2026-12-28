@@ -192,6 +192,7 @@ impl App {
                                 fade_in: 0.0,
                                 fade_out: 0.0,
                                 pan: 0.0,
+                                speed: 1.0,
                             };
                             let (transport, problem) = Transport::start(vec![voice], 0.0);
                             if let Some(problem) = problem {

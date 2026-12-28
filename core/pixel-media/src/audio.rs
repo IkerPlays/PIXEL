@@ -151,6 +151,8 @@ pub struct Voice {
     pub fade_out: f64,
     /// -1 is left only, 1 right only.
     pub pan: f32,
+    /// Seconds of the buffer played per second.
+    pub speed: f64,
 }
 
 impl Voice {
@@ -167,7 +169,7 @@ impl Voice {
     }
 
     pub fn end(&self) -> f64 {
-        self.start + (self.to - self.from).max(0.0)
+        self.start + (self.to - self.from).max(0.0) / self.speed
     }
 }
 
@@ -176,7 +178,7 @@ pub fn mix_at(voices: &[Voice], time: f64) -> (f32, f32) {
     let (mut l, mut r) = (0.0, 0.0);
     for v in voices {
         if time >= v.start && time < v.end() {
-            let (a, b) = v.buffer.sample_at(v.from + time - v.start);
+            let (a, b) = v.buffer.sample_at(v.from + (time - v.start) * v.speed);
             let level = v.level(time);
             l += a * level * (1.0 - v.pan).min(1.0);
             r += b * level * (1.0 + v.pan).min(1.0);
@@ -249,6 +251,7 @@ mod tests {
             fade_in: 0.0,
             fade_out: 0.0,
             pan: 0.0,
+            speed: 1.0,
         };
         let mixed = mixdown(&[voice], 8000);
         assert!((mixed.duration() - 1.5).abs() < 0.001);
