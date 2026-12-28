@@ -67,6 +67,18 @@ const ICONS = {
       <path d="M232 418l248 136v276L232 694z" fill="#fff" fill-opacity=".68" stroke="#fff" stroke-opacity=".3" stroke-width="30" stroke-linejoin="round"/>
       <path d="M792 418L544 554v276l248-136z" fill="#fff" fill-opacity=".42" stroke="#fff" stroke-opacity=".2" stroke-width="30" stroke-linejoin="round"/>`,
   },
+  // A curve with its anchor points and handles.
+  'pixel-vector': {
+    bg: ['#ffb057', '#e85a1c'],
+    glyph: `
+      <path d="M262 718C262 420 420 306 762 306" fill="none" stroke="#fff" stroke-width="72" stroke-linecap="round"/>
+      <path d="M352 306h316" stroke="#fff" stroke-opacity=".6" stroke-width="26"/>
+      <circle cx="352" cy="306" r="44" fill="#fff" fill-opacity=".75"/>
+      <circle cx="668" cy="306" r="44" fill="#fff" fill-opacity=".75"/>
+      <rect x="458" y="252" width="108" height="108" rx="26" fill="#fff"/>
+      <rect x="196" y="664" width="132" height="132" rx="32" fill="#fff"/>
+      <rect x="710" y="252" width="108" height="108" rx="26" fill="#fff"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],

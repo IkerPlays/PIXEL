@@ -20,7 +20,7 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 12;
 
-const ENTRIES: [Entry; 6] = [
+const ENTRIES: [Entry; 7] = [
     Entry {
         info: pixel_draw::INFO,
     },
@@ -39,15 +39,19 @@ const ENTRIES: [Entry; 6] = [
     Entry {
         info: pixel_assets::INFO,
     },
+    Entry {
+        info: pixel_vector::INFO,
+    },
 ];
 
-const SCREENS: [Screen; 6] = [
+const SCREENS: [Screen; 7] = [
     Screen::Draw,
     Screen::Video,
     Screen::Motion,
     Screen::Model,
     Screen::Audio,
     Screen::Assets,
+    Screen::Vector,
 ];
 
 /// Seconds the opening animation lasts.
@@ -70,6 +74,7 @@ pub enum Screen {
     Model,
     Audio,
     Assets,
+    Vector,
 }
 
 pub struct App {
@@ -80,6 +85,7 @@ pub struct App {
     model: pixel_3d::App,
     audio: pixel_audio::App,
     assets: pixel_assets::App,
+    vector: pixel_vector::App,
     opening: Option<Opening>,
     pub home: Home,
     recent: Vec<Recent>,
@@ -98,6 +104,7 @@ impl Default for App {
             model: pixel_3d::App::default(),
             audio: pixel_audio::App::default(),
             assets,
+            vector: pixel_vector::App::default(),
             opening: None,
             home: Home::default(),
             recent: Vec::new(),
@@ -129,6 +136,7 @@ impl App {
             Screen::Model => Some(&self.model),
             Screen::Audio => Some(&self.audio),
             Screen::Assets => Some(&self.assets),
+            Screen::Vector => Some(&self.vector),
         }
     }
 
@@ -141,6 +149,7 @@ impl App {
             Screen::Model => Some(&mut self.model),
             Screen::Audio => Some(&mut self.audio),
             Screen::Assets => Some(&mut self.assets),
+            Screen::Vector => Some(&mut self.vector),
         }
     }
 
@@ -171,8 +180,12 @@ impl App {
         let model = path
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("obj"));
+        let drawing = path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("svg"));
         let screen = match kind_of(&path) {
             _ if model => Screen::Model,
+            _ if drawing => Screen::Vector,
             MediaKind::Audio => Screen::Audio,
             MediaKind::Image => Screen::Draw,
             MediaKind::Video => Screen::Video,
@@ -181,6 +194,7 @@ impl App {
                 Ok(project) if project.manifest.app_id == pixel_video::INFO.id => Screen::Video,
                 Ok(project) if project.manifest.app_id == pixel_motion::INFO.id => Screen::Motion,
                 Ok(project) if project.manifest.app_id == pixel_3d::INFO.id => Screen::Model,
+                Ok(project) if project.manifest.app_id == pixel_vector::INFO.id => Screen::Vector,
                 Ok(_) => Screen::Draw,
                 Err(e) => return shell.error(e),
             },

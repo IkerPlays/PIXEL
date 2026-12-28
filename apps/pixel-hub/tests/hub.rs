@@ -16,6 +16,7 @@ fn every_application_opens_and_returns_home() {
         (Screen::Model, "pixel-3d"),
         (Screen::Audio, "pixel-audio"),
         (Screen::Assets, "pixel-assets"),
+        (Screen::Vector, "pixel-vector"),
     ] {
         h.host.app.go(screen, &mut h.host.shell);
         for _ in 0..3 {

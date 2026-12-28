@@ -67,7 +67,12 @@ const TABS: [(Tab, Icon, &str); 3] = [
 ];
 
 /// Features worth knowing about: the application's index, a title and a sentence.
-const SUGGESTED: [(usize, &str, &str); 4] = [
+const SUGGESTED: [(usize, &str, &str); 5] = [
+    (
+        6,
+        "Design a logo",
+        "Draw with the pen, turn text into editable curves and export to SVG.",
+    ),
     (
         0,
         "Paint with symmetry",

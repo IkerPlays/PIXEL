@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 (in development)
+
+- PIXEL Vector, first version: pen, point editing, shapes, text as curves, SVG import and export, PNG export.
+
 ## 0.1.0
 
 - PIXEL Hub: new start screen with side bar, search, shortcuts, suggestions, recent projects and an information column.

@@ -172,7 +172,7 @@ impl Shell {
                 // Applications add the extension that the dialog's name may lack.
                 let found = [
                     Some(path.clone()),
-                    ["pixel", "png", "wav"]
+                    ["pixel", "png", "wav", "svg"]
                         .iter()
                         .map(|e| path.with_extension(e))
                         .find(|p| p.is_file()),
