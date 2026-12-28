@@ -51,6 +51,12 @@ pub struct CanvasEditor {
     pressure: f32,
     /// Where the drag of a shape started, in canvas pixels.
     shape_from: Option<Pos2>,
+    /// Paint both halves at once.
+    pub symmetry: bool,
+    /// 0 follows the pointer exactly, towards 1 the line is steadier.
+    pub stabilizer: f32,
+    /// The smoothed pointer of the stroke in progress.
+    steady: Pos2,
 }
 
 impl Default for CanvasEditor {
@@ -71,6 +77,9 @@ impl Default for CanvasEditor {
             checker: None,
             pressure: 1.0,
             shape_from: None,
+            symmetry: false,
+            stabilizer: 0.0,
+            steady: Pos2::ZERO,
         }
     }
 }
@@ -164,7 +173,7 @@ impl CanvasEditor {
             eraser: false,
             ..self.brush
         };
-        let mut stroke = Stroke::begin(doc, brush);
+        let mut stroke = Stroke::begin(doc, brush).mirrored(self.symmetry);
         for (x, y) in shape.outline((from.x, from.y), (to.x, to.y)) {
             if let Some(r) = stroke.extend(doc, x, y, 1.0) {
                 self.refresh(doc, r);
@@ -284,7 +293,8 @@ impl CanvasEditor {
                             eraser: self.tool == Tool::Eraser,
                             ..self.brush
                         };
-                        let mut stroke = Stroke::begin(doc, brush);
+                        let mut stroke = Stroke::begin(doc, brush).mirrored(self.symmetry);
+                        self.steady = p.to_pos2();
                         let dirty = stroke.extend(doc, p.x, p.y, self.pressure);
                         self.stroke = Some(stroke);
                         if let Some(r) = dirty {
@@ -293,7 +303,11 @@ impl CanvasEditor {
                     }
                 }
                 Event::PointerMoved(pos) => {
-                    let p = to_canvas(pos);
+                    let raw = to_canvas(pos).to_pos2();
+                    // The painted point trails the pointer.
+                    let follow = 1.0 - self.stabilizer.clamp(0.0, 1.0) * 0.9;
+                    self.steady += (raw - self.steady) * follow;
+                    let p = self.steady;
                     let pressure = self.pressure;
                     let dirty = self
                         .stroke
@@ -334,6 +348,14 @@ impl CanvasEditor {
             let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
             painter.image(texture.id(), image_rect, uv, Color32::WHITE);
         }
+        if self.symmetry {
+            painter.vline(
+                image_rect.center().x,
+                image_rect.y_range(),
+                egui::Stroke::new(1.0, ui.visuals().selection.stroke.color),
+            );
+        }
+
         // Preview of the shape being dragged.
         if let (Some(from), Some(shape), Some(pointer)) = (
             self.shape_from,
@@ -556,6 +578,15 @@ impl CanvasEditor {
             false,
             percent,
         );
+        widgets::slider(
+            ui,
+            &shell.t("Stabilizer"),
+            &mut self.stabilizer,
+            0.0..=1.0,
+            false,
+            percent,
+        );
+        ui.toggle_value(&mut self.symmetry, shell.t("Symmetry"));
     }
 
     pub fn layers_panel(
@@ -599,6 +630,12 @@ impl CanvasEditor {
             });
         }
         ui.add_space(4.0);
+        if doc.active > 0 && ui.button(shell.t("Merge down")).clicked() {
+            self.finish_stroke(history);
+            history.snapshot(doc);
+            doc.merge_down();
+            self.invalidate();
+        }
         let layer = &mut doc.layers[doc.active];
         ui.add(
             egui::TextEdit::singleline(&mut layer.name)

@@ -239,5 +239,8 @@
   "Top": "Arriba",
   "Bottom": "Abajo",
   "Left": "Izquierda",
-  "Right": "Derecha"
+  "Right": "Derecha",
+  "Stabilizer": "Estabilizador",
+  "Symmetry": "Simetría",
+  "Merge down": "Combinar hacia abajo"
 }

@@ -75,6 +75,30 @@ impl Document {
         true
     }
 
+    /// Paints the active layer onto the one below and removes it.
+    pub fn merge_down(&mut self) -> bool {
+        if self.active == 0 || self.active >= self.layers.len() {
+            return false;
+        }
+        let top = self.layers.remove(self.active);
+        self.active -= 1;
+        if top.visible {
+            let below = &mut self.layers[self.active].raster;
+            for y in 0..self.height {
+                for x in 0..self.width {
+                    let i = (y * self.width + x) * 4;
+                    composite(
+                        &mut below.pixels[i..i + 4],
+                        top.raster.pixel(x, y),
+                        top.opacity,
+                        top.blend,
+                    );
+                }
+            }
+        }
+        true
+    }
+
     /// Moves the active layer up (`+1`) or down (`-1`).
     pub fn move_active(&mut self, delta: isize) {
         let target = self.active as isize + delta;
@@ -234,6 +258,8 @@ pub struct Stroke {
     before: Raster,
     mask: Vec<u8>,
     last: Option<(f32, f32, f32)>,
+    /// Also paints the reflection across the vertical middle.
+    mirror: bool,
     bounds: Option<Rect>,
 }
 
@@ -246,8 +272,15 @@ impl Stroke {
             before: layer.raster.clone(),
             mask: vec![0; doc.width * doc.height],
             last: None,
+            mirror: false,
             bounds: None,
         }
+    }
+
+    /// Makes the stroke symmetrical.
+    pub fn mirrored(mut self, mirror: bool) -> Self {
+        self.mirror = mirror;
+        self
     }
 
     /// Extends the stroke to `(x, y)` with `pressure` in 0..=1. Returns the changed area.
@@ -263,8 +296,11 @@ impl Stroke {
             let p = fp + (pressure - fp) * t;
             let radius = (self.brush.size * 0.5 * p.clamp(0.05, 1.0)).max(0.5);
             let (cx, cy) = (fx + (x - fx) * t, fy + (y - fy) * t);
-            if let Some(r) = self.dab(&mut layer.raster, cx, cy, radius) {
-                dirty = Some(dirty.map_or(r, |d| d.union(r)));
+            let other = self.mirror.then(|| layer.raster.width as f32 - cx);
+            for x in [Some(cx), other].into_iter().flatten() {
+                if let Some(r) = self.dab(&mut layer.raster, x, cy, radius) {
+                    dirty = Some(dirty.map_or(r, |d| d.union(r)));
+                }
             }
         }
         self.last = Some((x, y, pressure));
@@ -323,6 +359,22 @@ impl Stroke {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mirrored_strokes_and_merging() {
+        let mut doc = Document::new(40, 20);
+        let mut history = History::default();
+        doc.add_layer("top");
+        let mut stroke = Stroke::begin(&doc, Brush::default()).mirrored(true);
+        stroke.extend(&mut doc, 5.0, 10.0, 1.0);
+        stroke.finish(&mut history);
+        let painted = |d: &Document, x| d.layers[d.active].raster.pixel(x, 10)[3] > 200;
+        assert!(painted(&doc, 5) && painted(&doc, 34) && !painted(&doc, 20));
+        assert!(doc.merge_down() && !doc.merge_down());
+        assert_eq!(doc.layers.len(), 1);
+        assert!(painted(&doc, 34));
+        history.undo(&mut doc);
+    }
 
     #[test]
     fn draw_erase_undo_redo() {

@@ -124,16 +124,34 @@ pub enum BlendMode {
     Normal,
     Multiply,
     Screen,
+    Overlay,
+    Darken,
+    Lighten,
+    Add,
 }
 
 impl BlendMode {
-    pub const ALL: [BlendMode; 3] = [BlendMode::Normal, BlendMode::Multiply, BlendMode::Screen];
+    pub const ALL: [BlendMode; 7] = [
+        BlendMode::Normal,
+        BlendMode::Multiply,
+        BlendMode::Screen,
+        BlendMode::Overlay,
+        BlendMode::Darken,
+        BlendMode::Lighten,
+        BlendMode::Add,
+    ];
 
     fn mix(self, src: f32, dst: f32) -> f32 {
         match self {
             BlendMode::Normal => src,
             BlendMode::Multiply => src * dst,
             BlendMode::Screen => src + dst - src * dst,
+            // Multiply in the shadows of what is below, screen in its lights.
+            BlendMode::Overlay if dst <= 0.5 => 2.0 * src * dst,
+            BlendMode::Overlay => 1.0 - 2.0 * (1.0 - src) * (1.0 - dst),
+            BlendMode::Darken => src.min(dst),
+            BlendMode::Lighten => src.max(dst),
+            BlendMode::Add => (src + dst).min(1.0),
         }
     }
 }
