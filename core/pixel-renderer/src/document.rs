@@ -99,6 +99,27 @@ impl Document {
         true
     }
 
+    /// Mirrors the active layer left to right, or top to bottom.
+    pub fn flip_active(&mut self, horizontal: bool) {
+        let (width, height) = (self.width, self.height);
+        let Some(layer) = self.layers.get_mut(self.active) else {
+            return;
+        };
+        let pixels = &mut layer.raster.pixels;
+        for y in 0..if horizontal { height } else { height / 2 } {
+            for x in 0..if horizontal { width / 2 } else { width } {
+                let (ox, oy) = if horizontal {
+                    (width - 1 - x, y)
+                } else {
+                    (x, height - 1 - y)
+                };
+                for c in 0..4 {
+                    pixels.swap((y * width + x) * 4 + c, (oy * width + ox) * 4 + c);
+                }
+            }
+        }
+    }
+
     /// Moves the active layer up (`+1`) or down (`-1`).
     pub fn move_active(&mut self, delta: isize) {
         let target = self.active as isize + delta;
@@ -359,6 +380,16 @@ impl Stroke {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn flipping_moves_pixels_to_the_other_side() {
+        let mut doc = Document::new(5, 4);
+        doc.layers[0].raster.set_pixel(0, 0, [9, 8, 7, 255]);
+        doc.flip_active(true);
+        assert_eq!(doc.layers[0].raster.pixel(4, 0), [9, 8, 7, 255]);
+        doc.flip_active(false);
+        assert_eq!(doc.layers[0].raster.pixel(4, 3), [9, 8, 7, 255]);
+    }
 
     #[test]
     fn mirrored_strokes_and_merging() {

@@ -63,6 +63,33 @@ impl Object {
     }
 }
 
+impl Object {
+    /// The same object reflected across the world's YZ plane, pose and animation
+    /// included.
+    pub fn mirrored(&self) -> Object {
+        let point = |p: &mut Vec3| p[0] = -p[0];
+        let turn = |r: &mut Vec3| (r[1], r[2]) = (-r[1], -r[2]);
+        let mut out = self.clone();
+        out.name.push_str(" mirrored");
+        point(&mut out.position);
+        turn(&mut out.rotation);
+        out.mesh.vertices.iter_mut().for_each(point);
+        // A reflection turns faces inside out.
+        out.mesh.faces.iter_mut().for_each(|f| f.reverse());
+        for bone in &mut out.bones {
+            point(&mut bone.head);
+            point(&mut bone.tail);
+        }
+        out.bend.iter_mut().for_each(turn);
+        for key in &mut out.keys {
+            point(&mut key.pose.position);
+            turn(&mut key.pose.rotation);
+            key.pose.bones.iter_mut().for_each(turn);
+        }
+        out
+    }
+}
+
 /// Turns and moves an already scaled point of an object into the world.
 pub fn place(p: Vec3, pose: &Pose) -> Vec3 {
     add(rotate(p, pose.rotation), pose.position)

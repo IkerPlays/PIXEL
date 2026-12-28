@@ -3,6 +3,7 @@
 ## 0.2.0 (in development)
 
 - `.pixel` files open in PIXEL Hub from the file manager (Linux packages, Windows installer, Android).
+- Draw: flip a layer. 3D: mirrored copies. Motion: reverse the animation.
 - PIXEL Vector: linear gradients, multiple selection with alignment, snapping.
 - PIXEL Vector, first version: pen, point editing, shapes, text as curves, SVG import and export, PNG export.
 

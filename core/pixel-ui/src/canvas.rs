@@ -630,6 +630,16 @@ impl CanvasEditor {
             });
         }
         ui.add_space(4.0);
+        ui.horizontal_wrapped(|ui| {
+            for (label, horizontal) in [("Flip horizontal", true), ("Flip vertical", false)] {
+                if ui.button(shell.t(label)).clicked() {
+                    self.finish_stroke(history);
+                    history.snapshot(doc);
+                    doc.flip_active(horizontal);
+                    self.invalidate();
+                }
+            }
+        });
         if doc.active > 0 && ui.button(shell.t("Merge down")).clicked() {
             self.finish_stroke(history);
             history.snapshot(doc);

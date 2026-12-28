@@ -499,6 +499,12 @@ impl App {
             true,
             |v| format!("{v:.1} s"),
         );
+        if ui.button(shell.t("Reverse animation")).clicked() {
+            let duration = self.scene.duration;
+            for layer in &mut self.scene.layers {
+                layer.channels.iter_mut().for_each(|c| c.reverse(duration));
+            }
+        }
         ui.horizontal_wrapped(|ui| {
             for (w, h, label) in [
                 (1280, 720, "16:9"),

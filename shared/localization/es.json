@@ -305,5 +305,9 @@
   "Snap": "Ajuste magnético",
   "Align to each other": "Alinear entre sí",
   "Gradient": "Degradado",
-  "Angle": "Ángulo"
+  "Angle": "Ángulo",
+  "Flip horizontal": "Voltear en horizontal",
+  "Flip vertical": "Voltear en vertical",
+  "Reverse animation": "Invertir animación",
+  "Mirror copy": "Copia en espejo"
 }

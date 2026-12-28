@@ -206,6 +206,15 @@ impl App {
         }
     }
 
+    /// Adds the reflection of the selected object on the other side of X = 0.
+    pub fn mirror_copy(&mut self) {
+        if let Some(object) = self.selected.and_then(|i| self.scene.objects.get(i)) {
+            let copy = object.mirrored();
+            self.scene.objects.push(copy);
+            self.select(Some(self.scene.objects.len() - 1), None);
+        }
+    }
+
     pub fn extrude(&mut self) {
         if let (Some(face), Some(o)) = (self.face, self.object()) {
             o.mesh.extrude(face, 0.5);
@@ -454,6 +463,9 @@ impl App {
             }
             if ui.button(shell.t("Subdivide")).clicked() {
                 self.subdivide();
+            }
+            if ui.button(shell.t("Mirror copy")).clicked() {
+                self.mirror_copy();
             }
         }
         let time = self.time;

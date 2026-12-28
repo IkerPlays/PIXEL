@@ -118,6 +118,17 @@ impl Channel {
         self.keys.last().map_or(self.value, |k| k.value)
     }
 
+    /// Plays the keyframes backwards within `0..=duration`.
+    pub fn reverse(&mut self, duration: f32) {
+        // An easing shapes the way into its key, so it moves to the neighbour.
+        let easings: Vec<Easing> = self.keys.iter().map(|k| k.easing).collect();
+        for (i, key) in self.keys.iter_mut().enumerate() {
+            key.time = (duration - key.time).max(0.0);
+            key.easing = easings.get(i + 1).copied().unwrap_or_default();
+        }
+        self.keys.reverse();
+    }
+
     pub fn key_near(&self, time: f32) -> Option<usize> {
         self.keys
             .iter()
@@ -518,6 +529,15 @@ impl Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_reversed_channel_ends_where_it_started() {
+        let mut c = Channel::fixed(0.0);
+        c.add_key(0.0, 10.0, Easing::Linear);
+        c.add_key(1.0, 30.0, Easing::Linear);
+        c.reverse(4.0);
+        assert_eq!((c.at(3.0), c.at(3.5), c.at(4.0)), (30.0, 20.0, 10.0));
+    }
 
     #[test]
     fn children_follow_and_pivots_hold_still() {

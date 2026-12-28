@@ -127,3 +127,19 @@ fn rig_animate_and_export() {
     assert_eq!(other.host.app.scene, h.host.app.scene);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_mirrored_copy_reflects_every_vertex() {
+    let mut app = pixel_3d::App::default();
+    app.add(pixel_3d::mesh::Primitive::Cone);
+    let index = app.scene.objects.len() - 1;
+    let object = &mut app.scene.objects[index];
+    object.position = [2.0, 1.0, 0.5];
+    object.rotation = [10.0, 30.0, 40.0];
+    app.mirror_copy();
+    let [a, b] = [index, index + 1].map(|i| &app.scene.objects[i]);
+    for (p, q) in a.vertices_at(0.0).iter().zip(b.vertices_at(0.0)) {
+        let diff = (p[0] + q[0]).abs() + (p[1] - q[1]).abs() + (p[2] - q[2]).abs();
+        assert!(diff < 1e-3, "{p:?} {q:?}");
+    }
+}
