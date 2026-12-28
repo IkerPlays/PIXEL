@@ -16,7 +16,7 @@ pub struct Harness<A: PixelApp> {
 impl<A: PixelApp> Harness<A> {
     pub fn new(app: A, width: f32, height: f32) -> Self {
         let ctx = egui::Context::default();
-        crate::theme::install_fonts(&ctx);
+        crate::theme::install_fonts(&ctx, "en");
         Self {
             host: Host::new(app, Shell::new(Settings::default(), None)),
             ctx,

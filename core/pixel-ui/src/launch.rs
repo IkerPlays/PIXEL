@@ -41,8 +41,8 @@ fn start<A: PixelApp>(app: A, options: eframe::NativeOptions) -> Result<()> {
         id,
         options,
         Box::new(move |cc| {
-            crate::theme::install_fonts(&cc.egui_ctx);
             let mut shell = Shell::load();
+            crate::theme::install_fonts(&cc.egui_ctx, &shell.settings.language);
             shell.start_update_check(id, false);
             Ok(Box::new(Host::new(app, shell)))
         }),

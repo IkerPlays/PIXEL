@@ -401,6 +401,7 @@ impl<A: PixelApp> Host<A> {
             let motion = self.shell.animations();
             Palette::load(self.shell.settings.theme).apply(&ctx, info.accent, mobile, motion);
             ctx.set_zoom_factor(self.shell.settings.ui_scale.clamp(0.6, 2.5));
+            crate::theme::install_fonts(&ctx, &self.shell.settings.language);
         }
         self.shell.compact = ui.available_width() < 700.0;
 
@@ -735,16 +736,21 @@ impl<A: PixelApp> Host<A> {
                 }
             }
             ui.separator();
-            ui.label(shell.t("Language"));
-            for (code, name) in languages() {
-                if ui
-                    .radio_value(&mut shell.settings.language, code.to_owned(), name)
-                    .changed()
-                {
-                    shell.strings = Strings::load(code);
-                    changed = true;
+            let current = languages()
+                .find(|(code, _)| *code == shell.settings.language)
+                .map_or("English", |(_, name)| name);
+            ui.menu_button(format!("{}: {current}", shell.t("Language")), |ui| {
+                for (code, name) in languages() {
+                    if ui
+                        .radio_value(&mut shell.settings.language, code.to_owned(), name)
+                        .changed()
+                    {
+                        shell.strings = Strings::load(code);
+                        shell.restyle = true;
+                        changed = true;
+                    }
                 }
-            }
+            });
             ui.separator();
             let mut motion = shell.animations();
             if ui.checkbox(&mut motion, shell.t("Animations")).changed() {

@@ -34,8 +34,25 @@ pub fn strong_family() -> FontFamily {
     FontFamily::Name("pixel-semibold".into())
 }
 
-/// Installs Inter, keeping egui's fonts as fallback for symbols.
-pub fn install_fonts(ctx: &egui::Context) {
+/// Small cuts of Noto Sans CJK with the characters of each translation.
+const CJK: [(&str, &[u8]); 3] = [
+    (
+        "zh",
+        include_bytes!("../../../shared/fonts/NotoSansCJK-zh.otf"),
+    ),
+    (
+        "ja",
+        include_bytes!("../../../shared/fonts/NotoSansCJK-ja.otf"),
+    ),
+    (
+        "ko",
+        include_bytes!("../../../shared/fonts/NotoSansCJK-ko.otf"),
+    ),
+];
+
+/// Installs Inter, keeping egui's fonts as fallback for symbols. The CJK fonts
+/// come last, the one of `language` first so that shared characters take its shapes.
+pub fn install_fonts(ctx: &egui::Context, language: &str) {
     let mut fonts = egui::FontDefinitions::default();
     fonts.font_data.insert(
         "inter".into(),
@@ -54,6 +71,17 @@ pub fn install_fonts(ctx: &egui::Context) {
     let mut strong = proportional.clone();
     strong.insert(0, "inter-semibold".into());
     fonts.families.insert(strong_family(), strong);
+    let mut cjk = CJK;
+    cjk.sort_by_key(|(code, _)| *code != language);
+    for (code, bytes) in cjk {
+        let name = format!("cjk-{code}");
+        fonts
+            .font_data
+            .insert(name.clone(), Arc::new(FontData::from_static(bytes)));
+        for family in fonts.families.values_mut() {
+            family.push(name.clone());
+        }
+    }
     ctx.set_fonts(fonts);
 }
 
