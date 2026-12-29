@@ -40,6 +40,9 @@ and grows in later versions.
 | 2.1.0 | PIXEL Live | Several people working on one project |
 | 2.2.0 | — | Consolidation of the whole suite |
 
+Already in the 0.2.0 development builds, ahead of their version, as first versions:
+PIXEL Recovery, Notes, QR and Inspector. Inspector does not show channels or layers yet.
+
 ## Improvements carried across versions
 
 - Open `.pixel` files from the system's file manager.
