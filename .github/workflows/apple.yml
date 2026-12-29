@@ -1,0 +1,85 @@
+name: Apple packages
+
+# Builds macOS and iOS for a release that is already published and adds them to it.
+# Everything is compiled on Intel Macs, which are easier to get than Apple silicon ones.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to add the packages to, such as v0.2.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target.os }} ${{ matrix.target.arch }}
+    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { os: macos, arch: x64, triple: x86_64-apple-darwin }
+          - { os: macos, arch: arm64, triple: aarch64-apple-darwin }
+          - { os: ios, arch: arm64, triple: aarch64-apple-ios }
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
+      - name: Compile and package (unsigned)
+        run: |
+          export VERSION=${TAG#v} PIXEL_BUILD_VERSION=${TAG#v}
+          rustup target add ${{ matrix.target.triple }}
+          . scripts/packaging/apps.sh
+          for app in $PIXEL_APPS; do
+            # Video needs an FFmpeg inside the app on iOS, which there is not yet.
+            [ "${{ matrix.target.os }} $app" = "ios pixel-video" ] && continue
+            cargo build --release --locked -p "$app" --bin "$app" --target ${{ matrix.target.triple }}
+            binary=target/${{ matrix.target.triple }}/release/$app
+            case ${{ matrix.target.os }} in
+              macos) scripts/packaging/macos.sh "$app" "$VERSION" ${{ matrix.target.arch }} "$binary" dist ;;
+              ios) scripts/packaging/ios.sh "$app" "$VERSION" "$binary" dist ;;
+            esac
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.target.os }}-${{ matrix.target.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  attach:
+    needs: build
+    # What did build is added even if another platform failed.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          path: dist
+          merge-multiple: true
+      - name: Add to the release and to its checksums
+        run: |
+          gh release download "$TAG" --pattern SHA256SUMS
+          (cd dist && sha256sum PIXEL-*) > new
+          # A package built again replaces its old line.
+          awk 'NR==FNR { seen[$2]; print; next } !($2 in seen)' new SHA256SUMS > all
+          mv all SHA256SUMS
+          gh release upload "$TAG" dist/PIXEL-* SHA256SUMS --clobber
+      - name: Say which platforms the release has
+        run: |
+          version=${TAG#v}
+          built=$(awk '{print $2}' SHA256SUMS | sed -E "s/.*-$version-//; s/\..*//" | sort -u | paste -sd, - | sed 's/,/, /g')
+          gh release edit "$TAG" --notes "Packages: $built. They are built automatically; Windows, macOS, Android and iOS have not been tried on real devices. The Apple packages are not signed."
