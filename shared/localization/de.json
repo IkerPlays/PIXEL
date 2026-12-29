@@ -366,5 +366,18 @@
   "Style": "Stil",
   "Too much text for one code.": "Zu viel Text für einen Code.",
   "Type something to make a code.": "Tippe etwas, um einen Code zu erzeugen.",
-  "Copy": "Kopieren"
+  "Copy": "Kopieren",
+  "Details, fingerprint and hidden metadata of any file.": "Details, Prüfsumme und versteckte Metadaten jeder Datei.",
+  "Open a file…": "Datei öffnen…",
+  "Save report…": "Bericht speichern…",
+  "Save a copy without metadata…": "Kopie ohne Metadaten speichern…",
+  "Drop a file here to see what is inside it.": "Datei hier ablegen, um hineinzusehen.",
+  "The extension does not match the content:": "Die Endung passt nicht zum Inhalt:",
+  "Paste a SHA-256 to compare": "SHA-256 zum Vergleichen einfügen",
+  "The fingerprint matches.": "Die Prüfsumme stimmt.",
+  "The fingerprint does not match.": "Die Prüfsumme stimmt nicht.",
+  "Contents": "Dateiinhalt",
+  "Format": "Format",
+  "Application": "Anwendung",
+  "Created": "Erstellt"
 }

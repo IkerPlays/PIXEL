@@ -42,7 +42,9 @@ pub fn decode(bytes: &[u8]) -> Result<Raster> {
 
 /// Pixel dimensions without decoding the whole file.
 pub fn dimensions(path: &Path) -> Result<(u32, u32)> {
-    image::image_dimensions(path).map_err(err)
+    // By content, so that a misnamed file is still measured.
+    let reader = image::ImageReader::open(path)?.with_guessed_format()?;
+    reader.into_dimensions().map_err(err)
 }
 
 /// Downscaled copy that fits in `side` x `side`, keeping the aspect ratio.

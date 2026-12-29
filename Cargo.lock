@@ -1751,6 +1751,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kamadak-exif"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8772c92c0f41c4a672cbdee6728253e5ae8fcc1c5eb5c6c676579565684bbf68"
+dependencies = [
+ "mutate_once",
+]
+
+[[package]]
 name = "khronos-egl"
 version = "6.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1932,6 +1941,12 @@ dependencies = [
  "num-traits",
  "pxfm",
 ]
+
+[[package]]
+name = "mutate_once"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "13d2233c9842d08cfe13f9eac96e207ca6a2ea10b80259ebe8ad0268be27d2af"
 
 [[package]]
 name = "naga"
@@ -2724,6 +2739,7 @@ dependencies = [
  "pixel-audio",
  "pixel-core",
  "pixel-draw",
+ "pixel-inspector",
  "pixel-media",
  "pixel-motion",
  "pixel-notes",
@@ -2733,6 +2749,20 @@ dependencies = [
  "pixel-ui",
  "pixel-vector",
  "pixel-video",
+]
+
+[[package]]
+name = "pixel-inspector"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "kamadak-exif",
+ "pixel-core",
+ "pixel-media",
+ "pixel-project",
+ "pixel-renderer",
+ "pixel-ui",
+ "sha2",
 ]
 
 [[package]]

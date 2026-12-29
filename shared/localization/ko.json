@@ -366,5 +366,18 @@
   "Style": "스타일",
   "Too much text for one code.": "코드 하나에 담기엔 글이 너무 깁니다.",
   "Type something to make a code.": "내용을 입력하면 코드가 만들어집니다.",
-  "Copy": "복사"
+  "Copy": "복사",
+  "Details, fingerprint and hidden metadata of any file.": "모든 파일의 정보, 지문, 숨은 메타데이터.",
+  "Open a file…": "파일 열기…",
+  "Save report…": "보고서 저장…",
+  "Save a copy without metadata…": "메타데이터 없이 저장…",
+  "Drop a file here to see what is inside it.": "파일을 여기에 놓으면 내용을 보여줍니다.",
+  "The extension does not match the content:": "확장자가 내용과 다릅니다:",
+  "Paste a SHA-256 to compare": "비교할 SHA-256 붙여넣기",
+  "The fingerprint matches.": "지문이 일치합니다.",
+  "The fingerprint does not match.": "지문이 다릅니다.",
+  "Contents": "파일 내용",
+  "Format": "형식",
+  "Application": "앱",
+  "Created": "만든 날짜"
 }

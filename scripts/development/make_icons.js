@@ -100,6 +100,13 @@ const ICONS = {
       <path fill="#fff" fill-rule="evenodd" d="M230 230h220v220H230zM286 286v108h108V286zM574 230h220v220H574zM630 286v108h108V286zM230 574h220v220H230zM286 630v108h108V630z"/>
       <path fill="#fff" d="M574 574h96v96h-96zM698 698h96v96h-96zM574 726h68v68h-68zM726 574h68v68h-68z"/>`,
   },
+  'pixel-inspector': {
+    bg: ['#55d3ee', '#1480a8'],
+    glyph: `
+      <circle cx="466" cy="466" r="190" fill="none" stroke="#fff" stroke-width="66"/>
+      <path d="M606 606l170 170" stroke="#fff" stroke-width="84" stroke-linecap="round"/>
+      <path d="M386 430h160M386 502h112" stroke="#fff" stroke-width="40" stroke-linecap="round"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],

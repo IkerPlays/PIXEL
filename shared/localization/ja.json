@@ -366,5 +366,18 @@
   "Style": "スタイル",
   "Too much text for one code.": "文字が多すぎて 1 つに収まりません。",
   "Type something to make a code.": "入力するとコードが作られます。",
-  "Copy": "コピー"
+  "Copy": "コピー",
+  "Details, fingerprint and hidden metadata of any file.": "どんなファイルの詳細・指紋・隠れたメタデータも表示。",
+  "Open a file…": "ファイルを開く…",
+  "Save report…": "レポートを保存…",
+  "Save a copy without metadata…": "メタデータなしで保存…",
+  "Drop a file here to see what is inside it.": "ファイルをドロップすると中身を表示します。",
+  "The extension does not match the content:": "拡張子と中身が一致しません:",
+  "Paste a SHA-256 to compare": "比較する SHA-256 を貼り付け",
+  "The fingerprint matches.": "一致しました。",
+  "The fingerprint does not match.": "一致しません。",
+  "Contents": "ファイルの中身",
+  "Format": "形式",
+  "Application": "アプリ",
+  "Created": "作成日"
 }

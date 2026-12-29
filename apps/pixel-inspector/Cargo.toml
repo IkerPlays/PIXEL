@@ -1,0 +1,29 @@
+[package]
+name = "pixel-inspector"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+crate-type = ["lib", "cdylib"]
+
+[features]
+default = ["android-entry"]
+# The exported Android entry point; off when another app embeds this one.
+android-entry = []
+
+[dependencies]
+pixel-core.workspace = true
+pixel-ui.workspace = true
+pixel-media.workspace = true
+pixel-project.workspace = true
+egui.workspace = true
+sha2.workspace = true
+kamadak-exif = "0.6"
+
+[dev-dependencies]
+pixel-renderer.workspace = true
+
+[lints]
+workspace = true

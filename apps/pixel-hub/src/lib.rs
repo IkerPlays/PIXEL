@@ -20,7 +20,7 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 12;
 
-const ENTRIES: [Entry; 10] = [
+const ENTRIES: [Entry; 11] = [
     Entry {
         info: pixel_draw::INFO,
     },
@@ -51,9 +51,12 @@ const ENTRIES: [Entry; 10] = [
     Entry {
         info: pixel_qr::INFO,
     },
+    Entry {
+        info: pixel_inspector::INFO,
+    },
 ];
 
-const SCREENS: [Screen; 10] = [
+const SCREENS: [Screen; 11] = [
     Screen::Draw,
     Screen::Video,
     Screen::Motion,
@@ -64,6 +67,7 @@ const SCREENS: [Screen; 10] = [
     Screen::Recovery,
     Screen::Notes,
     Screen::Qr,
+    Screen::Inspector,
 ];
 
 /// Seconds the opening animation lasts.
@@ -90,6 +94,7 @@ pub enum Screen {
     Recovery,
     Notes,
     Qr,
+    Inspector,
 }
 
 pub struct App {
@@ -104,6 +109,7 @@ pub struct App {
     recovery: pixel_recovery::App,
     notes: pixel_notes::App,
     qr: pixel_qr::App,
+    inspector: pixel_inspector::App,
     opening: Option<Opening>,
     pub home: Home,
     recent: Vec<Recent>,
@@ -128,6 +134,7 @@ impl Default for App {
             recovery,
             notes: pixel_notes::App::default(),
             qr: pixel_qr::App::default(),
+            inspector: pixel_inspector::App::default(),
             opening: None,
             home: Home::default(),
             recent: Vec::new(),
@@ -163,6 +170,7 @@ impl App {
             Screen::Recovery => Some(&self.recovery),
             Screen::Notes => Some(&self.notes),
             Screen::Qr => Some(&self.qr),
+            Screen::Inspector => Some(&self.inspector),
         }
     }
 
@@ -179,6 +187,7 @@ impl App {
             Screen::Recovery => Some(&mut self.recovery),
             Screen::Notes => Some(&mut self.notes),
             Screen::Qr => Some(&mut self.qr),
+            Screen::Inspector => Some(&mut self.inspector),
         }
     }
 
@@ -230,6 +239,7 @@ impl App {
                 Ok(project) if project.manifest.app_id == pixel_vector::INFO.id => Screen::Vector,
                 Ok(project) if project.manifest.app_id == pixel_notes::INFO.id => Screen::Notes,
                 Ok(project) if project.manifest.app_id == pixel_qr::INFO.id => Screen::Qr,
+                _ if self.screen == Screen::Inspector => Screen::Inspector,
                 Ok(_) => Screen::Draw,
                 Err(e) => return shell.error(e),
             },
@@ -414,7 +424,9 @@ impl PixelApp for App {
     }
 
     fn file_dropped(&mut self, path: PathBuf, shell: &mut Shell) {
-        if self.screen == Screen::Assets {
+        if self.screen == Screen::Inspector {
+            self.inspector.file_dropped(path, shell);
+        } else if self.screen == Screen::Assets {
             self.assets.file_dropped(path, shell);
         } else if self.screen == Screen::Notes && kind_of(&path) != MediaKind::Project {
             // Anything dropped on a note is meant to go into it.

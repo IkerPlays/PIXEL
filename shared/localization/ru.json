@@ -366,5 +366,18 @@
   "Style": "Стиль",
   "Too much text for one code.": "Слишком много текста для одного кода.",
   "Type something to make a code.": "Введите что-нибудь, чтобы создать код.",
-  "Copy": "Копировать"
+  "Copy": "Копировать",
+  "Details, fingerprint and hidden metadata of any file.": "Сведения, отпечаток и скрытые метаданные любого файла.",
+  "Open a file…": "Открыть файл…",
+  "Save report…": "Сохранить отчёт…",
+  "Save a copy without metadata…": "Копия без метаданных…",
+  "Drop a file here to see what is inside it.": "Перетащите сюда файл, чтобы увидеть, что внутри.",
+  "The extension does not match the content:": "Расширение не совпадает с содержимым:",
+  "Paste a SHA-256 to compare": "Вставьте SHA-256 для сравнения",
+  "The fingerprint matches.": "Отпечаток совпадает.",
+  "The fingerprint does not match.": "Отпечаток не совпадает.",
+  "Contents": "Содержимое файла",
+  "Format": "Формат",
+  "Application": "Приложение",
+  "Created": "Создан"
 }

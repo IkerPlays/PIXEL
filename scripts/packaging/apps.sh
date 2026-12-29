@@ -11,6 +11,7 @@ app_label() {
     pixel-recovery) echo Recovery ;;
     pixel-notes) echo Notes ;;
     pixel-qr) echo Qr ;;
+    pixel-inspector) echo Inspector ;;
     pixel-hub) echo Hub ;;
     *) echo "unknown application: $1" >&2; return 1 ;;
   esac

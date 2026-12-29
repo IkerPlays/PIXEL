@@ -366,5 +366,18 @@
   "Style": "Estilo",
   "Too much text for one code.": "Texto demais para um só código.",
   "Type something to make a code.": "Digite algo para criar um código.",
-  "Copy": "Copiar"
+  "Copy": "Copiar",
+  "Details, fingerprint and hidden metadata of any file.": "Detalhes, impressão digital e metadados de qualquer arquivo.",
+  "Open a file…": "Abrir um arquivo…",
+  "Save report…": "Salvar relatório…",
+  "Save a copy without metadata…": "Salvar cópia sem metadados…",
+  "Drop a file here to see what is inside it.": "Solte um arquivo aqui para ver o que há nele.",
+  "The extension does not match the content:": "A extensão não corresponde ao conteúdo:",
+  "Paste a SHA-256 to compare": "Cole um SHA-256 para comparar",
+  "The fingerprint matches.": "A impressão digital confere.",
+  "The fingerprint does not match.": "A impressão digital não confere.",
+  "Contents": "Conteúdo do arquivo",
+  "Format": "Formato",
+  "Application": "Aplicativo",
+  "Created": "Criado"
 }

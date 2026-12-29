@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Inspector
+Comment=Part of the PIXEL creative suite
+Exec=pixel-inspector %F
+Icon=pixel-inspector
+Categories=Utility;
+Terminal=false

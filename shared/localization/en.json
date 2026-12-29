@@ -366,5 +366,18 @@
   "Style": "Style",
   "Too much text for one code.": "Too much text for one code.",
   "Type something to make a code.": "Type something to make a code.",
-  "Copy": "Copy"
+  "Copy": "Copy",
+  "Details, fingerprint and hidden metadata of any file.": "Details, fingerprint and hidden metadata of any file.",
+  "Open a file…": "Open a file…",
+  "Save report…": "Save report…",
+  "Save a copy without metadata…": "Save a copy without metadata…",
+  "Drop a file here to see what is inside it.": "Drop a file here to see what is inside it.",
+  "The extension does not match the content:": "The extension does not match the content:",
+  "Paste a SHA-256 to compare": "Paste a SHA-256 to compare",
+  "The fingerprint matches.": "The fingerprint matches.",
+  "The fingerprint does not match.": "The fingerprint does not match.",
+  "Contents": "Contents",
+  "Format": "Format",
+  "Application": "Application",
+  "Created": "Created"
 }

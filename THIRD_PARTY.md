@@ -10,6 +10,7 @@ PIXEL is Apache-2.0. It builds on these libraries, under their own licenses:
 | cpal, hound | audio output, WAV | Apache-2.0 |
 | pulldown-cmark | Markdown in PIXEL Notes | MIT |
 | qrcode, rqrr | making and reading QR codes in PIXEL QR | MIT or Apache-2.0 (rqrr also ISC) |
+| kamadak-exif | reading picture metadata in PIXEL Inspector | BSD-2-Clause |
 | wasmi | plugin interpreter | MIT or Apache-2.0 |
 | rfd | native file dialogs | MIT |
 | zip, serde, ureq, rustls | containers, data, updates | MIT / Apache-2.0 / ISC |

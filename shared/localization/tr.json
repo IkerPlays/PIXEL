@@ -366,5 +366,18 @@
   "Style": "Stil",
   "Too much text for one code.": "Tek bir kod için fazla metin.",
   "Type something to make a code.": "Kod oluşturmak için bir şeyler yazın.",
-  "Copy": "Kopyala"
+  "Copy": "Kopyala",
+  "Details, fingerprint and hidden metadata of any file.": "Her dosyanın ayrıntıları, özeti ve gizli üst verisi.",
+  "Open a file…": "Dosya aç…",
+  "Save report…": "Raporu kaydet…",
+  "Save a copy without metadata…": "Üst verisiz kopya kaydet…",
+  "Drop a file here to see what is inside it.": "İçeriğini görmek için buraya bir dosya bırakın.",
+  "The extension does not match the content:": "Uzantı içerikle uyuşmuyor:",
+  "Paste a SHA-256 to compare": "Karşılaştırmak için SHA-256 yapıştırın",
+  "The fingerprint matches.": "Özet eşleşiyor.",
+  "The fingerprint does not match.": "Özet eşleşmiyor.",
+  "Contents": "Dosya içeriği",
+  "Format": "Biçim",
+  "Application": "Uygulama",
+  "Created": "Oluşturma"
 }

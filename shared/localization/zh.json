@@ -366,5 +366,18 @@
   "Style": "样式",
   "Too much text for one code.": "文字过多，一个二维码放不下。",
   "Type something to make a code.": "输入内容即可生成二维码。",
-  "Copy": "复制文本"
+  "Copy": "复制文本",
+  "Details, fingerprint and hidden metadata of any file.": "查看任意文件的详情、指纹和隐藏元数据。",
+  "Open a file…": "打开文件…",
+  "Save report…": "保存报告…",
+  "Save a copy without metadata…": "另存不含元数据的副本…",
+  "Drop a file here to see what is inside it.": "将文件拖到此处查看内容。",
+  "The extension does not match the content:": "扩展名与内容不符：",
+  "Paste a SHA-256 to compare": "粘贴 SHA-256 进行比对",
+  "The fingerprint matches.": "指纹一致。",
+  "The fingerprint does not match.": "指纹不一致。",
+  "Contents": "文件内容",
+  "Format": "格式",
+  "Application": "应用程序",
+  "Created": "创建时间"
 }
