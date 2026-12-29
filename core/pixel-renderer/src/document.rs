@@ -311,6 +311,8 @@ pub struct Stroke {
     last: Option<(f32, f32, f32)>,
     /// Also paints the reflection across the vertical middle.
     mirror: bool,
+    /// Only pixels inside are touched.
+    clip: Option<Rect>,
     bounds: Option<Rect>,
 }
 
@@ -324,6 +326,7 @@ impl Stroke {
             mask: vec![0; doc.width * doc.height],
             last: None,
             mirror: false,
+            clip: None,
             bounds: None,
         }
     }
@@ -331,6 +334,12 @@ impl Stroke {
     /// Makes the stroke symmetrical.
     pub fn mirrored(mut self, mirror: bool) -> Self {
         self.mirror = mirror;
+        self
+    }
+
+    /// Keeps the stroke inside `clip`, as a selection does.
+    pub fn clipped(mut self, clip: Option<Rect>) -> Self {
+        self.clip = clip;
         self
     }
 
@@ -367,6 +376,10 @@ impl Stroke {
         let y0 = (cy - reach).floor().max(0.0) as usize;
         let x1 = ((cx + reach).ceil().max(0.0) as usize).min(target.width);
         let y1 = ((cy + reach).ceil().max(0.0) as usize).min(target.height);
+        let (x0, y0, x1, y1) = match self.clip {
+            Some(c) => (x0.max(c.x0), y0.max(c.y0), x1.min(c.x1), y1.min(c.y1)),
+            None => (x0, y0, x1, y1),
+        };
         if x0 >= x1 || y0 >= y1 {
             return None;
         }

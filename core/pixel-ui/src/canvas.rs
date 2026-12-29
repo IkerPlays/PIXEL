@@ -7,7 +7,9 @@ use egui::{
     pos2, vec2, Color32, ColorImage, Event, PointerButton, Pos2, Rect, Sense, TextureHandle,
     TextureOptions, Vec2,
 };
-use pixel_renderer::{flood_fill, BlendMode, Brush, Document, History, Raster, Shape, Stroke};
+use pixel_renderer::{
+    flood_fill_within, BlendMode, Brush, Document, History, Raster, Shape, Stroke,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tool {
@@ -18,6 +20,7 @@ pub enum Tool {
     Line,
     Rectangle,
     Ellipse,
+    Select,
     Pan,
 }
 
@@ -51,6 +54,10 @@ pub struct CanvasEditor {
     pressure: f32,
     /// Where the drag of a shape started, in canvas pixels.
     shape_from: Option<Pos2>,
+    /// Painting, filling and shapes stay inside; in canvas pixels.
+    pub selection: Option<pixel_renderer::Rect>,
+    /// Where the drag of a selection started.
+    select_from: Option<Pos2>,
     /// Paint both halves at once.
     pub symmetry: bool,
     /// 0 follows the pointer exactly, towards 1 the line is steadier.
@@ -66,6 +73,8 @@ impl Default for CanvasEditor {
             brush: Brush::default(),
             zoom: 1.0,
             pan: Vec2::ZERO,
+            selection: None,
+            select_from: None,
             fit: true,
             moved: false,
             area: Vec2::ZERO,
@@ -82,6 +91,20 @@ impl Default for CanvasEditor {
             steady: Pos2::ZERO,
         }
     }
+}
+
+/// The whole pixels covered by a drag, inside the canvas. A click selects nothing.
+fn dragged(doc: &Document, from: Pos2, to: Pos2) -> Option<pixel_renderer::Rect> {
+    let cut = |v: f32, max: usize| (v.max(0.0) as usize).min(max);
+    let area = Rect::from_two_pos(from, to);
+    let rect = pixel_renderer::Rect {
+        x0: cut(area.min.x.floor(), doc.width),
+        y0: cut(area.min.y.floor(), doc.height),
+        x1: cut(area.max.x.ceil(), doc.width),
+        y1: cut(area.max.y.ceil(), doc.height),
+    };
+    let real = area.width() >= 1.0 || area.height() >= 1.0;
+    (real && rect.x0 < rect.x1 && rect.y0 < rect.y1).then_some(rect)
 }
 
 fn color_image(width: usize, height: usize, rgba: &[u8]) -> ColorImage {
@@ -106,6 +129,31 @@ impl CanvasEditor {
     pub fn zoom_by(&mut self, factor: f32) {
         self.moved = true;
         self.zoom = (self.zoom * factor).clamp(0.02, 64.0);
+    }
+
+    /// The selection, cut to the canvas in case it has shrunk.
+    fn clip(&self, doc: &Document) -> Option<pixel_renderer::Rect> {
+        let s = self.selection?;
+        let (x1, y1) = (s.x1.min(doc.width), s.y1.min(doc.height));
+        (s.x0 < x1 && s.y0 < y1).then_some(pixel_renderer::Rect { x1, y1, ..s })
+    }
+
+    pub fn select_all(&mut self, doc: &Document) {
+        self.selection = Some(doc.layers[doc.active].raster.full_rect());
+    }
+
+    /// Empties the selected part of the active layer.
+    pub fn clear_selection(&mut self, doc: &mut Document, history: &mut History) {
+        let Some(area) = self.clip(doc) else {
+            return;
+        };
+        self.finish_stroke(history);
+        let empty = vec![0; area.width() * area.height() * 4];
+        if doc.layers[doc.active].raster.copy_rect(area) != empty {
+            history.snapshot(doc);
+            doc.layers[doc.active].raster.paste_rect(area, &empty);
+            self.invalidate();
+        }
     }
 
     /// Ends a stroke in progress, keeping what was drawn.
@@ -157,9 +205,11 @@ impl CanvasEditor {
         }
         let mut color = self.brush.color;
         color[3] = (self.brush.opacity * 255.0).round() as u8;
-        if doc.layers[doc.active].raster.pixel(x, y) != color {
+        let clip = self.clip(doc);
+        let outside = clip.is_some_and(|c| x < c.x0 || y < c.y0 || x >= c.x1 || y >= c.y1);
+        if !outside && doc.layers[doc.active].raster.pixel(x, y) != color {
             history.snapshot(doc);
-            flood_fill(doc, x, y, color);
+            flood_fill_within(doc, x, y, color, clip);
             self.invalidate();
         }
     }
@@ -173,7 +223,9 @@ impl CanvasEditor {
             eraser: false,
             ..self.brush
         };
-        let mut stroke = Stroke::begin(doc, brush).mirrored(self.symmetry);
+        let mut stroke = Stroke::begin(doc, brush)
+            .mirrored(self.symmetry)
+            .clipped(self.clip(doc));
         for (x, y) in shape.outline((from.x, from.y), (to.x, to.y)) {
             if let Some(r) = stroke.extend(doc, x, y, 1.0) {
                 self.refresh(doc, r);
@@ -271,6 +323,9 @@ impl CanvasEditor {
                         if let Some(from) = self.shape_from.take() {
                             self.draw_shape(doc, history, from, to_canvas(pos).to_pos2());
                         }
+                        if let Some(from) = self.select_from.take() {
+                            self.selection = dragged(doc, from, to_canvas(pos).to_pos2());
+                        }
                         self.finish_stroke(history);
                         self.pressure = 1.0;
                     } else if !panning
@@ -279,6 +334,10 @@ impl CanvasEditor {
                         && ctx.layer_id_at(pos).is_none_or(|l| l == layer)
                     {
                         let p = to_canvas(pos);
+                        if self.tool == Tool::Select {
+                            self.select_from = Some(p.to_pos2());
+                            continue;
+                        }
                         if self.tool.shape().is_some() {
                             self.shape_from = Some(p.to_pos2());
                             continue;
@@ -293,7 +352,9 @@ impl CanvasEditor {
                             eraser: self.tool == Tool::Eraser,
                             ..self.brush
                         };
-                        let mut stroke = Stroke::begin(doc, brush).mirrored(self.symmetry);
+                        let mut stroke = Stroke::begin(doc, brush)
+                            .mirrored(self.symmetry)
+                            .clipped(self.clip(doc));
                         self.steady = p.to_pos2();
                         let dirty = stroke.extend(doc, p.x, p.y, self.pressure);
                         self.stroke = Some(stroke);
@@ -375,6 +436,31 @@ impl CanvasEditor {
                 egui::Stroke::new(width, Color32::from_rgb(r, g, b).gamma_multiply(0.7)),
             ));
         }
+        let shown = match (self.select_from, ctx.input(|i| i.pointer.latest_pos())) {
+            (Some(from), Some(pointer)) => dragged(doc, from, to_canvas(pointer).to_pos2()),
+            _ => self.clip(doc),
+        };
+        if let Some(s) = shown {
+            let at = |x: usize, y: usize| image_rect.min + vec2(x as f32, y as f32) * zoom;
+            let frame = Rect::from_min_max(at(s.x0, s.y0), at(s.x1, s.y1));
+            let corners = [
+                frame.left_top(),
+                frame.right_top(),
+                frame.right_bottom(),
+                frame.left_bottom(),
+                frame.left_top(),
+            ];
+            painter.add(egui::Shape::line(
+                corners.to_vec(),
+                egui::Stroke::new(1.0, Color32::WHITE),
+            ));
+            painter.extend(egui::Shape::dashed_line(
+                &corners,
+                egui::Stroke::new(1.0, Color32::BLACK),
+                5.0,
+                5.0,
+            ));
+        }
         if !panning && matches!(self.tool, Tool::Brush | Tool::Eraser) {
             if let Some(pointer) = response.hover_pos() {
                 let radius = self.brush.size * 0.5 * zoom;
@@ -400,6 +486,7 @@ impl CanvasEditor {
             Tool::Line,
             Tool::Rectangle,
             Tool::Ellipse,
+            Tool::Select,
             Tool::Pan,
         ];
         let buttons = [
@@ -410,6 +497,7 @@ impl CanvasEditor {
             (Icon::Line, shell.t("Line")),
             (Icon::Square, shell.t("Rectangle")),
             (Icon::Circle, shell.t("Ellipse")),
+            (Icon::Marquee, shell.t("Select")),
             (Icon::Hand, shell.t("Pan")),
         ];
         let current = tools.iter().position(|t| *t == self.tool).unwrap_or(0);
@@ -498,6 +586,20 @@ impl CanvasEditor {
         }
         if shell.shortcut(ctx, "tool.pan", "H") {
             self.tool = Tool::Pan;
+        }
+        if shell.shortcut(ctx, "tool.select", "M") {
+            self.tool = Tool::Select;
+        }
+        if shell.shortcut(ctx, "edit.select_all", "Ctrl+A") {
+            self.select_all(doc);
+        }
+        if shell.shortcut(ctx, "edit.deselect", "Escape") {
+            self.selection = None;
+        }
+        if shell.shortcut(ctx, "edit.clear", "Delete")
+            || shell.shortcut(ctx, "edit.clear.alt", "Backspace")
+        {
+            self.clear_selection(doc, history);
         }
     }
 

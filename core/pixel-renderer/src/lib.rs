@@ -10,7 +10,7 @@ mod text;
 
 pub use document::{Document, History, Layer, Stroke};
 pub use raster::{BlendMode, Brush, Raster, Rect};
-pub use shapes::{flood_fill, Shape};
+pub use shapes::{flood_fill, flood_fill_within, Shape};
 pub use text::{text, text_width};
 
 /// Description of the adapter that presents the canvas.

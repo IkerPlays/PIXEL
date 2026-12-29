@@ -49,6 +49,7 @@ pub enum Icon {
     FlipHorizontal,
     FlipVertical,
     MergeDown,
+    Marquee,
 }
 
 /// Draws an icon inside `r`.
@@ -249,6 +250,18 @@ pub fn paint(p: &Painter, r: Rect, icon: Icon, c: Color32) {
             (0.12, 0.82),
             (0.12, 0.18),
         ]),
+        Icon::Marquee => {
+            for side in [
+                [(0.12, 0.34), (0.12, 0.18), (0.3, 0.18)],
+                [(0.7, 0.18), (0.88, 0.18), (0.88, 0.34)],
+                [(0.88, 0.66), (0.88, 0.82), (0.7, 0.82)],
+                [(0.3, 0.82), (0.12, 0.82), (0.12, 0.66)],
+            ] {
+                line(&side);
+            }
+            line(&[(0.43, 0.18), (0.57, 0.18)]);
+            line(&[(0.43, 0.82), (0.57, 0.82)]);
+        }
         Icon::Circle => {
             p.circle_stroke(at(0.5, 0.5), r.width() * 0.4, s);
         }

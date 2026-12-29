@@ -43,19 +43,33 @@ fn close(a: [u8; 4], b: [u8; 4]) -> bool {
 
 /// Fills the area of similar colour around `(x, y)` on the active layer.
 pub fn flood_fill(doc: &mut Document, x: usize, y: usize, color: [u8; 4]) -> Option<Rect> {
+    flood_fill_within(doc, x, y, color, None)
+}
+
+/// A flood fill that does not leave `clip`, as a selection asks.
+pub fn flood_fill_within(
+    doc: &mut Document,
+    x: usize,
+    y: usize,
+    color: [u8; 4],
+    clip: Option<Rect>,
+) -> Option<Rect> {
     let active = doc.active;
     let raster: &mut Raster = &mut doc.layers.get_mut(active)?.raster;
     let (w, h) = (raster.width, raster.height);
-    if x >= w || y >= h {
+    let clip = clip.unwrap_or(raster.full_rect());
+    let (w, h, left, top) = (w.min(clip.x1), h.min(clip.y1), clip.x0, clip.y0);
+    if x < left || y < top || x >= w || y >= h {
         return None;
     }
     let target = raster.pixel(x, y);
     if target == color {
         return None;
     }
-    let mut seen = vec![false; w * h];
+    let width = raster.width;
+    let mut seen = vec![false; width * h];
     let mut stack = vec![(x, y)];
-    seen[y * w + x] = true;
+    seen[y * width + x] = true;
     let mut bounds = Rect {
         x0: x,
         y0: y,
@@ -77,8 +91,9 @@ pub fn flood_fill(doc: &mut Document, x: usize, y: usize, color: [u8; 4]) -> Opt
             (x, y + 1),
         ];
         for (nx, ny) in around {
-            if nx < w && ny < h && !seen[ny * w + nx] && close(raster.pixel(nx, ny), target) {
-                seen[ny * w + nx] = true;
+            let inside = nx >= left && ny >= top && nx < w && ny < h;
+            if inside && !seen[ny * width + nx] && close(raster.pixel(nx, ny), target) {
+                seen[ny * width + nx] = true;
                 stack.push((nx, ny));
             }
         }

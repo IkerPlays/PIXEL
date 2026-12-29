@@ -56,3 +56,36 @@ fn narrow_screens_lay_out() {
     h.drag(pos2(150.0, 340.0), pos2(240.0, 360.0));
     assert!(dark_pixels(&h.host.app) > 0);
 }
+
+#[test]
+fn a_selection_limits_painting_and_can_be_emptied() {
+    use pixel_ui::canvas::Tool;
+    let mut h = Harness::new(App::default(), 1280.0, 800.0);
+    for _ in 0..3 {
+        h.frame(Vec::new());
+    }
+    h.host.app.editor.tool = Tool::Select;
+    h.drag(pos2(600.0, 380.0), pos2(640.0, 420.0));
+    let area = h.host.app.editor.selection.expect("a selection");
+
+    h.host.app.editor.tool = Tool::Brush;
+    h.drag(pos2(540.0, 400.0), pos2(720.0, 400.0));
+    let painted = dark_pixels(&h.host.app);
+    assert!(painted > 0);
+    let flat = h.host.app.doc.flatten();
+    for y in 0..flat.height {
+        for x in 0..flat.width {
+            let inside = x >= area.x0 && x < area.x1 && y >= area.y0 && y < area.y1;
+            assert!(
+                inside || flat.pixel(x, y)[0] >= 128,
+                "paint outside at {x},{y}"
+            );
+        }
+    }
+
+    let app = &mut h.host.app;
+    app.editor.clear_selection(&mut app.doc, &mut app.history);
+    assert_eq!(dark_pixels(app), 0);
+    app.editor.undo(&mut app.doc, &mut app.history);
+    assert_eq!(dark_pixels(app), painted);
+}
