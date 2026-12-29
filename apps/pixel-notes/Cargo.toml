@@ -1,0 +1,30 @@
+[package]
+name = "pixel-notes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+crate-type = ["lib", "cdylib"]
+
+[features]
+default = ["android-entry"]
+# The exported Android entry point; off when another app embeds this one.
+android-entry = []
+
+[dev-dependencies]
+pixel-renderer.workspace = true
+
+[dependencies]
+pixel-core.workspace = true
+pixel-ui.workspace = true
+pixel-media.workspace = true
+pixel-project.workspace = true
+egui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+
+[lints]
+workspace = true

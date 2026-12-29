@@ -20,7 +20,7 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 12;
 
-const ENTRIES: [Entry; 8] = [
+const ENTRIES: [Entry; 9] = [
     Entry {
         info: pixel_draw::INFO,
     },
@@ -45,9 +45,12 @@ const ENTRIES: [Entry; 8] = [
     Entry {
         info: pixel_recovery::INFO,
     },
+    Entry {
+        info: pixel_notes::INFO,
+    },
 ];
 
-const SCREENS: [Screen; 8] = [
+const SCREENS: [Screen; 9] = [
     Screen::Draw,
     Screen::Video,
     Screen::Motion,
@@ -56,6 +59,7 @@ const SCREENS: [Screen; 8] = [
     Screen::Assets,
     Screen::Vector,
     Screen::Recovery,
+    Screen::Notes,
 ];
 
 /// Seconds the opening animation lasts.
@@ -80,6 +84,7 @@ pub enum Screen {
     Assets,
     Vector,
     Recovery,
+    Notes,
 }
 
 pub struct App {
@@ -92,6 +97,7 @@ pub struct App {
     assets: pixel_assets::App,
     vector: pixel_vector::App,
     recovery: pixel_recovery::App,
+    notes: pixel_notes::App,
     opening: Option<Opening>,
     pub home: Home,
     recent: Vec<Recent>,
@@ -114,6 +120,7 @@ impl Default for App {
             assets,
             vector: pixel_vector::App::default(),
             recovery,
+            notes: pixel_notes::App::default(),
             opening: None,
             home: Home::default(),
             recent: Vec::new(),
@@ -147,6 +154,7 @@ impl App {
             Screen::Assets => Some(&self.assets),
             Screen::Vector => Some(&self.vector),
             Screen::Recovery => Some(&self.recovery),
+            Screen::Notes => Some(&self.notes),
         }
     }
 
@@ -161,6 +169,7 @@ impl App {
             Screen::Assets => Some(&mut self.assets),
             Screen::Vector => Some(&mut self.vector),
             Screen::Recovery => Some(&mut self.recovery),
+            Screen::Notes => Some(&mut self.notes),
         }
     }
 
@@ -194,7 +203,11 @@ impl App {
         let drawing = path
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("svg"));
+        let text = path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("md") || e.eq_ignore_ascii_case("markdown"));
         let screen = match kind_of(&path) {
+            _ if text => Screen::Notes,
             _ if model => Screen::Model,
             _ if drawing => Screen::Vector,
             MediaKind::Audio => Screen::Audio,
@@ -206,6 +219,7 @@ impl App {
                 Ok(project) if project.manifest.app_id == pixel_motion::INFO.id => Screen::Motion,
                 Ok(project) if project.manifest.app_id == pixel_3d::INFO.id => Screen::Model,
                 Ok(project) if project.manifest.app_id == pixel_vector::INFO.id => Screen::Vector,
+                Ok(project) if project.manifest.app_id == pixel_notes::INFO.id => Screen::Notes,
                 Ok(_) => Screen::Draw,
                 Err(e) => return shell.error(e),
             },
@@ -370,6 +384,7 @@ impl PixelApp for App {
             self.model.snapshots(),
             self.audio.snapshots(),
             self.vector.snapshots(),
+            self.notes.snapshots(),
         ]
         .concat()
     }
@@ -390,6 +405,9 @@ impl PixelApp for App {
     fn file_dropped(&mut self, path: PathBuf, shell: &mut Shell) {
         if self.screen == Screen::Assets {
             self.assets.file_dropped(path, shell);
+        } else if self.screen == Screen::Notes && kind_of(&path) != MediaKind::Project {
+            // Anything dropped on a note is meant to go into it.
+            self.notes.file_dropped(path, shell);
         } else {
             self.open_file(path, shell);
         }

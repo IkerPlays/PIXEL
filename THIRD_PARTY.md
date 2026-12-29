@@ -8,6 +8,7 @@ PIXEL is Apache-2.0. It builds on these libraries, under their own licenses:
 | image | image formats | MIT or Apache-2.0 |
 | Symphonia | audio decoding | MPL-2.0 |
 | cpal, hound | audio output, WAV | Apache-2.0 |
+| pulldown-cmark | Markdown in PIXEL Notes | MIT |
 | wasmi | plugin interpreter | MIT or Apache-2.0 |
 | rfd | native file dialogs | MIT |
 | zip, serde, ureq, rustls | containers, data, updates | MIT / Apache-2.0 / ISC |

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Notes
+Comment=Part of the PIXEL creative suite
+Exec=pixel-notes %F
+Icon=pixel-notes
+Categories=Office;TextEditor;
+MimeType=text/markdown;
+Terminal=false

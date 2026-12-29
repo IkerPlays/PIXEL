@@ -87,6 +87,13 @@ const ICONS = {
       <path d="M232 244l40 180 180-36z" fill="#fff"/>
       <path d="M512 372v150l104 66" fill="none" stroke="#fff" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>`,
   },
+  'pixel-notes': {
+    bg: ['#ffd95a', '#e59a12'],
+    glyph: `
+      <path d="M318 236h296l120 120v432H318z" fill="#fff"/>
+      <path d="M614 236v120h120z" fill="#e59a12" fill-opacity=".45"/>
+      <path d="M394 456h264M394 552h264M394 648h170" stroke="#d98e0c" stroke-width="46" stroke-linecap="round"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],
