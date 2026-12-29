@@ -552,5 +552,16 @@
   "Radius": "Raio",
   "Offset": "Afastamento",
   "Export DXF…": "Exportar DXF…",
-  "Show everything": "Ver tudo"
+  "Show everything": "Ver tudo",
+  "Make platform games and share them.": "Crie jogos de plataforma e compartilhe.",
+  "Level": "Nível",
+  "Wall": "Parede",
+  "Spikes": "Espinhos",
+  "Coin": "Moeda",
+  "Enemy": "Inimigo",
+  "Goal": "Chegada",
+  "Clear the level": "Limpar o nível",
+  "Arrows or WASD to move, Space to jump, R to restart.": "Setas ou WASD para mover, Espaço para pular, R para reiniciar.",
+  "You win!": "Você venceu!",
+  "Export game…": "Exportar jogo…"
 }

@@ -552,5 +552,16 @@
   "Radius": "Rayon",
   "Offset": "Décalage",
   "Export DXF…": "Exporter en DXF…",
-  "Show everything": "Tout afficher"
+  "Show everything": "Tout afficher",
+  "Make platform games and share them.": "Créez des jeux de plateforme et partagez-les.",
+  "Level": "Niveau",
+  "Wall": "Mur",
+  "Spikes": "Piques",
+  "Coin": "Pièce",
+  "Enemy": "Ennemi",
+  "Goal": "Arrivée",
+  "Clear the level": "Vider le niveau",
+  "Arrows or WASD to move, Space to jump, R to restart.": "Flèches ou WASD pour bouger, Espace pour sauter, R pour recommencer.",
+  "You win!": "Gagné !",
+  "Export game…": "Exporter le jeu…"
 }

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Engine
+Comment=Part of the PIXEL creative suite
+Exec=pixel-engine %F
+Icon=pixel-engine
+Categories=Development;Game;
+Terminal=false

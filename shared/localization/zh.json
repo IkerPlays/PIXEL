@@ -552,5 +552,16 @@
   "Radius": "半径",
   "Offset": "偏移",
   "Export DXF…": "导出 DXF…",
-  "Show everything": "显示全部"
+  "Show everything": "显示全部",
+  "Make platform games and share them.": "制作并分享平台跳跃游戏。",
+  "Level": "关卡",
+  "Wall": "墙",
+  "Spikes": "尖刺",
+  "Coin": "金币",
+  "Enemy": "敌人",
+  "Goal": "终点",
+  "Clear the level": "清空关卡",
+  "Arrows or WASD to move, Space to jump, R to restart.": "方向键或 WASD 移动，空格跳跃，R 重开。",
+  "You win!": "你赢了！",
+  "Export game…": "导出游戏…"
 }

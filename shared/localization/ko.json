@@ -552,5 +552,16 @@
   "Radius": "반지름",
   "Offset": "간격",
   "Export DXF…": "DXF 내보내기…",
-  "Show everything": "전체 보기"
+  "Show everything": "전체 보기",
+  "Make platform games and share them.": "플랫폼 게임을 만들고 공유하세요.",
+  "Level": "레벨",
+  "Wall": "벽",
+  "Spikes": "가시",
+  "Coin": "동전",
+  "Enemy": "적",
+  "Goal": "목표",
+  "Clear the level": "레벨 비우기",
+  "Arrows or WASD to move, Space to jump, R to restart.": "화살표나 WASD로 이동, 스페이스로 점프, R로 다시 시작.",
+  "You win!": "승리!",
+  "Export game…": "게임 내보내기…"
 }

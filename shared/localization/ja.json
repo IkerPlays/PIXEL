@@ -552,5 +552,16 @@
   "Radius": "半径",
   "Offset": "オフセット",
   "Export DXF…": "DXF を書き出す…",
-  "Show everything": "全体を表示"
+  "Show everything": "全体を表示",
+  "Make platform games and share them.": "アクションゲームを作って共有。",
+  "Level": "ステージ",
+  "Wall": "壁",
+  "Spikes": "トゲ",
+  "Coin": "コイン",
+  "Enemy": "敵",
+  "Goal": "ゴール",
+  "Clear the level": "ステージを消去",
+  "Arrows or WASD to move, Space to jump, R to restart.": "矢印かWASDで移動、スペースでジャンプ、Rでやり直し。",
+  "You win!": "クリア！",
+  "Export game…": "ゲームを書き出す…"
 }

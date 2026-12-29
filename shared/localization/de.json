@@ -552,5 +552,16 @@
   "Radius": "Radius",
   "Offset": "Abstand",
   "Export DXF…": "DXF exportieren…",
-  "Show everything": "Alles anzeigen"
+  "Show everything": "Alles anzeigen",
+  "Make platform games and share them.": "Jump-’n’-Runs bauen und teilen.",
+  "Level": "Level",
+  "Wall": "Wand",
+  "Spikes": "Stacheln",
+  "Coin": "Münze",
+  "Enemy": "Gegner",
+  "Goal": "Ziel",
+  "Clear the level": "Level leeren",
+  "Arrows or WASD to move, Space to jump, R to restart.": "Pfeile oder WASD bewegen, Leertaste springt, R startet neu.",
+  "You win!": "Gewonnen!",
+  "Export game…": "Spiel exportieren…"
 }

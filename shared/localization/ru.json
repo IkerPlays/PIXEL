@@ -552,5 +552,16 @@
   "Radius": "Радиус",
   "Offset": "Отступ",
   "Export DXF…": "Экспорт DXF…",
-  "Show everything": "Показать всё"
+  "Show everything": "Показать всё",
+  "Make platform games and share them.": "Создавайте платформеры и делитесь ими.",
+  "Level": "Уровень",
+  "Wall": "Стена",
+  "Spikes": "Шипы",
+  "Coin": "Монета",
+  "Enemy": "Враг",
+  "Goal": "Финиш",
+  "Clear the level": "Очистить уровень",
+  "Arrows or WASD to move, Space to jump, R to restart.": "Стрелки или WASD — движение, пробел — прыжок, R — заново.",
+  "You win!": "Победа!",
+  "Export game…": "Экспорт игры…"
 }

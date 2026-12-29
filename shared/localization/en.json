@@ -552,5 +552,16 @@
   "Radius": "Radius",
   "Offset": "Offset",
   "Export DXF…": "Export DXF…",
-  "Show everything": "Show everything"
+  "Show everything": "Show everything",
+  "Make platform games and share them.": "Make platform games and share them.",
+  "Level": "Level",
+  "Wall": "Wall",
+  "Spikes": "Spikes",
+  "Coin": "Coin",
+  "Enemy": "Enemy",
+  "Goal": "Goal",
+  "Clear the level": "Clear the level",
+  "Arrows or WASD to move, Space to jump, R to restart.": "Arrows or WASD to move, Space to jump, R to restart.",
+  "You win!": "You win!",
+  "Export game…": "Export game…"
 }

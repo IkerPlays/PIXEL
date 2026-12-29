@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#72dd72"/><stop offset="1" stop-color="#2a8a3a"/></linearGradient>
+    <radialGradient id="shine" cx=".25" cy="0" r="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <filter id="lift" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity=".28"/></filter></defs><rect x="40" y="40" width="944" height="944" rx="216" fill="url(#bg)"/><rect x="40" y="40" width="944" height="944" rx="216" fill="url(#shine)"/><rect x="42" y="42" width="940" height="940" rx="214" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="4"/><g filter="url(#lift)">
+      <rect x="212" y="322" width="600" height="380" rx="190" fill="#fff"/>
+      <path d="M362 432v160M282 512h160" stroke="#2a8a3a" stroke-width="60" stroke-linecap="round"/>
+      <circle cx="622" cy="552" r="42" fill="#2a8a3a"/><circle cx="702" cy="472" r="42" fill="#2a8a3a"/></g></svg>

@@ -177,6 +177,13 @@ const ICONS = {
       <path d="M372 652V520l132 132z" fill="#2a7590"/>
       <path d="M262 362h60M262 462h90M262 562h60M262 662h90" stroke="#2a7590" stroke-width="28" stroke-linecap="round"/>`,
   },
+  'pixel-engine': {
+    bg: ['#72dd72', '#2a8a3a'],
+    glyph: `
+      <rect x="212" y="322" width="600" height="380" rx="190" fill="#fff"/>
+      <path d="M362 432v160M282 512h160" stroke="#2a8a3a" stroke-width="60" stroke-linecap="round"/>
+      <circle cx="622" cy="552" r="42" fill="#2a8a3a"/><circle cx="702" cy="472" r="42" fill="#2a8a3a"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],

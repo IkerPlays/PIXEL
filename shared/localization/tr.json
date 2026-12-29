@@ -552,5 +552,16 @@
   "Radius": "Yarıçap",
   "Offset": "Öteleme",
   "Export DXF…": "DXF dışa aktar…",
-  "Show everything": "Tümünü göster"
+  "Show everything": "Tümünü göster",
+  "Make platform games and share them.": "Platform oyunları yapın ve paylaşın.",
+  "Level": "Bölüm",
+  "Wall": "Duvar",
+  "Spikes": "Dikenler",
+  "Coin": "Para",
+  "Enemy": "Düşman",
+  "Goal": "Bitiş",
+  "Clear the level": "Bölümü temizle",
+  "Arrows or WASD to move, Space to jump, R to restart.": "Ok tuşları veya WASD ile hareket, Boşluk ile zıplama, R ile yeniden başlatma.",
+  "You win!": "Kazandınız!",
+  "Export game…": "Oyunu dışa aktar…"
 }

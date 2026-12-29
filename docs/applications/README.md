@@ -22,3 +22,4 @@
 - [PIXEL UI](../../apps/pixel-mockup/README.md) — available
 - [PIXEL Texture](../../apps/pixel-texture/README.md) — available
 - [PIXEL Cad](../../apps/pixel-cad/README.md) — available
+- [PIXEL Engine](../../apps/pixel-engine/README.md) — available
