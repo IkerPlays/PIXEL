@@ -8,6 +8,7 @@
 - Interface: on/off switches, icon buttons to flip and merge layers, softer edges in the
   Hub suggestions.
 - Vector: radial gradients. Assets: sort by name, size or type.
+- New: PIXEL Code. Code editor with tabs, highlighting, search and replace, and outline.
 - New: PIXEL Comic. Panel layouts, pictures, speech balloons, PDF, CBZ and script export.
 - New: PIXEL Publisher. Page layout with columns, linked text frames and PDF export.
 - New: PIXEL Font. Draw glyphs, preview them and export TrueType fonts.

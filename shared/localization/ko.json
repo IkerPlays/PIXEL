@@ -484,5 +484,16 @@
   "Drag the dot to aim the tail.": "점을 끌어 꼬리 방향을 정하세요.",
   "Click a panel or balloon to edit it.": "칸이나 말풍선을 눌러 편집하세요.",
   "Export CBZ…": "CBZ 내보내기…",
-  "Export script…": "대본 내보내기…"
+  "Export script…": "대본 내보내기…",
+  "Code editor with highlighting and search.": "구문 강조와 검색이 있는 코드 편집기.",
+  "Find": "찾기",
+  "Replace with": "바꿀 내용",
+  "Replace all": "모두 바꾸기",
+  "Go to line": "줄로 이동",
+  "Close without saving?": "저장하지 않고 닫을까요?",
+  "New file": "새 파일",
+  "Open files…": "파일 열기…",
+  "Save file": "파일 저장",
+  "Save file as…": "다른 이름으로 저장…",
+  "File saved": "파일을 저장했습니다"
 }

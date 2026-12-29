@@ -484,5 +484,16 @@
   "Drag the dot to aim the tail.": "Glissez le point pour orienter la queue.",
   "Click a panel or balloon to edit it.": "Cliquez sur une case ou une bulle pour la modifier.",
   "Export CBZ…": "Exporter en CBZ…",
-  "Export script…": "Exporter le script…"
+  "Export script…": "Exporter le script…",
+  "Code editor with highlighting and search.": "Éditeur de code avec coloration et recherche.",
+  "Find": "Rechercher",
+  "Replace with": "Remplacer par",
+  "Replace all": "Tout remplacer",
+  "Go to line": "Aller à la ligne",
+  "Close without saving?": "Fermer sans enregistrer ?",
+  "New file": "Nouveau fichier",
+  "Open files…": "Ouvrir des fichiers…",
+  "Save file": "Enregistrer le fichier",
+  "Save file as…": "Enregistrer le fichier sous…",
+  "File saved": "Fichier enregistré"
 }

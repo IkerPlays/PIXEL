@@ -484,5 +484,16 @@
   "Drag the dot to aim the tail.": "Тяните точку, чтобы направить хвостик.",
   "Click a panel or balloon to edit it.": "Щёлкните кадр или пузырь, чтобы изменить.",
   "Export CBZ…": "Экспорт CBZ…",
-  "Export script…": "Экспорт сценария…"
+  "Export script…": "Экспорт сценария…",
+  "Code editor with highlighting and search.": "Редактор кода с подсветкой и поиском.",
+  "Find": "Найти",
+  "Replace with": "Заменить на",
+  "Replace all": "Заменить всё",
+  "Go to line": "Перейти к строке",
+  "Close without saving?": "Закрыть без сохранения?",
+  "New file": "Новый файл",
+  "Open files…": "Открыть файлы…",
+  "Save file": "Сохранить файл",
+  "Save file as…": "Сохранить файл как…",
+  "File saved": "Файл сохранён"
 }

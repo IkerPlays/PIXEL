@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#5ab0ff"/><stop offset="1" stop-color="#1763b5"/></linearGradient>
+    <radialGradient id="shine" cx=".25" cy="0" r="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <filter id="lift" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity=".28"/></filter></defs><rect x="40" y="40" width="944" height="944" rx="216" fill="url(#bg)"/><rect x="40" y="40" width="944" height="944" rx="216" fill="url(#shine)"/><rect x="42" y="42" width="940" height="940" rx="214" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="4"/><g filter="url(#lift)">
+      <rect x="212" y="262" width="600" height="500" rx="56" fill="#10263f"/>
+      <path d="M380 412l-90 100 90 100M644 412l90 100-90 100" fill="none" stroke="#fff" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M560 392l-96 240" stroke="#7cc4ff" stroke-width="52" stroke-linecap="round"/></g></svg>

@@ -149,6 +149,13 @@ const ICONS = {
       <path fill="#fff" d="M222 222h270v330H222zM532 222h270v190H532zM532 452h270v350H532zM222 592h270v210H222z"/>
       <path fill="#e0a200" d="M262 262h190v110H330l-40 50 8-50h-36z"/>`,
   },
+  'pixel-code': {
+    bg: ['#5ab0ff', '#1763b5'],
+    glyph: `
+      <rect x="212" y="262" width="600" height="500" rx="56" fill="#10263f"/>
+      <path d="M380 412l-90 100 90 100M644 412l90 100-90 100" fill="none" stroke="#fff" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M560 392l-96 240" stroke="#7cc4ff" stroke-width="52" stroke-linecap="round"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],

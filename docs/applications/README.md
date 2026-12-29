@@ -18,3 +18,4 @@
 - [PIXEL Font](../../apps/pixel-font/README.md) — available
 - [PIXEL Publisher](../../apps/pixel-publisher/README.md) — available
 - [PIXEL Comic](../../apps/pixel-comic/README.md) — available
+- [PIXEL Code](../../apps/pixel-code/README.md) — available

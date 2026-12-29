@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Code
+Comment=Part of the PIXEL creative suite
+Exec=pixel-code %F
+Icon=pixel-code
+Categories=Development;TextEditor;
+MimeType=text/plain;
+Terminal=false

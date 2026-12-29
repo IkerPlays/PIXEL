@@ -20,7 +20,7 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 12;
 
-const ENTRIES: [Entry; 17] = [
+const ENTRIES: [Entry; 18] = [
     Entry {
         info: pixel_draw::INFO,
     },
@@ -72,9 +72,12 @@ const ENTRIES: [Entry; 17] = [
     Entry {
         info: pixel_comic::INFO,
     },
+    Entry {
+        info: pixel_code::INFO,
+    },
 ];
 
-const SCREENS: [Screen; 17] = [
+const SCREENS: [Screen; 18] = [
     Screen::Draw,
     Screen::Video,
     Screen::Motion,
@@ -92,6 +95,7 @@ const SCREENS: [Screen; 17] = [
     Screen::Font,
     Screen::Publisher,
     Screen::Comic,
+    Screen::Code,
 ];
 
 /// Seconds the opening animation lasts.
@@ -125,6 +129,7 @@ pub enum Screen {
     Font,
     Publisher,
     Comic,
+    Code,
 }
 
 pub struct App {
@@ -146,6 +151,7 @@ pub struct App {
     font: pixel_font::App,
     publisher: pixel_publisher::App,
     comic: pixel_comic::App,
+    code: pixel_code::App,
     opening: Option<Opening>,
     pub home: Home,
     recent: Vec<Recent>,
@@ -177,6 +183,7 @@ impl Default for App {
             font: pixel_font::App::default(),
             publisher: pixel_publisher::App::default(),
             comic: pixel_comic::App::default(),
+            code: pixel_code::App::default(),
             opening: None,
             home: Home::default(),
             recent: Vec::new(),
@@ -219,6 +226,7 @@ impl App {
             Screen::Font => Some(&self.font),
             Screen::Publisher => Some(&self.publisher),
             Screen::Comic => Some(&self.comic),
+            Screen::Code => Some(&self.code),
         }
     }
 
@@ -242,6 +250,7 @@ impl App {
             Screen::Font => Some(&mut self.font),
             Screen::Publisher => Some(&mut self.publisher),
             Screen::Comic => Some(&mut self.comic),
+            Screen::Code => Some(&mut self.code),
         }
     }
 
@@ -358,6 +367,7 @@ impl App {
                 Ok(project) if project.manifest.app_id == pixel_vector::INFO.id => Screen::Vector,
                 Ok(project) if project.manifest.app_id == pixel_notes::INFO.id => Screen::Notes,
                 Ok(project) if project.manifest.app_id == pixel_qr::INFO.id => Screen::Qr,
+                Ok(project) if project.manifest.app_id == pixel_code::INFO.id => Screen::Code,
                 Ok(project) if project.manifest.app_id == pixel_comic::INFO.id => Screen::Comic,
                 Ok(project) if project.manifest.app_id == pixel_publisher::INFO.id => {
                     Screen::Publisher
@@ -546,6 +556,7 @@ impl PixelApp for App {
             self.model.snapshots(),
             self.audio.snapshots(),
             self.vector.snapshots(),
+            self.code.snapshots(),
             self.comic.snapshots(),
             self.publisher.snapshots(),
             self.font.snapshots(),
@@ -583,6 +594,8 @@ impl PixelApp for App {
             self.qr.file_dropped(path, shell);
         } else if self.screen == Screen::Photo && kind_of(&path) == MediaKind::Image {
             self.photo.file_dropped(path, shell);
+        } else if self.screen == Screen::Code {
+            self.code.file_dropped(path, shell);
         } else if self.screen == Screen::Comic && kind_of(&path) == MediaKind::Image {
             self.comic.file_dropped(path, shell);
         } else if self.screen == Screen::Publisher && kind_of(&path) == MediaKind::Image {

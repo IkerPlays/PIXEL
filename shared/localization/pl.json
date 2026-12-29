@@ -484,5 +484,16 @@
   "Drag the dot to aim the tail.": "Przeciągnij punkt, by skierować ogonek.",
   "Click a panel or balloon to edit it.": "Kliknij kadr lub dymek, by go edytować.",
   "Export CBZ…": "Eksportuj CBZ…",
-  "Export script…": "Eksportuj scenariusz…"
+  "Export script…": "Eksportuj scenariusz…",
+  "Code editor with highlighting and search.": "Edytor kodu z podświetlaniem i wyszukiwaniem.",
+  "Find": "Znajdź",
+  "Replace with": "Zamień na",
+  "Replace all": "Zamień wszystko",
+  "Go to line": "Idź do wiersza",
+  "Close without saving?": "Zamknąć bez zapisywania?",
+  "New file": "Nowy plik",
+  "Open files…": "Otwórz pliki…",
+  "Save file": "Zapisz plik",
+  "Save file as…": "Zapisz plik jako…",
+  "File saved": "Zapisano plik"
 }

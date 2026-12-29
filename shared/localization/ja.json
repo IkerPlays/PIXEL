@@ -484,5 +484,16 @@
   "Drag the dot to aim the tail.": "点をドラッグしてしっぽの向きを決めます。",
   "Click a panel or balloon to edit it.": "コマか吹き出しをクリックして編集します。",
   "Export CBZ…": "CBZ を書き出す…",
-  "Export script…": "脚本を書き出す…"
+  "Export script…": "脚本を書き出す…",
+  "Code editor with highlighting and search.": "ハイライトと検索を備えたコードエディタ。",
+  "Find": "検索する語",
+  "Replace with": "置換後",
+  "Replace all": "すべて置換",
+  "Go to line": "行へ移動",
+  "Close without saving?": "保存せずに閉じますか？",
+  "New file": "新規ファイル",
+  "Open files…": "ファイルを開く…",
+  "Save file": "ファイルを保存",
+  "Save file as…": "名前を付けて保存…",
+  "File saved": "ファイルを保存しました"
 }

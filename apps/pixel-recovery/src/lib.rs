@@ -139,6 +139,7 @@ fn app_of(id: &str) -> &'static str {
         "pixel-3d",
         "pixel-audio",
         "pixel-vector",
+        "pixel-code",
         "pixel-comic",
         "pixel-publisher",
         "pixel-font",

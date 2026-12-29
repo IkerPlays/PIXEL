@@ -484,5 +484,16 @@
   "Drag the dot to aim the tail.": "拖动圆点调整尖角方向。",
   "Click a panel or balloon to edit it.": "点击分格或对话框进行编辑。",
   "Export CBZ…": "导出 CBZ…",
-  "Export script…": "导出脚本…"
+  "Export script…": "导出脚本…",
+  "Code editor with highlighting and search.": "带高亮和搜索的代码编辑器。",
+  "Find": "查找",
+  "Replace with": "替换为",
+  "Replace all": "全部替换",
+  "Go to line": "转到行",
+  "Close without saving?": "不保存就关闭？",
+  "New file": "新建文件",
+  "Open files…": "打开文件…",
+  "Save file": "保存文件",
+  "Save file as…": "文件另存为…",
+  "File saved": "文件已保存"
 }

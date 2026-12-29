@@ -2708,6 +2708,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "pixel-code"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "pixel-core",
+ "pixel-media",
+ "pixel-project",
+ "pixel-renderer",
+ "pixel-ui",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "pixel-comic"
 version = "0.2.0"
 dependencies = [
@@ -2767,6 +2781,7 @@ dependencies = [
  "pixel-3d",
  "pixel-assets",
  "pixel-audio",
+ "pixel-code",
  "pixel-comic",
  "pixel-core",
  "pixel-draw",

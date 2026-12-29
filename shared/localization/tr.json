@@ -484,5 +484,16 @@
   "Drag the dot to aim the tail.": "Kuyruğu yönlendirmek için noktayı sürükleyin.",
   "Click a panel or balloon to edit it.": "Düzenlemek için bir panele ya da balona tıklayın.",
   "Export CBZ…": "CBZ dışa aktar…",
-  "Export script…": "Senaryoyu dışa aktar…"
+  "Export script…": "Senaryoyu dışa aktar…",
+  "Code editor with highlighting and search.": "Vurgulama ve aramalı kod düzenleyici.",
+  "Find": "Bul",
+  "Replace with": "Şununla değiştir",
+  "Replace all": "Tümünü değiştir",
+  "Go to line": "Satıra git",
+  "Close without saving?": "Kaydetmeden kapatılsın mı?",
+  "New file": "Yeni dosya",
+  "Open files…": "Dosya aç…",
+  "Save file": "Dosyayı kaydet",
+  "Save file as…": "Farklı kaydet…",
+  "File saved": "Dosya kaydedildi"
 }

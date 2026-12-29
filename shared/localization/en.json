@@ -484,5 +484,16 @@
   "Drag the dot to aim the tail.": "Drag the dot to aim the tail.",
   "Click a panel or balloon to edit it.": "Click a panel or balloon to edit it.",
   "Export CBZ…": "Export CBZ…",
-  "Export script…": "Export script…"
+  "Export script…": "Export script…",
+  "Code editor with highlighting and search.": "Code editor with highlighting and search.",
+  "Find": "Find",
+  "Replace with": "Replace with",
+  "Replace all": "Replace all",
+  "Go to line": "Go to line",
+  "Close without saving?": "Close without saving?",
+  "New file": "New file",
+  "Open files…": "Open files…",
+  "Save file": "Save file",
+  "Save file as…": "Save file as…",
+  "File saved": "File saved"
 }
