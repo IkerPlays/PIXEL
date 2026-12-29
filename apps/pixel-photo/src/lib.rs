@@ -376,7 +376,7 @@ impl App {
             let Ok(full) = pixel_media::images::decode(&photo.original) else {
                 return;
             };
-            self.source = Some((self.current, develop::shrink(&full, PREVIEW)));
+            self.source = Some((self.current, full.fitted(PREVIEW, PREVIEW)));
         }
         let Some((_, source)) = &self.source else {
             return;
@@ -514,6 +514,10 @@ impl PixelApp for App {
         let name = self.project_path.as_ref().and_then(|p| p.file_stem());
         let name = name.map_or("untitled".into(), |n| n.to_string_lossy());
         self.project(&name).into_iter().collect()
+    }
+
+    fn output_picture(&mut self) -> Option<pixel_renderer::Raster> {
+        self.develop().ok()
     }
 
     fn file_chosen(&mut self, tag: &str, path: PathBuf, shell: &mut Shell) {

@@ -115,6 +115,8 @@ impl App {
         self.editor.finish_stroke(&mut self.history);
         self.history.snapshot(&self.doc);
         let name = path.file_stem().unwrap_or_default().to_string_lossy();
+        // Larger pictures are scaled down, so that none of them is cut off.
+        let image = image.fitted(self.doc.width, self.doc.height);
         self.doc.add_layer(&name).raster.blit(&image);
         self.editor.invalidate();
         Ok(())
@@ -344,6 +346,10 @@ impl PixelApp for App {
         let name = self.project_path.as_ref().and_then(|p| p.file_stem());
         let name = name.map_or("untitled".into(), |n| n.to_string_lossy());
         self.project(&name).into_iter().collect()
+    }
+
+    fn output_picture(&mut self) -> Option<pixel_renderer::Raster> {
+        Some(self.doc.flatten())
     }
 
     fn file_chosen(&mut self, tag: &str, path: PathBuf, shell: &mut Shell) {

@@ -440,5 +440,7 @@
   "Title": "Titel",
   "One “label: number” per line": "Je Zeile „Name: Zahl“",
   "Text; start a line with - for a bullet": "Text; mit - beginnt ein Aufzählungspunkt",
-  "Export PDF…": "PDF exportieren…"
+  "Export PDF…": "PDF exportieren…",
+  "Send to": "Senden an",
+  "There is nothing to send yet": "Noch nichts zum Senden"
 }

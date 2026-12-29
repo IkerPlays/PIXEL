@@ -440,5 +440,7 @@
   "Title": "タイトル",
   "One “label: number” per line": "1 行に「名前: 数値」",
   "Text; start a line with - for a bullet": "本文。- で始めると箇条書き",
-  "Export PDF…": "PDF を書き出す…"
+  "Export PDF…": "PDF を書き出す…",
+  "Send to": "送る",
+  "There is nothing to send yet": "送るものがまだありません"
 }

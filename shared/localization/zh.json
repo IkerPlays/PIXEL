@@ -440,5 +440,7 @@
   "Title": "标题",
   "One “label: number” per line": "每行一个“名称: 数值”",
   "Text; start a line with - for a bullet": "正文；以 - 开头为列表项",
-  "Export PDF…": "导出 PDF…"
+  "Export PDF…": "导出 PDF…",
+  "Send to": "发送到",
+  "There is nothing to send yet": "还没有可发送的内容"
 }

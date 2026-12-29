@@ -440,5 +440,7 @@
   "Title": "Titolo",
   "One “label: number” per line": "Un “nome: numero” per riga",
   "Text; start a line with - for a bullet": "Testo; inizia con - per un elenco",
-  "Export PDF…": "Esporta PDF…"
+  "Export PDF…": "Esporta PDF…",
+  "Send to": "Invia a",
+  "There is nothing to send yet": "Non c’è ancora nulla da inviare"
 }

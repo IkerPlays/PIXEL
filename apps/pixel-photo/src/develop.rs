@@ -244,33 +244,3 @@ pub fn histogram(image: &Raster) -> [f32; 64] {
     let tallest = bins.iter().copied().max().unwrap_or(0).max(1);
     bins.map(|b| (b as f32 / tallest as f32).sqrt())
 }
-
-/// A copy no larger than `side` on its longest edge, for editing quickly.
-pub fn shrink(source: &Raster, side: usize) -> Raster {
-    let longest = source.width.max(source.height);
-    if longest <= side {
-        return source.clone();
-    }
-    let w = (source.width * side / longest).max(1);
-    let h = (source.height * side / longest).max(1);
-    let mut out = Raster::new(w, h);
-    for y in 0..h {
-        for x in 0..w {
-            // The average of the block of pixels each new one stands for.
-            let (x0, x1) = (x * source.width / w, (x + 1) * source.width / w);
-            let (y0, y1) = (y * source.height / h, (y + 1) * source.height / h);
-            let mut sum = [0u32; 4];
-            let mut count = 0;
-            for sy in y0..y1.max(y0 + 1) {
-                for sx in x0..x1.max(x0 + 1) {
-                    for (s, v) in sum.iter_mut().zip(source.pixel(sx, sy)) {
-                        *s += u32::from(v);
-                    }
-                    count += 1;
-                }
-            }
-            out.set_pixel(x, y, sum.map(|s| (s / count) as u8));
-        }
-    }
-    out
-}

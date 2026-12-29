@@ -440,5 +440,7 @@
   "Title": "Title",
   "One “label: number” per line": "One “label: number” per line",
   "Text; start a line with - for a bullet": "Text; start a line with - for a bullet",
-  "Export PDF…": "Export PDF…"
+  "Export PDF…": "Export PDF…",
+  "Send to": "Send to",
+  "There is nothing to send yet": "There is nothing to send yet"
 }

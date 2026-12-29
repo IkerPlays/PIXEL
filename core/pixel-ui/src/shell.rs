@@ -51,6 +51,10 @@ pub trait PixelApp: 'static {
     fn snapshots(&mut self) -> Vec<pixel_project::Project> {
         Vec::new()
     }
+    /// The work on screen as a picture, to hand over to another application.
+    fn output_picture(&mut self) -> Option<pixel_renderer::Raster> {
+        None
+    }
     /// A file chosen in a dialog (`tag` identifies the request).
     fn file_chosen(&mut self, tag: &str, path: PathBuf, shell: &mut Shell);
     /// A file dropped on the window.

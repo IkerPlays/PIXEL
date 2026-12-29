@@ -275,6 +275,10 @@ impl PixelApp for App {
         self.project(&name).into_iter().collect()
     }
 
+    fn output_picture(&mut self) -> Option<pixel_renderer::Raster> {
+        self.code.picture().ok()
+    }
+
     fn file_chosen(&mut self, tag: &str, path: PathBuf, shell: &mut Shell) {
         match tag {
             "open" => {

@@ -70,6 +70,36 @@ impl Raster {
             })
     }
 
+    /// A copy made smaller, if needed, to fit in `width` × `height` keeping its
+    /// shape. Each new pixel is the average of the ones it stands for.
+    pub fn fitted(&self, width: usize, height: usize) -> Raster {
+        if self.width <= width && self.height <= height {
+            return self.clone();
+        }
+        let scale = (width as f64 / self.width as f64).min(height as f64 / self.height as f64);
+        let w = ((self.width as f64 * scale).round() as usize).clamp(1, width.max(1));
+        let h = ((self.height as f64 * scale).round() as usize).clamp(1, height.max(1));
+        let mut out = Raster::new(w, h);
+        for y in 0..h {
+            for x in 0..w {
+                let (x0, x1) = (x * self.width / w, (x + 1) * self.width / w);
+                let (y0, y1) = (y * self.height / h, (y + 1) * self.height / h);
+                let mut sum = [0u32; 4];
+                let mut count = 0;
+                for sy in y0..y1.max(y0 + 1) {
+                    for sx in x0..x1.max(x0 + 1) {
+                        for (s, v) in sum.iter_mut().zip(self.pixel(sx, sy)) {
+                            *s += u32::from(v);
+                        }
+                        count += 1;
+                    }
+                }
+                out.set_pixel(x, y, sum.map(|s| (s / count) as u8));
+            }
+        }
+        out
+    }
+
     pub fn full_rect(&self) -> Rect {
         Rect {
             x0: 0,

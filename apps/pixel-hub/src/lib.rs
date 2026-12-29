@@ -223,6 +223,62 @@ impl App {
         shell.restyle();
     }
 
+    /// Where the current application's picture can go.
+    fn destinations(&self) -> impl Iterator<Item = (Screen, &'static str)> {
+        const SENDERS: [Screen; 7] = [
+            Screen::Draw,
+            Screen::Vector,
+            Screen::Photo,
+            Screen::Slides,
+            Screen::Qr,
+            Screen::Motion,
+            Screen::Model,
+        ];
+        let from = self.screen;
+        [
+            (Screen::Draw, pixel_draw::INFO.name),
+            (Screen::Photo, pixel_photo::INFO.name),
+            (Screen::Video, pixel_video::INFO.name),
+            (Screen::Motion, pixel_motion::INFO.name),
+            (Screen::Slides, pixel_slides::INFO.name),
+            (Screen::Notes, pixel_notes::INFO.name),
+            (Screen::Assets, pixel_assets::INFO.name),
+        ]
+        .into_iter()
+        .filter(move |(to, _)| SENDERS.contains(&from) && *to != from)
+    }
+
+    /// StudioLink: hands the picture on screen to another application and goes
+    /// there. The file stays in `folder`, since some applications only link it.
+    pub fn send_to(&mut self, to: Screen, folder: &Path, shell: &mut Shell) {
+        let from = self.current().map_or("pixel", |app| app.info().id);
+        let Some(picture) = self.current_mut().and_then(|app| app.output_picture()) else {
+            return shell.error("There is nothing to send yet");
+        };
+        let mut number = 1;
+        let path = loop {
+            let path = folder.join(format!("{from}-{number}.png"));
+            if !path.exists() {
+                break path;
+            }
+            number += 1;
+        };
+        let written = std::fs::create_dir_all(folder)
+            .map_err(pixel_core::Error::from)
+            .and_then(|()| pixel_media::images::save_png(&picture, &path));
+        if let Err(e) = written {
+            return shell.error(e);
+        }
+        self.go(to, shell);
+        // A slide of its own, so that nothing on the current one is replaced.
+        if to == Screen::Slides {
+            self.slides.add(false);
+        }
+        if let Some(app) = self.current_mut() {
+            app.file_dropped(path, shell);
+        }
+    }
+
     fn remember(&mut self, path: &Path, shell: &mut Shell) {
         let path = path.with_extension("pixel");
         if !path.is_file() {
@@ -396,6 +452,19 @@ impl PixelApp for App {
         if let Some(app) = self.current_mut() {
             app.menus(ui, shell);
         }
+        let destinations: Vec<_> = self.destinations().collect();
+        if destinations.is_empty() {
+            return;
+        }
+        ui.menu_button(shell.t("Send to"), |ui| {
+            for (to, name) in destinations {
+                if ui.button(name).clicked() {
+                    let folder = pixel_platform::config_dir().join("studiolink");
+                    self.send_to(to, &folder, shell);
+                    ui.close();
+                }
+            }
+        });
     }
 
     fn workspace(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {

@@ -2744,6 +2744,7 @@ dependencies = [
  "pixel-motion",
  "pixel-notes",
  "pixel-photo",
+ "pixel-platform",
  "pixel-project",
  "pixel-qr",
  "pixel-recovery",

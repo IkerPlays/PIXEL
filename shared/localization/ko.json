@@ -440,5 +440,7 @@
   "Title": "제목",
   "One “label: number” per line": "한 줄에 “이름: 숫자”",
   "Text; start a line with - for a bullet": "본문. -로 시작하면 글머리 기호",
-  "Export PDF…": "PDF 내보내기…"
+  "Export PDF…": "PDF 내보내기…",
+  "Send to": "보내기",
+  "There is nothing to send yet": "아직 보낼 것이 없습니다"
 }

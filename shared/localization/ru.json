@@ -440,5 +440,7 @@
   "Title": "Название",
   "One “label: number” per line": "В строке «название: число»",
   "Text; start a line with - for a bullet": "Текст; начните строку с - для пункта",
-  "Export PDF…": "Экспорт PDF…"
+  "Export PDF…": "Экспорт PDF…",
+  "Send to": "Отправить в",
+  "There is nothing to send yet": "Пока нечего отправлять"
 }

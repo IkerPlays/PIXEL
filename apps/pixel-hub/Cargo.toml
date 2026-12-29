@@ -18,6 +18,7 @@ pixel-core.workspace = true
 pixel-ui.workspace = true
 egui.workspace = true
 pixel-media.workspace = true
+pixel-platform.workspace = true
 pixel-project.workspace = true
 pixel-video = { path = "../pixel-video", default-features = false }
 pixel-motion = { path = "../pixel-motion", default-features = false }

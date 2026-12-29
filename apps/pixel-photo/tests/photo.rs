@@ -1,4 +1,4 @@
-use pixel_photo::develop::{histogram, shrink, Crop, Settings};
+use pixel_photo::develop::{histogram, Crop, Settings};
 use pixel_photo::App;
 use pixel_renderer::Raster;
 use pixel_ui::testing::Harness;
@@ -49,7 +49,8 @@ fn turning_and_cropping() {
     .apply(&source);
     assert_eq!((right.width, right.height), (20, 20));
     assert_eq!(right.pixel(0, 0), [200, 120, 60, 255]);
-    assert_eq!(shrink(&source, 10).width, 10);
+    let small = source.fitted(10, 10);
+    assert_eq!((small.width, small.height), (10, 5));
     assert!(histogram(&source).contains(&1.0));
 }
 

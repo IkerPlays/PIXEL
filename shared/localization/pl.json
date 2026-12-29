@@ -440,5 +440,7 @@
   "Title": "Tytuł",
   "One “label: number” per line": "W każdym wierszu „nazwa: liczba”",
   "Text; start a line with - for a bullet": "Tekst; zacznij od -, by dodać punkt",
-  "Export PDF…": "Eksportuj PDF…"
+  "Export PDF…": "Eksportuj PDF…",
+  "Send to": "Wyślij do",
+  "There is nothing to send yet": "Nie ma jeszcze czego wysłać"
 }

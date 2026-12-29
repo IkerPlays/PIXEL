@@ -440,5 +440,7 @@
   "Title": "Başlık",
   "One “label: number” per line": "Her satıra “ad: sayı”",
   "Text; start a line with - for a bullet": "Metin; madde için satıra - ile başlayın",
-  "Export PDF…": "PDF dışa aktar…"
+  "Export PDF…": "PDF dışa aktar…",
+  "Send to": "Gönder",
+  "There is nothing to send yet": "Henüz gönderilecek bir şey yok"
 }

@@ -998,6 +998,16 @@ impl PixelApp for App {
         self.project(&name).into_iter().collect()
     }
 
+    fn output_picture(&mut self) -> Option<pixel_renderer::Raster> {
+        Some(render::photo(
+            &self.scene,
+            &self.camera,
+            1920,
+            1080,
+            self.time,
+        ))
+    }
+
     fn file_chosen(&mut self, tag: &str, path: PathBuf, shell: &mut Shell) {
         let written = |result: std::io::Result<()>, path: &Path, shell: &mut Shell| match result {
             Ok(()) => {
