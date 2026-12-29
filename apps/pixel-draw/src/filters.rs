@@ -18,6 +18,21 @@ const BUNDLED: &[(&str, &str, &str)] = &[
         include_str!("../../../plugins/examples/grayscale/plugin.toml"),
         include_str!("../../../plugins/examples/grayscale/filter.wat"),
     ),
+    (
+        "sepia",
+        include_str!("../../../plugins/examples/sepia/plugin.toml"),
+        include_str!("../../../plugins/examples/sepia/filter.wat"),
+    ),
+    (
+        "threshold",
+        include_str!("../../../plugins/examples/threshold/plugin.toml"),
+        include_str!("../../../plugins/examples/threshold/filter.wat"),
+    ),
+    (
+        "posterize",
+        include_str!("../../../plugins/examples/posterize/plugin.toml"),
+        include_str!("../../../plugins/examples/posterize/filter.wat"),
+    ),
 ];
 
 #[derive(Default)]

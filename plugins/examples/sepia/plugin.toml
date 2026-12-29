@@ -1,0 +1,8 @@
+id = "org.pixel.sepia"
+name = "Sepia"
+version = "1.0.0"
+api = "^1.0"
+description = "Warm brown tones."
+entry = "filter.wat"
+apps = ["pixel-draw"]
+permissions = ["image"]

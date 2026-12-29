@@ -316,5 +316,12 @@
   "Load font…": "Wczytaj czcionkę…",
   "Speed": "Szybkość",
   "Version": "Wersja",
-  "Radial": "Promienisty"
+  "Radial": "Promienisty",
+  "Rotate left": "Obróć w lewo",
+  "Rotate right": "Obróć w prawo",
+  "Flip canvas": "Odbij płótno",
+  "Pyramid": "Ostrosłup",
+  "Prism": "Graniastosłup",
+  "Capsule": "Kapsuła",
+  "Delete and close gap": "Usuń i zamknij lukę"
 }

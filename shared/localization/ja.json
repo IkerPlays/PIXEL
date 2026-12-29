@@ -316,5 +316,12 @@
   "Load font…": "フォントを読み込む…",
   "Speed": "速度",
   "Version": "バージョン",
-  "Radial": "放射状"
+  "Radial": "放射状",
+  "Rotate left": "左に回転",
+  "Rotate right": "右に回転",
+  "Flip canvas": "キャンバスを反転",
+  "Pyramid": "ピラミッド",
+  "Prism": "角柱",
+  "Capsule": "カプセル",
+  "Delete and close gap": "削除して詰める"
 }

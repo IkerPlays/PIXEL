@@ -316,5 +316,12 @@
   "Load font…": "Load font…",
   "Speed": "Speed",
   "Version": "Version",
-  "Radial": "Radial"
+  "Radial": "Radial",
+  "Rotate left": "Rotate left",
+  "Rotate right": "Rotate right",
+  "Flip canvas": "Flip canvas",
+  "Pyramid": "Pyramid",
+  "Prism": "Prism",
+  "Capsule": "Capsule",
+  "Delete and close gap": "Delete and close gap"
 }

@@ -1,0 +1,8 @@
+id = "org.pixel.posterize"
+name = "Posterize"
+version = "1.0.0"
+api = "^1.0"
+description = "Four levels per colour channel."
+entry = "filter.wat"
+apps = ["pixel-draw"]
+permissions = ["image"]

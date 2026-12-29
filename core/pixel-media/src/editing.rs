@@ -163,6 +163,26 @@ impl Session {
         }
     }
 
+    /// Deletes the selected clip and pulls the later ones of its track back.
+    pub fn ripple_delete(&mut self) {
+        if let Some((track, clip)) = self.selected.take() {
+            self.edit(|s| {
+                let Some(t) = s.timeline.tracks.get_mut(track) else {
+                    return;
+                };
+                if clip >= t.clips.len() {
+                    return;
+                }
+                let gone = t.clips.remove(clip);
+                for other in &mut t.clips {
+                    if other.start >= gone.end() - 1e-6 {
+                        other.start -= gone.length();
+                    }
+                }
+            });
+        }
+    }
+
     pub fn duplicate(&mut self) {
         if let Some((track, clip)) = self.selected {
             self.edit(|s| {

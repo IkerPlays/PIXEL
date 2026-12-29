@@ -80,6 +80,7 @@ impl TimelineView {
     pub fn clip_properties(&mut self, ui: &mut egui::Ui, session: &mut Session, shell: &Shell) {
         let before = session.timeline.clone();
         let mut speed = None;
+        let mut close_gap = false;
         let clip = session
             .selected
             .and_then(|(t, c)| session.timeline.tracks.get_mut(t)?.clips.get_mut(c));
@@ -149,6 +150,7 @@ impl TimelineView {
                     speed = Some(f64::from(times));
                 }
             }
+            close_gap = ui.button(shell.t("Delete and close gap")).clicked();
             let longest = clip.length().min(10.0) as f32;
             for (label, value) in [
                 ("Fade in", &mut clip.fade_in),
@@ -167,6 +169,10 @@ impl TimelineView {
                     *value = f64::from(seconds);
                 }
             }
+        }
+        if close_gap {
+            session.ripple_delete();
+            return;
         }
         // Applied to the whole track, so that the following clips move along.
         if let (Some(speed), Some((t, c))) = (speed, session.selected) {

@@ -232,6 +232,22 @@ impl PixelApp for App {
                 .layers_panel(ui, shell, &mut self.doc, &mut self.history),
             _ => {
                 ui.label(format!("{} × {} px", self.doc.width, self.doc.height));
+                ui.horizontal_wrapped(|ui| {
+                    type Turn = fn(&mut pixel_renderer::Document);
+                    let turns: [(&str, Turn); 3] = [
+                        ("Rotate left", |d| d.rotate(false)),
+                        ("Rotate right", |d| d.rotate(true)),
+                        ("Flip canvas", pixel_renderer::Document::mirror),
+                    ];
+                    for (label, turn) in turns {
+                        if ui.button(shell.t(label)).clicked() {
+                            self.editor.finish_stroke(&mut self.history);
+                            self.history.snapshot(&self.doc);
+                            turn(&mut self.doc);
+                            self.editor.invalidate();
+                        }
+                    }
+                });
                 if ui.button(shell.t("Resize canvas")).clicked() {
                     self.dialog = Some(CanvasDialog {
                         width: self.doc.width,

@@ -143,3 +143,13 @@ fn a_mirrored_copy_reflects_every_vertex() {
         assert!(diff < 1e-3, "{p:?} {q:?}");
     }
 }
+
+#[test]
+fn every_primitive_is_a_valid_mesh_inside_its_box() {
+    for primitive in pixel_3d::mesh::Primitive::ALL {
+        let mesh = primitive.mesh();
+        assert!(mesh.valid() && !mesh.faces.is_empty(), "{primitive:?}");
+        let inside = mesh.vertices.iter().flatten().all(|v| v.abs() <= 1.41);
+        assert!(inside, "{primitive:?}");
+    }
+}

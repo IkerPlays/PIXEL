@@ -316,5 +316,12 @@
   "Load font…": "Charger une police…",
   "Speed": "Vitesse",
   "Version": "Version",
-  "Radial": "Radial"
+  "Radial": "Radial",
+  "Rotate left": "Pivoter à gauche",
+  "Rotate right": "Pivoter à droite",
+  "Flip canvas": "Retourner la toile",
+  "Pyramid": "Pyramide",
+  "Prism": "Prisme",
+  "Capsule": "Capsule",
+  "Delete and close gap": "Supprimer et combler"
 }

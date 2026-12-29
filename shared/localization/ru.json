@@ -316,5 +316,12 @@
   "Load font…": "Загрузить шрифт…",
   "Speed": "Скорость",
   "Version": "Версия",
-  "Radial": "Радиальный"
+  "Radial": "Радиальный",
+  "Rotate left": "Повернуть влево",
+  "Rotate right": "Повернуть вправо",
+  "Flip canvas": "Отразить холст",
+  "Pyramid": "Пирамида",
+  "Prism": "Призма",
+  "Capsule": "Капсула",
+  "Delete and close gap": "Удалить и сдвинуть"
 }

@@ -11,7 +11,7 @@ fn examples() -> Registry {
 #[test]
 fn example_plugins_run() {
     let mut reg = examples();
-    assert_eq!(reg.for_app("pixel-draw").count(), 2);
+    assert_eq!(reg.for_app("pixel-draw").count(), 5);
     let mut pixels = vec![10, 20, 30, 200, 0, 0, 0, 255];
     reg.load("org.pixel.invert")
         .unwrap()
@@ -50,4 +50,24 @@ fn sandbox_rejects_imports_endless_loops_and_missing_permission() {
     assert!(p.apply_image(&mut px, 1, 1).is_err());
     let mut p = Plugin::load(manifest(""), spin.as_bytes(), limits).unwrap();
     assert!(p.apply_image(&mut px, 1, 1).is_err());
+}
+
+#[test]
+fn every_example_filter_runs_and_keeps_alpha() {
+    let mut reg = Registry::default();
+    reg.discover(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/examples"));
+    assert!(reg.problems.is_empty(), "{:?}", reg.problems);
+    let ids: Vec<String> = reg
+        .for_app("pixel-draw")
+        .map(|d| d.manifest.id.clone())
+        .collect();
+    assert_eq!(ids.len(), 5);
+    for id in ids {
+        let mut pixels = vec![200, 120, 40, 77, 10, 20, 30, 255];
+        reg.load(&id)
+            .unwrap()
+            .apply_image(&mut pixels, 2, 1)
+            .unwrap();
+        assert_eq!((pixels[3], pixels[7]), (77, 255), "{id}");
+    }
 }

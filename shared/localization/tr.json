@@ -316,5 +316,12 @@
   "Load font…": "Yazı tipi yükle…",
   "Speed": "Hız",
   "Version": "Sürüm",
-  "Radial": "Dairesel"
+  "Radial": "Dairesel",
+  "Rotate left": "Sola döndür",
+  "Rotate right": "Sağa döndür",
+  "Flip canvas": "Tuvali çevir",
+  "Pyramid": "Piramit",
+  "Prism": "Prizma",
+  "Capsule": "Kapsül",
+  "Delete and close gap": "Sil ve boşluğu kapat"
 }

@@ -316,5 +316,12 @@
   "Load font…": "글꼴 불러오기…",
   "Speed": "속도",
   "Version": "버전",
-  "Radial": "방사형"
+  "Radial": "방사형",
+  "Rotate left": "왼쪽으로 회전",
+  "Rotate right": "오른쪽으로 회전",
+  "Flip canvas": "캔버스 뒤집기",
+  "Pyramid": "피라미드",
+  "Prism": "각기둥",
+  "Capsule": "캡슐",
+  "Delete and close gap": "삭제하고 간격 좁히기"
 }

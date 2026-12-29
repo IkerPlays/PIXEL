@@ -1,0 +1,8 @@
+id = "org.pixel.threshold"
+name = "Black and white"
+version = "1.0.0"
+api = "^1.0"
+description = "Only pure black and pure white."
+entry = "filter.wat"
+apps = ["pixel-draw"]
+permissions = ["image"]

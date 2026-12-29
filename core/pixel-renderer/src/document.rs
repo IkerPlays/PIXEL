@@ -120,6 +120,36 @@ impl Document {
         }
     }
 
+    /// Turns the whole canvas a quarter turn.
+    pub fn rotate(&mut self, clockwise: bool) {
+        let (width, height) = (self.width, self.height);
+        for layer in &mut self.layers {
+            let mut turned = Raster::new(height, width);
+            for y in 0..height {
+                for x in 0..width {
+                    let (nx, ny) = if clockwise {
+                        (height - 1 - y, x)
+                    } else {
+                        (y, width - 1 - x)
+                    };
+                    turned.set_pixel(nx, ny, layer.raster.pixel(x, y));
+                }
+            }
+            layer.raster = turned;
+        }
+        (self.width, self.height) = (height, width);
+    }
+
+    /// Mirrors every layer left to right.
+    pub fn mirror(&mut self) {
+        let active = self.active;
+        for index in 0..self.layers.len() {
+            self.active = index;
+            self.flip_active(true);
+        }
+        self.active = active;
+    }
+
     /// Moves the active layer up (`+1`) or down (`-1`).
     pub fn move_active(&mut self, delta: isize) {
         let target = self.active as isize + delta;
@@ -380,6 +410,17 @@ impl Stroke {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_quarter_turn_swaps_the_sides_and_undoes() {
+        let mut doc = Document::new(5, 3);
+        doc.layers[0].raster.set_pixel(0, 0, [1, 2, 3, 255]);
+        doc.rotate(true);
+        assert_eq!((doc.width, doc.height), (3, 5));
+        assert_eq!(doc.layers[0].raster.pixel(2, 0), [1, 2, 3, 255]);
+        doc.rotate(false);
+        assert_eq!(doc.layers[0].raster.pixel(0, 0), [1, 2, 3, 255]);
+    }
 
     #[test]
     fn flipping_moves_pixels_to_the_other_side() {

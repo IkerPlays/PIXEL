@@ -23,16 +23,22 @@ pub enum Primitive {
     Cylinder,
     Cone,
     Torus,
+    Pyramid,
+    Prism,
+    Capsule,
 }
 
 impl Primitive {
-    pub const ALL: [Primitive; 6] = [
+    pub const ALL: [Primitive; 9] = [
         Primitive::Cube,
         Primitive::Plane,
         Primitive::Sphere,
         Primitive::Cylinder,
         Primitive::Cone,
         Primitive::Torus,
+        Primitive::Pyramid,
+        Primitive::Prism,
+        Primitive::Capsule,
     ];
 
     pub fn label(self) -> &'static str {
@@ -43,6 +49,9 @@ impl Primitive {
             Primitive::Cylinder => "Cylinder",
             Primitive::Cone => "Cone",
             Primitive::Torus => "Torus",
+            Primitive::Pyramid => "Pyramid",
+            Primitive::Prism => "Prism",
+            Primitive::Capsule => "Capsule",
         }
     }
 
@@ -84,6 +93,19 @@ impl Primitive {
                     })
                     .collect::<Vec<_>>(),
                 32,
+            ),
+            Primitive::Pyramid => revolve(&[(0.0, 1.0), (1.4, -1.0), (0.0, -1.0)], 4),
+            Primitive::Prism => revolve(&[(0.0, 1.0), (1.0, 1.0), (1.0, -1.0), (0.0, -1.0)], 6),
+            // Two half spheres joined by a straight side.
+            Primitive::Capsule => revolve(
+                &(0..=13)
+                    .map(|i| {
+                        let top = i <= 6;
+                        let a = PI * (if top { i } else { i - 1 }) as f32 / 12.0;
+                        (0.7 * a.sin(), 0.7 * a.cos() + if top { 0.5 } else { -0.5 })
+                    })
+                    .collect::<Vec<_>>(),
+                24,
             ),
         }
     }
