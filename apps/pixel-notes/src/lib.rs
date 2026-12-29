@@ -96,6 +96,20 @@ impl App {
         *self.body() = body;
     }
 
+    /// Opens the note with this title, writing it first if there is none.
+    pub fn follow(&mut self, title: &str) {
+        let wanted = title.to_lowercase();
+        let found = self
+            .book
+            .notes
+            .iter()
+            .position(|n| n.title().to_lowercase() == wanted);
+        match found {
+            Some(index) => self.open_note(index),
+            None => self.new_note(format!("# {title}\n\n")),
+        }
+    }
+
     pub fn delete_note(&mut self) {
         self.book.notes.remove(self.current);
         if self.book.notes.is_empty() {
@@ -301,8 +315,10 @@ impl App {
                     .show(ui, |ui| {
                         let blocks = markdown::parse(&self.note().body);
                         let clicked = view::show(ui, &blocks, &self.book, &mut self.pictures);
-                        if let Some(at) = clicked {
-                            edit::toggle_task(self.body(), at);
+                        match clicked {
+                            Some(view::Clicked::Task(at)) => edit::toggle_task(self.body(), at),
+                            Some(view::Clicked::Note(title)) => self.follow(&title),
+                            None => {}
                         }
                     });
             });

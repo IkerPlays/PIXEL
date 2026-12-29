@@ -18,6 +18,25 @@ fn formatting_wraps_prefixes_and_undoes_itself() {
 }
 
 #[test]
+fn double_brackets_link_to_notes() {
+    let blocks = markdown::parse("see [[Shopping]] and `[[code]]` [[ ]]");
+    let Block::Paragraph { spans, .. } = &blocks[0] else {
+        panic!("{blocks:?}");
+    };
+    let links: Vec<&str> = spans.iter().filter_map(|s| s.link.as_deref()).collect();
+    assert_eq!(links, ["note:Shopping"]);
+    let text: String = spans.iter().map(|s| s.text.as_str()).collect();
+    assert_eq!(text, "see Shopping and [[code]] [[ ]]");
+
+    let mut app = App::default();
+    app.new_note("# Home".into());
+    app.follow("Shopping");
+    assert_eq!(app.note().title(), "Shopping");
+    app.follow("home");
+    assert_eq!(app.note().title(), "Home");
+}
+
+#[test]
 fn tasks_can_be_ticked_from_the_preview() {
     let mut text = "# T\n\n- [ ] milk\n- [x] bread".to_owned();
     let tasks: Vec<(bool, usize)> = markdown::parse(&text)

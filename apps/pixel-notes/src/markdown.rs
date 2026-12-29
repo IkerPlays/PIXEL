@@ -80,7 +80,7 @@ impl Builder {
         if self.spans.is_empty() && self.marker.is_none() {
             return;
         }
-        let spans = std::mem::take(&mut self.spans);
+        let spans = note_links(std::mem::take(&mut self.spans));
         let block = if let Some(level) = self.heading {
             Block::Heading(level, spans)
         } else if let Some(marker) = self.marker.take() {
@@ -177,7 +177,7 @@ pub fn parse(source: &str) -> Vec<Block> {
                 TagEnd::Strikethrough => b.style.strike = false,
                 TagEnd::Link => b.style.link = None,
                 TagEnd::TableCell => {
-                    let cell = std::mem::take(&mut b.spans);
+                    let cell = note_links(std::mem::take(&mut b.spans));
                     if let Some(row) = b.table.last_mut() {
                         row.push(cell);
                     }
@@ -205,6 +205,62 @@ pub fn parse(source: &str) -> Vec<Block> {
     }
     b.flush();
     b.blocks
+}
+
+/// How the link of a `[[Title]]` starts.
+pub const NOTE_LINK: &str = "note:";
+
+/// Turns `[[Title]]` into a link to the note with that title. Code is left alone.
+fn note_links(spans: Vec<Span>) -> Vec<Span> {
+    // The parser hands brackets over one by one: put equal neighbours back together.
+    let mut joined: Vec<Span> = Vec::new();
+    for span in spans {
+        match joined.last_mut() {
+            Some(last) if same_style(last, &span) => last.text.push_str(&span.text),
+            _ => joined.push(span),
+        }
+    }
+    let mut out = Vec::new();
+    for span in joined {
+        if span.code || span.link.is_some() {
+            out.push(span);
+            continue;
+        }
+        let piece = |text: &str, link: Option<String>| Span {
+            text: text.to_owned(),
+            link,
+            ..span.clone()
+        };
+        let mut rest = span.text.as_str();
+        while let Some((before, after)) = rest.split_once("[[") {
+            let Some((title, tail)) = after.split_once("]]") else {
+                break;
+            };
+            if title.trim().is_empty() || title.contains('[') {
+                out.push(piece(&format!("{before}[["), None));
+                rest = after;
+                continue;
+            }
+            if !before.is_empty() {
+                out.push(piece(before, None));
+            }
+            let link = format!("{NOTE_LINK}{}", title.trim());
+            out.push(piece(title.trim(), Some(link)));
+            rest = tail;
+        }
+        if !rest.is_empty() {
+            out.push(piece(rest, None));
+        }
+    }
+    out
+}
+
+fn same_style(a: &Span, b: &Span) -> bool {
+    a.bold == b.bold
+        && a.italic == b.italic
+        && a.code == b.code
+        && a.strike == b.strike
+        && a.link == b.link
 }
 
 /// Links that are safe to follow from a page or from the preview.

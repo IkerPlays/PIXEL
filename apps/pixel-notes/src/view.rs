@@ -1,15 +1,30 @@
 //! Draws parsed Markdown.
 
 use crate::doc::Notebook;
-use crate::markdown::{web_link, Block, Marker, Span};
+use crate::markdown::{web_link, Block, Marker, Span, NOTE_LINK};
 use egui::{RichText, Ui};
 use pixel_ui::theme::strong_family;
 use std::collections::HashMap;
 
+/// What was clicked in the preview.
+pub enum Clicked {
+    /// A task box, by where it is in the source.
+    Task(usize),
+    /// A `[[Title]]` link.
+    Note(String),
+}
+
 /// Decoded pictures, by attachment name; `None` for files that are not pictures.
 pub type Pictures = HashMap<String, Option<egui::TextureHandle>>;
 
-fn spans(ui: &mut Ui, spans: &[Span], size: f32, strong: bool, wrap: bool) {
+fn spans(
+    ui: &mut Ui,
+    spans: &[Span],
+    size: f32,
+    strong: bool,
+    wrap: bool,
+    clicked: &mut Option<Clicked>,
+) {
     let draw = |ui: &mut Ui| {
         if !wrap {
             // Table columns take the width of their words.
@@ -34,6 +49,12 @@ fn spans(ui: &mut Ui, spans: &[Span], size: f32, strong: bool, wrap: bool) {
                 Some(url) if web_link(url) => {
                     let color = ui.visuals().selection.stroke.color;
                     ui.hyperlink_to(text.color(color).underline(), url);
+                }
+                Some(url) if url.starts_with(NOTE_LINK) => {
+                    let color = ui.visuals().selection.stroke.color;
+                    if ui.link(text.color(color)).clicked() {
+                        *clicked = Some(Clicked::Note(url[NOTE_LINK.len()..].to_owned()));
+                    }
                 }
                 _ => {
                     ui.label(text);
@@ -68,26 +89,26 @@ fn picture(ui: &mut Ui, book: &Notebook, pictures: &mut Pictures, name: &str, al
     }
 }
 
-/// Returns where the ticked task box is in the source, if one was clicked.
+/// Returns what was clicked, if anything.
 pub fn show(
     ui: &mut Ui,
     blocks: &[Block],
     book: &Notebook,
     pictures: &mut Pictures,
-) -> Option<usize> {
-    let mut toggled = None;
+) -> Option<Clicked> {
+    let mut clicked = None;
     let body = egui::TextStyle::Body.resolve(ui.style()).size + 1.0;
     for (index, block) in blocks.iter().enumerate() {
         ui.push_id(index, |ui| match block {
             Block::Heading(level, content) => {
                 ui.add_space(6.0);
                 let size = body + [13.0, 7.0, 3.0][usize::from(*level - 1)];
-                spans(ui, content, size, true, true);
+                spans(ui, content, size, true, true, &mut clicked);
             }
             Block::Paragraph {
                 spans: content,
                 quoted: false,
-            } => spans(ui, content, body, false, true),
+            } => spans(ui, content, body, false, true, &mut clicked),
             Block::Paragraph {
                 spans: content,
                 quoted: true,
@@ -98,7 +119,7 @@ pub fn show(
                         left: 14,
                         ..Default::default()
                     })
-                    .show(ui, |ui| spans(ui, content, body, false, true))
+                    .show(ui, |ui| spans(ui, content, body, false, true, &mut clicked))
                     .response;
                 let bar = response.rect.with_max_x(response.rect.left() + 3.0);
                 ui.painter().rect_filled(bar, 1.5, accent);
@@ -120,11 +141,11 @@ pub fn show(
                         Marker::Task(done, at) => {
                             let mut checked = *done;
                             if ui.checkbox(&mut checked, "").changed() {
-                                toggled = Some(*at);
+                                clicked = Some(Clicked::Task(*at));
                             }
                         }
                     }
-                    ui.vertical(|ui| spans(ui, content, body, false, true));
+                    ui.vertical(|ui| spans(ui, content, body, false, true, &mut clicked));
                 });
             }
             Block::Code(code) => {
@@ -141,7 +162,7 @@ pub fn show(
                     .show(ui, |ui| {
                         for (r, row) in rows.iter().enumerate() {
                             for cell in row {
-                                spans(ui, cell, body, r == 0, false);
+                                spans(ui, cell, body, r == 0, false, &mut clicked);
                             }
                             ui.end_row();
                         }
@@ -152,5 +173,5 @@ pub fn show(
             }
         });
     }
-    toggled
+    clicked
 }
