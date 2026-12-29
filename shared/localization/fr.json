@@ -589,5 +589,7 @@
   "The key is not saved.": "La clé n’est pas enregistrée.",
   "Go live": "Passer en direct",
   "End stream": "Terminer le direct",
-  "Stream ended": "Direct terminé"
+  "Stream ended": "Direct terminé",
+  "Import DXF…": "Importer un DXF…",
+  "Shapes that could not be read:": "Formes non lues :"
 }

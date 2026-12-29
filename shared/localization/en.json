@@ -589,5 +589,7 @@
   "The key is not saved.": "The key is not saved.",
   "Go live": "Go live",
   "End stream": "End stream",
-  "Stream ended": "Stream ended"
+  "Stream ended": "Stream ended",
+  "Import DXF…": "Import DXF…",
+  "Shapes that could not be read:": "Shapes that could not be read:"
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 (in development)
+
+- CAD: import lines, circles and polylines from DXF.
+
 ## 0.2.0
 
 - `.pixel` files open in PIXEL Hub from the file manager (Linux packages, Windows installer, Android).

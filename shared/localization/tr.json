@@ -589,5 +589,7 @@
   "The key is not saved.": "Anahtar kaydedilmez.",
   "Go live": "Yayına başla",
   "End stream": "Yayını bitir",
-  "Stream ended": "Yayın bitti"
+  "Stream ended": "Yayın bitti",
+  "Import DXF…": "DXF içe aktar…",
+  "Shapes that could not be read:": "Okunamayan şekiller:"
 }

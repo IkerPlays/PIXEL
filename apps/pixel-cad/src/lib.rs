@@ -153,6 +153,24 @@ impl App {
         self.zoom = (view[0] / w).min(view[1] / h).clamp(0.05, 100.0);
     }
 
+    /// Adds the shapes of a DXF file to the current layer.
+    pub fn import_dxf(&mut self, path: &Path) -> Result<usize> {
+        if std::fs::metadata(path)?.len() > 16 << 20 {
+            return Err(Error::msg("the file is too large"));
+        }
+        // Old files are not always UTF-8; only names would be affected.
+        let text = String::from_utf8_lossy(&std::fs::read(path)?).into_owned();
+        let (shapes, skipped) = drawing::read_dxf(&text);
+        if shapes.is_empty() {
+            return Err(Error::msg("no lines or circles in the file"));
+        }
+        for shape in shapes {
+            self.add(shape);
+        }
+        self.fit([800.0, 600.0]);
+        Ok(skipped)
+    }
+
     fn project(&self, name: &str) -> Result<Project> {
         let mut project = Project::new(INFO.id, name);
         let json =
@@ -521,6 +539,10 @@ impl PixelApp for App {
                 ui.close();
             }
             ui.separator();
+            if ui.button(shell.t("Import DXF…")).clicked() {
+                shell.open("import", "Import DXF…", &["dxf"]);
+                ui.close();
+            }
             if ui.button(shell.t("Export DXF…")).clicked() {
                 shell.save("dxf", "Export DXF…", "drawing.dxf", &["dxf"]);
                 ui.close();
@@ -585,6 +607,14 @@ impl PixelApp for App {
                 let result = self.save_project(&path);
                 shell.report(result, "Project saved");
             }
+            "import" => match self.import_dxf(&path) {
+                Ok(0) => {}
+                Ok(skipped) => {
+                    let note = shell.t("Shapes that could not be read:");
+                    shell.info(format!("{note} {skipped}"));
+                }
+                Err(e) => shell.error(e),
+            },
             "dxf" | "svg" => {
                 let path = path.with_extension(tag);
                 let data = if tag == "dxf" {
@@ -605,6 +635,12 @@ impl PixelApp for App {
     fn file_dropped(&mut self, path: PathBuf, shell: &mut Shell) {
         match kind_of(&path) {
             MediaKind::Project => self.file_chosen("open", path, shell),
+            _ if path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("dxf")) =>
+            {
+                self.file_chosen("import", path, shell);
+            }
             _ => shell.error(format!("Unsupported file: {}", path.display())),
         }
     }

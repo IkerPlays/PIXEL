@@ -589,5 +589,7 @@
   "The key is not saved.": "キーは保存されません。",
   "Go live": "配信開始",
   "End stream": "配信終了",
-  "Stream ended": "配信が終了しました"
+  "Stream ended": "配信が終了しました",
+  "Import DXF…": "DXF を読み込む…",
+  "Shapes that could not be read:": "読み込めなかった図形："
 }

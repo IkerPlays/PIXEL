@@ -332,3 +332,82 @@ impl Drawing {
         out
     }
 }
+
+/// The lines, circles and polylines of an ASCII DXF file, and how many other
+/// entities were left out.
+pub fn read_dxf(text: &str) -> (Vec<Shape>, usize) {
+    let mut lines = text.lines().map(str::trim);
+    let mut pairs = Vec::new();
+    while let (Some(code), Some(value)) = (lines.next(), lines.next()) {
+        if let Ok(code) = code.parse::<i32>() {
+            pairs.push((code, value));
+        }
+    }
+    let mut shapes = Vec::new();
+    let mut skipped = 0;
+    let mut inside = false;
+    let mut i = 0;
+    while i < pairs.len() {
+        let (code, value) = pairs[i];
+        i += 1;
+        if code == 2 {
+            inside = value == "ENTITIES";
+        }
+        if code != 0 || !inside || value == "ENDSEC" {
+            if value == "ENDSEC" {
+                inside = false;
+            }
+            continue;
+        }
+        let end = pairs[i..]
+            .iter()
+            .position(|p| p.0 == 0)
+            .map_or(pairs.len(), |n| i + n);
+        let fields = &pairs[i..end];
+        let number = |wanted: i32| {
+            fields
+                .iter()
+                .find(|p| p.0 == wanted)
+                .and_then(|p| p.1.parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+        };
+        let point = |x, y| Some([number(x)?, number(y)?]);
+        match value {
+            "LINE" => match (point(10, 20), point(11, 21)) {
+                (Some(a), Some(b)) => shapes.push(Shape::Line { a, b }),
+                _ => skipped += 1,
+            },
+            "CIRCLE" => match (point(10, 20), number(40)) {
+                (Some(center), Some(radius)) if radius > 0.0 => {
+                    shapes.push(Shape::Circle { center, radius });
+                }
+                _ => skipped += 1,
+            },
+            "LWPOLYLINE" => {
+                let mut points: Vec<Point> = Vec::new();
+                let mut x = None;
+                let mut curved = false;
+                for &(code, value) in fields {
+                    let Ok(v) = value.parse::<f32>() else {
+                        continue;
+                    };
+                    match code {
+                        10 => x = Some(v),
+                        20 => points.extend(x.take().map(|x| [x, v])),
+                        // A bulge turns the next piece into an arc.
+                        42 => curved |= v != 0.0,
+                        _ => {}
+                    }
+                }
+                if number(70).is_some_and(|flags| flags as i32 & 1 == 1) {
+                    points.extend(points.first().copied());
+                }
+                shapes.extend(points.windows(2).map(|p| Shape::Line { a: p[0], b: p[1] }));
+                skipped += usize::from(curved);
+            }
+            _ => skipped += 1,
+        }
+        i = end;
+    }
+    (shapes, skipped)
+}

@@ -97,3 +97,27 @@ fn projects_round_trip_and_the_mouse_draws() {
     }
     assert_eq!(h.host.app.drawing.entities.len(), 1);
 }
+
+#[test]
+fn dxf_files_are_read_back() {
+    let mut app = App::default();
+    app.add(Shape::Rect {
+        a: [0.0, 0.0],
+        b: [4.0, 2.0],
+    });
+    app.add(Shape::Circle {
+        center: [1.0, 1.0],
+        radius: 0.5,
+    });
+    let (shapes, skipped) = pixel_cad::drawing::read_dxf(&app.drawing.dxf());
+    assert_eq!((shapes.len(), skipped), (5, 0));
+    let text =
+        "0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n70\n1\n10\n0\n20\n0\n10\n5\n20\n0\n10\n5\n20\n5\n\
+                0\nSPLINE\n10\n1\n0\nCIRCLE\n10\n1\n20\nx\n40\n2\n0\nENDSEC\n0\nEOF\n";
+    let (shapes, skipped) = pixel_cad::drawing::read_dxf(text);
+    assert_eq!((shapes.len(), skipped), (3, 2));
+    assert_eq!(
+        pixel_cad::drawing::read_dxf("garbage\n\u{0}"),
+        (Vec::new(), 0)
+    );
+}

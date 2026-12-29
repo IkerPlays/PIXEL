@@ -2670,7 +2670,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-3d"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2684,7 +2684,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-assets"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2698,7 +2698,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-audio"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2709,7 +2709,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-cad"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2723,7 +2723,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-code"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2737,7 +2737,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-comic"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2752,7 +2752,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "log",
  "thiserror 2.0.24",
@@ -2760,7 +2760,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-draw"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2774,7 +2774,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-engine"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2788,7 +2788,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-font"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "ab_glyph",
  "egui",
@@ -2803,7 +2803,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-hub"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-3d",
@@ -2839,7 +2839,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-inspector"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "kamadak-exif",
@@ -2853,7 +2853,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-live"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2868,7 +2868,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-media"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "cpal",
  "hound",
@@ -2884,7 +2884,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-mockup"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2898,7 +2898,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-motion"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2912,7 +2912,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-notes"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2927,7 +2927,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-photo"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2941,11 +2941,11 @@ dependencies = [
 
 [[package]]
 name = "pixel-platform"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "pixel-plugin-api"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "pixel-core",
  "semver",
@@ -2956,7 +2956,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-project"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "pixel-core",
  "serde",
@@ -2967,7 +2967,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-publisher"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2981,7 +2981,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-qr"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -2997,7 +2997,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-recorder"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -3011,7 +3011,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-recovery"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -3022,7 +3022,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-renderer"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "ab_glyph",
  "serde",
@@ -3030,7 +3030,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-settings"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "pixel-core",
  "serde",
@@ -3039,7 +3039,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-slides"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -3053,7 +3053,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-subtitles"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -3066,7 +3066,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-texture"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",
@@ -3080,7 +3080,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-ui"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "eframe",
  "egui",
@@ -3102,7 +3102,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-update"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "pixel-core",
  "pixel-platform",
@@ -3117,7 +3117,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-vector"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "ab_glyph",
  "egui",
@@ -3134,7 +3134,7 @@ dependencies = [
 
 [[package]]
 name = "pixel-video"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "egui",
  "pixel-core",

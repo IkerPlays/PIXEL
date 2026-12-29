@@ -589,5 +589,7 @@
   "The key is not saved.": "Ключ не сохраняется.",
   "Go live": "Начать эфир",
   "End stream": "Завершить эфир",
-  "Stream ended": "Трансляция завершена"
+  "Stream ended": "Трансляция завершена",
+  "Import DXF…": "Импорт DXF…",
+  "Shapes that could not be read:": "Не удалось прочитать фигур:"
 }
