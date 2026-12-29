@@ -442,5 +442,16 @@
   "Text; start a line with - for a bullet": "本文。- で始めると箇条書き",
   "Export PDF…": "PDF を書き出す…",
   "Send to": "送る",
-  "There is nothing to send yet": "送るものがまだありません"
+  "There is nothing to send yet": "送るものがまだありません",
+  "Draw letters and export them as a font.": "文字を描いてフォントに書き出します。",
+  "Characters": "文字一覧",
+  "Letter": "字形",
+  "Add character": "文字を追加",
+  "Click to add points; press Enter to close the shape.": "クリックで点を追加、Enter で図形を閉じます。",
+  "Close shape": "図形を閉じる",
+  "Curve or corner": "曲線と角を切り替え",
+  "Delete point": "点を削除",
+  "Clear letter": "文字を消去",
+  "Import a font…": "フォントを読み込む…",
+  "Export TTF…": "TTF を書き出す…"
 }

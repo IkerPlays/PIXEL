@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Font
+Comment=Part of the PIXEL creative suite
+Exec=pixel-font %F
+Icon=pixel-font
+Categories=Graphics;Publishing;
+Terminal=false

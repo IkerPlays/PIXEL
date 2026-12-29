@@ -442,5 +442,16 @@
   "Text; start a line with - for a bullet": "본문. -로 시작하면 글머리 기호",
   "Export PDF…": "PDF 내보내기…",
   "Send to": "보내기",
-  "There is nothing to send yet": "아직 보낼 것이 없습니다"
+  "There is nothing to send yet": "아직 보낼 것이 없습니다",
+  "Draw letters and export them as a font.": "글자를 그려 글꼴로 내보냅니다.",
+  "Characters": "문자",
+  "Letter": "글자",
+  "Add character": "문자 추가",
+  "Click to add points; press Enter to close the shape.": "클릭해 점을 추가하고 Enter로 도형을 닫습니다.",
+  "Close shape": "도형 닫기",
+  "Curve or corner": "곡선/모서리",
+  "Delete point": "점 삭제",
+  "Clear letter": "글자 지우기",
+  "Import a font…": "글꼴 가져오기…",
+  "Export TTF…": "TTF 내보내기…"
 }

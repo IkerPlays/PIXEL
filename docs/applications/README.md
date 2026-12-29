@@ -15,3 +15,4 @@
 - [PIXEL Photo](../../apps/pixel-photo/README.md) — available
 - [PIXEL Subtitles](../../apps/pixel-subtitles/README.md) — available
 - [PIXEL Slides](../../apps/pixel-slides/README.md) — available
+- [PIXEL Font](../../apps/pixel-font/README.md) — available

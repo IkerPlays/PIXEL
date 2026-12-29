@@ -20,7 +20,7 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 12;
 
-const ENTRIES: [Entry; 14] = [
+const ENTRIES: [Entry; 15] = [
     Entry {
         info: pixel_draw::INFO,
     },
@@ -63,9 +63,12 @@ const ENTRIES: [Entry; 14] = [
     Entry {
         info: pixel_slides::INFO,
     },
+    Entry {
+        info: pixel_font::INFO,
+    },
 ];
 
-const SCREENS: [Screen; 14] = [
+const SCREENS: [Screen; 15] = [
     Screen::Draw,
     Screen::Video,
     Screen::Motion,
@@ -80,6 +83,7 @@ const SCREENS: [Screen; 14] = [
     Screen::Photo,
     Screen::Subtitles,
     Screen::Slides,
+    Screen::Font,
 ];
 
 /// Seconds the opening animation lasts.
@@ -110,6 +114,7 @@ pub enum Screen {
     Photo,
     Subtitles,
     Slides,
+    Font,
 }
 
 pub struct App {
@@ -128,6 +133,7 @@ pub struct App {
     photo: pixel_photo::App,
     subtitles: pixel_subtitles::App,
     slides: pixel_slides::App,
+    font: pixel_font::App,
     opening: Option<Opening>,
     pub home: Home,
     recent: Vec<Recent>,
@@ -156,6 +162,7 @@ impl Default for App {
             photo: pixel_photo::App::default(),
             subtitles: pixel_subtitles::App::default(),
             slides: pixel_slides::App::default(),
+            font: pixel_font::App::default(),
             opening: None,
             home: Home::default(),
             recent: Vec::new(),
@@ -195,6 +202,7 @@ impl App {
             Screen::Photo => Some(&self.photo),
             Screen::Subtitles => Some(&self.subtitles),
             Screen::Slides => Some(&self.slides),
+            Screen::Font => Some(&self.font),
         }
     }
 
@@ -215,6 +223,7 @@ impl App {
             Screen::Photo => Some(&mut self.photo),
             Screen::Subtitles => Some(&mut self.subtitles),
             Screen::Slides => Some(&mut self.slides),
+            Screen::Font => Some(&mut self.font),
         }
     }
 
@@ -225,7 +234,8 @@ impl App {
 
     /// Where the current application's picture can go.
     fn destinations(&self) -> impl Iterator<Item = (Screen, &'static str)> {
-        const SENDERS: [Screen; 7] = [
+        const SENDERS: [Screen; 8] = [
+            Screen::Font,
             Screen::Draw,
             Screen::Vector,
             Screen::Photo,
@@ -326,6 +336,7 @@ impl App {
                 Ok(project) if project.manifest.app_id == pixel_vector::INFO.id => Screen::Vector,
                 Ok(project) if project.manifest.app_id == pixel_notes::INFO.id => Screen::Notes,
                 Ok(project) if project.manifest.app_id == pixel_qr::INFO.id => Screen::Qr,
+                Ok(project) if project.manifest.app_id == pixel_font::INFO.id => Screen::Font,
                 Ok(project) if project.manifest.app_id == pixel_slides::INFO.id => Screen::Slides,
                 Ok(project) if project.manifest.app_id == pixel_subtitles::INFO.id => {
                     Screen::Subtitles
@@ -509,6 +520,7 @@ impl PixelApp for App {
             self.model.snapshots(),
             self.audio.snapshots(),
             self.vector.snapshots(),
+            self.font.snapshots(),
             self.slides.snapshots(),
             self.subtitles.snapshots(),
             self.photo.snapshots(),
@@ -543,6 +555,8 @@ impl PixelApp for App {
             self.qr.file_dropped(path, shell);
         } else if self.screen == Screen::Photo && kind_of(&path) == MediaKind::Image {
             self.photo.file_dropped(path, shell);
+        } else if self.screen == Screen::Font && kind_of(&path) != MediaKind::Project {
+            self.font.file_dropped(path, shell);
         } else if self.screen == Screen::Slides && kind_of(&path) == MediaKind::Image {
             self.slides.file_dropped(path, shell);
         } else if self.screen == Screen::Subtitles && kind_of(&path) != MediaKind::Project {

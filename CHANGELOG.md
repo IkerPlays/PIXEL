@@ -8,6 +8,7 @@
 - Interface: on/off switches, icon buttons to flip and merge layers, softer edges in the
   Hub suggestions.
 - Vector: radial gradients. Assets: sort by name, size or type.
+- New: PIXEL Font. Draw glyphs, preview them and export TrueType fonts.
 - New: StudioLink. Inside PIXEL Hub, "Send to" hands the picture you are working on to
   another application without exporting it.
 - New: PIXEL Slides. Text, picture and chart slides, full screen presentation and PDF export.

@@ -442,5 +442,16 @@
   "Text; start a line with - for a bullet": "正文；以 - 开头为列表项",
   "Export PDF…": "导出 PDF…",
   "Send to": "发送到",
-  "There is nothing to send yet": "还没有可发送的内容"
+  "There is nothing to send yet": "还没有可发送的内容",
+  "Draw letters and export them as a font.": "绘制字母并导出为字体。",
+  "Characters": "字符",
+  "Letter": "字形",
+  "Add character": "添加字符",
+  "Click to add points; press Enter to close the shape.": "点击添加节点，按回车闭合图形。",
+  "Close shape": "闭合图形",
+  "Curve or corner": "曲线/拐角",
+  "Delete point": "删除节点",
+  "Clear letter": "清空字形",
+  "Import a font…": "导入字体…",
+  "Export TTF…": "导出 TTF…"
 }

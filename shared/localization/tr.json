@@ -442,5 +442,16 @@
   "Text; start a line with - for a bullet": "Metin; madde için satıra - ile başlayın",
   "Export PDF…": "PDF dışa aktar…",
   "Send to": "Gönder",
-  "There is nothing to send yet": "Henüz gönderilecek bir şey yok"
+  "There is nothing to send yet": "Henüz gönderilecek bir şey yok",
+  "Draw letters and export them as a font.": "Harf çizin ve yazı tipi olarak dışa aktarın.",
+  "Characters": "Karakterler",
+  "Letter": "Harf",
+  "Add character": "Karakter ekle",
+  "Click to add points; press Enter to close the shape.": "Nokta eklemek için tıklayın; Enter şekli kapatır.",
+  "Close shape": "Şekli kapat",
+  "Curve or corner": "Eğri veya köşe",
+  "Delete point": "Noktayı sil",
+  "Clear letter": "Harfi temizle",
+  "Import a font…": "Yazı tipi içe aktar…",
+  "Export TTF…": "TTF dışa aktar…"
 }

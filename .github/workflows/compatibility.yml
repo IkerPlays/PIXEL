@@ -33,10 +33,10 @@ jobs:
       - name: Rust
         run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev libxkbcommon-dev rpm zip xvfb libxkbcommon-x11-0 libegl1 libegl-mesa0 libgl1-mesa-dri
-      - run: cargo build --locked -p pixel-draw -p pixel-video -p pixel-motion -p pixel-3d -p pixel-audio -p pixel-assets -p pixel-vector -p pixel-recovery -p pixel-notes -p pixel-qr -p pixel-inspector -p pixel-photo -p pixel-subtitles -p pixel-slides -p pixel-hub
+      - run: cargo build --locked -p pixel-draw -p pixel-video -p pixel-motion -p pixel-3d -p pixel-audio -p pixel-assets -p pixel-vector -p pixel-recovery -p pixel-notes -p pixel-qr -p pixel-inspector -p pixel-photo -p pixel-subtitles -p pixel-slides -p pixel-font -p pixel-hub
       - name: Each window must stay open
         run: |
-          for app in pixel-draw pixel-video pixel-motion pixel-3d pixel-audio pixel-assets pixel-vector pixel-recovery pixel-notes pixel-qr pixel-inspector pixel-photo pixel-subtitles pixel-slides pixel-hub; do
+          for app in pixel-draw pixel-video pixel-motion pixel-3d pixel-audio pixel-assets pixel-vector pixel-recovery pixel-notes pixel-qr pixel-inspector pixel-photo pixel-subtitles pixel-slides pixel-font pixel-hub; do
             status=0
             xvfb-run -a timeout 15 target/debug/$app || status=$?
             [ "$status" = 124 ] || { echo "$app exited with $status"; exit 1; }

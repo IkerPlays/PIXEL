@@ -2730,6 +2730,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "pixel-font"
+version = "0.2.0"
+dependencies = [
+ "ab_glyph",
+ "egui",
+ "pixel-core",
+ "pixel-media",
+ "pixel-project",
+ "pixel-renderer",
+ "pixel-ui",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "pixel-hub"
 version = "0.2.0"
 dependencies = [
@@ -2739,6 +2754,7 @@ dependencies = [
  "pixel-audio",
  "pixel-core",
  "pixel-draw",
+ "pixel-font",
  "pixel-inspector",
  "pixel-media",
  "pixel-motion",

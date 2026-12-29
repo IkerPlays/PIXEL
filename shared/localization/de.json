@@ -442,5 +442,16 @@
   "Text; start a line with - for a bullet": "Text; mit - beginnt ein Aufzählungspunkt",
   "Export PDF…": "PDF exportieren…",
   "Send to": "Senden an",
-  "There is nothing to send yet": "Noch nichts zum Senden"
+  "There is nothing to send yet": "Noch nichts zum Senden",
+  "Draw letters and export them as a font.": "Buchstaben zeichnen und als Schrift exportieren.",
+  "Characters": "Zeichen",
+  "Letter": "Buchstabe",
+  "Add character": "Zeichen hinzufügen",
+  "Click to add points; press Enter to close the shape.": "Klicken setzt Punkte; Enter schließt die Form.",
+  "Close shape": "Form schließen",
+  "Curve or corner": "Kurve oder Ecke",
+  "Delete point": "Punkt löschen",
+  "Clear letter": "Buchstabe leeren",
+  "Import a font…": "Schrift importieren…",
+  "Export TTF…": "TTF exportieren…"
 }

@@ -442,5 +442,16 @@
   "Text; start a line with - for a bullet": "Текст; начните строку с - для пункта",
   "Export PDF…": "Экспорт PDF…",
   "Send to": "Отправить в",
-  "There is nothing to send yet": "Пока нечего отправлять"
+  "There is nothing to send yet": "Пока нечего отправлять",
+  "Draw letters and export them as a font.": "Рисуйте буквы и сохраняйте как шрифт.",
+  "Characters": "Символы",
+  "Letter": "Буква",
+  "Add character": "Добавить символ",
+  "Click to add points; press Enter to close the shape.": "Щёлкайте, чтобы добавить точки; Enter замыкает форму.",
+  "Close shape": "Замкнуть форму",
+  "Curve or corner": "Кривая или угол",
+  "Delete point": "Удалить точку",
+  "Clear letter": "Очистить букву",
+  "Import a font…": "Импорт шрифта…",
+  "Export TTF…": "Экспорт TTF…"
 }

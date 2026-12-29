@@ -442,5 +442,16 @@
   "Text; start a line with - for a bullet": "Texte ; commencez par - pour une puce",
   "Export PDF…": "Exporter en PDF…",
   "Send to": "Envoyer vers",
-  "There is nothing to send yet": "Rien à envoyer pour l’instant"
+  "There is nothing to send yet": "Rien à envoyer pour l’instant",
+  "Draw letters and export them as a font.": "Dessinez des lettres et exportez une police.",
+  "Characters": "Caractères",
+  "Letter": "Lettre",
+  "Add character": "Ajouter un caractère",
+  "Click to add points; press Enter to close the shape.": "Cliquez pour ajouter des points ; Entrée ferme la forme.",
+  "Close shape": "Fermer la forme",
+  "Curve or corner": "Courbe ou angle",
+  "Delete point": "Supprimer le point",
+  "Clear letter": "Vider la lettre",
+  "Import a font…": "Importer une police…",
+  "Export TTF…": "Exporter en TTF…"
 }

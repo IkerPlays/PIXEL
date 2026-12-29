@@ -129,6 +129,12 @@ const ICONS = {
       <path d="M512 652v110M412 790h200" stroke="#fff" stroke-width="52" stroke-linecap="round"/>
       <path d="M322 560V470M436 560V382M550 560V432M664 560V350" stroke="#d96a0c" stroke-width="64" stroke-linecap="round"/>`,
   },
+  'pixel-font': {
+    bg: ['#c98af5', '#7d34b8'],
+    glyph: `
+      <path d="M330 760L512 264l182 496M394 590h236" fill="none" stroke="#fff" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"/>
+      <path fill="#fff" d="M188 724h92v92h-92zM744 724h92v92h-92z"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],
