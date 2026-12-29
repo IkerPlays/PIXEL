@@ -38,4 +38,9 @@ PLIST
 codesign --force --deep --sign "${APPLE_SIGNING_IDENTITY:--}" "$bundle"
 ditto -c -k --keepParent "$bundle" "$out/$name.app.zip"
 mkdir "$work/dmg"; cp -R "$bundle" "$work/dmg/"; ln -s /Applications "$work/dmg/Applications"
-hdiutil create -quiet -volname "PIXEL $label" -srcfolder "$work/dmg" -format UDZO "$out/$name.dmg"
+# On shared build machines hdiutil now and then finds the volume busy; try again.
+for attempt in 1 2 3 4 5; do
+  hdiutil create -volname "PIXEL $label" -srcfolder "$work/dmg" -format UDZO -ov "$out/$name.dmg" >/dev/null && break
+  [ "$attempt" = 5 ] && { echo "could not create $name.dmg" >&2; exit 1; }
+  sleep $((attempt * 3))
+done
