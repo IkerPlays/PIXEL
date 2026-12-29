@@ -500,8 +500,11 @@ impl CanvasEditor {
             (Icon::Marquee, shell.t("Select")),
             (Icon::Hand, shell.t("Pan")),
         ];
+        // Narrow screens pan with two fingers, so the pan tool, last, is left out.
+        let narrow = ui.ctx().content_rect().width() < 640.0;
+        let shown = tools.len() - usize::from(narrow);
         let current = tools.iter().position(|t| *t == self.tool).unwrap_or(0);
-        if let Some(i) = tool_group(ui, &buttons, current) {
+        if let Some(i) = tool_group(ui, &buttons[..shown], current.min(shown - 1)) {
             self.tool = tools[i];
         }
         ui.separator();
