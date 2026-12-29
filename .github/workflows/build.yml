@@ -22,6 +22,7 @@ env:
 
 # One job per target builds every application: the shared code compiles once and the
 # few macOS runners are not asked for a dozen jobs.
+# Apple packages are built on Intel Macs, which are easier to get than Apple silicon ones.
 jobs:
   desktop:
     name: ${{ matrix.target.os }} ${{ matrix.target.arch }}
@@ -34,8 +35,8 @@ jobs:
           - { os: windows, arch: arm64, runner: windows-latest, triple: aarch64-pc-windows-msvc }
           - { os: linux, arch: x64, runner: ubuntu-22.04, triple: x86_64-unknown-linux-gnu }
           - { os: linux, arch: arm64, runner: ubuntu-22.04-arm, triple: aarch64-unknown-linux-gnu }
-          - { os: macos, arch: x64, runner: macos-latest, triple: x86_64-apple-darwin }
-          - { os: macos, arch: arm64, runner: macos-latest, triple: aarch64-apple-darwin }
+          - { os: macos, arch: x64, runner: macos-15-intel, triple: x86_64-apple-darwin }
+          - { os: macos, arch: arm64, runner: macos-15-intel, triple: aarch64-apple-darwin }
     steps:
       - uses: actions/checkout@v5
       - name: Rust
@@ -133,7 +134,7 @@ jobs:
 
   ios:
     name: ios arm64
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v5
       - name: Rust
