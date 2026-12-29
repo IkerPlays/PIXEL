@@ -354,6 +354,45 @@ impl Shell {
         }
     }
 
+    /// Projects of this application opened or saved lately, newest first.
+    pub fn recent(&self, app_id: &str) -> Vec<PathBuf> {
+        let list = self.settings.workspace.get(&format!("{app_id}.recent"));
+        let list = list.and_then(|v| v.as_array());
+        list.into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str().map(PathBuf::from))
+            .collect()
+    }
+
+    /// Remembers `path` if it now holds a project of this application.
+    fn remember(&mut self, app_id: &str, path: &std::path::Path) {
+        // Phones hand over temporary copies, which would not open again.
+        if pixel_platform::is_mobile() {
+            return;
+        }
+        // Saving may have added the extension that the dialog's name lacked.
+        let path = match path.extension() {
+            Some(e) if e.eq_ignore_ascii_case("pixel") => path.to_path_buf(),
+            _ => path.with_extension("pixel"),
+        };
+        if !pixel_project::Project::load(&path).is_ok_and(|p| p.manifest.app_id == app_id) {
+            return;
+        }
+        let path = std::path::absolute(&path).unwrap_or(path);
+        let mut list = self.recent(app_id);
+        list.retain(|p| p != &path);
+        list.insert(0, path);
+        list.truncate(8);
+        let list: Vec<serde_json::Value> = list
+            .iter()
+            .filter_map(|p| p.to_str().map(Into::into))
+            .collect();
+        self.settings
+            .workspace
+            .insert(format!("{app_id}.recent"), list.into());
+        self.persist();
+    }
+
     fn animations(&self) -> bool {
         self.settings.extra.get("animations") != Some(&false.into())
     }
@@ -430,7 +469,9 @@ impl<A: PixelApp> Host<A> {
 
     fn deliver(&mut self, tag: &str, paths: Vec<PathBuf>) {
         for path in paths {
-            self.app.file_chosen(tag, path, &mut self.shell);
+            let app_id = self.app.info().id;
+            self.app.file_chosen(tag, path.clone(), &mut self.shell);
+            self.shell.remember(app_id, &path);
         }
     }
 
@@ -456,7 +497,7 @@ impl<A: PixelApp> Host<A> {
                 .collect()
         });
         for path in dropped {
-            self.app.file_dropped(path, &mut self.shell);
+            self.open_dropped(path);
         }
         self.autosave(&ctx);
         if self.shell.browser.is_none() {
@@ -731,7 +772,34 @@ impl<A: PixelApp> Host<A> {
             });
     }
 
+    /// Hands the application a file that no dialog of its own asked for.
+    pub fn open_dropped(&mut self, path: PathBuf) {
+        self.app.file_dropped(path.clone(), &mut self.shell);
+        let app_id = self.app.info().id;
+        self.shell.remember(app_id, &path);
+    }
+
     fn shared_menus(&mut self, ui: &mut egui::Ui) {
+        let recent = self.shell.recent(self.app.info().id);
+        if !recent.is_empty() {
+            let mut chosen = None;
+            ui.menu_button(self.shell.t("Recent"), |ui| {
+                for path in &recent {
+                    let name = path.file_name().unwrap_or_default().to_string_lossy();
+                    if ui
+                        .add_enabled(path.is_file(), egui::Button::new(name))
+                        .on_hover_text(path.display().to_string())
+                        .clicked()
+                    {
+                        chosen = Some(path.clone());
+                        ui.close();
+                    }
+                }
+            });
+            if let Some(path) = chosen {
+                self.open_dropped(path);
+            }
+        }
         let shell = &mut self.shell;
         let panels = self.app.panels();
         let app_id = self.app.info().id;

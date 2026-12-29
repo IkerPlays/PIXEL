@@ -3,6 +3,7 @@
 ## 0.3.0 (in development)
 
 - Recorder and Live: see what is being captured while it runs.
+- Every application has a Recent menu with its latest projects (desktop).
 - CAD: import lines, circles and polylines from DXF.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 
