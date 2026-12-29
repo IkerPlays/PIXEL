@@ -1,4 +1,8 @@
 # Sourced by the packaging scripts: the applications that can be packaged.
+# The workflows build this list, so a new application does not touch them: GitHub
+# refuses to publish a release when .github/workflows changed while it was building.
+PIXEL_APPS="pixel-draw pixel-video pixel-motion pixel-3d pixel-audio pixel-assets pixel-vector pixel-recovery pixel-notes pixel-qr pixel-inspector pixel-photo pixel-subtitles pixel-slides pixel-font pixel-publisher pixel-comic pixel-hub"
+
 app_label() {
   case "$1" in
     pixel-draw) echo Draw ;;

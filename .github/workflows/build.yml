@@ -18,7 +18,6 @@ permissions:
 
 env:
   PIXEL_BUILD_VERSION: ${{ inputs.version }}
-  APPS: pixel-draw pixel-video pixel-motion pixel-3d pixel-audio pixel-assets pixel-vector pixel-recovery pixel-notes pixel-qr pixel-inspector pixel-photo pixel-subtitles pixel-slides pixel-font pixel-publisher pixel-comic pixel-hub
   VERSION: ${{ inputs.version }}
 
 # One job per target builds every application: the shared code compiles once and the
@@ -58,7 +57,7 @@ jobs:
         shell: bash
         run: |
           rustup target add ${{ matrix.target.triple }}
-          packages=(); for app in $APPS; do packages+=(-p "$app"); done
+          . scripts/packaging/apps.sh; packages=(); for app in $PIXEL_APPS; do packages+=(-p "$app"); done
           cargo build --release --locked "${packages[@]}" --target ${{ matrix.target.triple }}
       - name: Apple certificate (optional)
         if: matrix.target.os == 'macos'
@@ -82,7 +81,7 @@ jobs:
           WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
           WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
         run: |
-          for app in $APPS; do
+          . scripts/packaging/apps.sh; for app in $PIXEL_APPS; do
             binary=target/${{ matrix.target.triple }}/release/$app
             case ${{ matrix.target.os }} in
               windows) scripts/packaging/windows.sh "$app" "$VERSION" ${{ matrix.target.arch }} "$binary.exe" dist ;;
@@ -125,7 +124,7 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: for app in $APPS; do scripts/packaging/android.sh "$app" "$VERSION" dist; done
+        run: . scripts/packaging/apps.sh; for app in $PIXEL_APPS; do scripts/packaging/android.sh "$app" "$VERSION" dist; done
       - uses: actions/upload-artifact@v4
         with:
           name: package-android-arm64
@@ -142,7 +141,7 @@ jobs:
       - name: Compile and package (unsigned)
         run: |
           rustup target add aarch64-apple-ios
-          for app in $APPS; do
+          . scripts/packaging/apps.sh; for app in $PIXEL_APPS; do
             [ "$app" = pixel-video ] && continue
             cargo build --release --locked -p "$app" --bin "$app" --target aarch64-apple-ios
             scripts/packaging/ios.sh "$app" "$VERSION" "target/aarch64-apple-ios/release/$app" dist

@@ -43,7 +43,7 @@ pub fn polygon(out: &mut Raster, points: &[(f32, f32)], color: [u8; 3]) {
         let mut crossings: Vec<f32> = (0..points.len())
             .filter_map(|i| {
                 let (a, b) = (points[i], points[(i + 1) % points.len()]);
-                ((a.1 > at) != (b.1 > at)).then(|| a.0 + (at - a.1) / (b.1 - a.1) * (b.0 - a.0))
+                ((a.1 > at) != (b.1 > at)).then_some(a.0 + (at - a.1) / (b.1 - a.1) * (b.0 - a.0))
             })
             .collect();
         crossings.sort_by(f32::total_cmp);
