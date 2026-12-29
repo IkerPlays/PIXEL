@@ -8,6 +8,7 @@
 - Engine: games with several levels.
 - Recovery: search by name, filter by application, and the total size of the history.
 - Subtitles: waveform with the subtitles over it, click to move there.
+- Audio: export to MP3, FLAC and Ogg (desktop, needs FFmpeg).
 - CAD: import lines, circles, arcs and polylines from DXF.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

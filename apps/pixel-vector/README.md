@@ -9,8 +9,8 @@ and export; PNG export. Linear gradients, selecting several shapes and lining th
 and snapping to the page and to other shapes. Combining shapes into one with holes, and
 breaking them apart again. Grouping (Ctrl+G, Ctrl+Shift+G).
 
-SVG import keeps paths and basic shapes. Linear gradients keep their first and last colour; radial gradients and patterns become a
+SVG import keeps paths and basic shapes. Gradients keep their first and last colour; patterns become a
 flat colour,
 and embedded pictures and live text are left out.
 
-Not yet available: radial gradients, boolean operations, and groups inside groups.
+Not yet available: boolean operations, and groups inside groups.

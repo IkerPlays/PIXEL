@@ -52,6 +52,15 @@ fn import_edit_export_and_reopen() {
     let mix = decode(&dir.join("mix.wav")).unwrap();
     assert!((mix.duration() - 1.0).abs() < 0.01);
 
+    if pixel_media::ffmpeg::available() {
+        h.host
+            .app
+            .file_chosen("export", dir.join("mix.flac"), &mut h.host.shell);
+        wait(&mut h);
+        let flac = decode(&dir.join("mix.flac")).unwrap();
+        assert!((flac.duration() - 1.0).abs() < 0.01);
+    }
+
     let mut other = Harness::new(App::default(), 1280.0, 800.0);
     other
         .host

@@ -1,9 +1,9 @@
 //! PIXEL Audio: multitrack audio editing.
 
 use pixel_core::{timecode, AppInfo, Error, Result};
-use pixel_media::audio::{self, AudioBuffer};
 use pixel_media::editing::Session;
 use pixel_media::timeline::{self, Source, Timeline, Track, TrackKind};
+use pixel_media::{audio, audio::AudioBuffer, ffmpeg};
 use pixel_media::{kind_of, MediaKind, AUDIO_EXTENSIONS};
 use pixel_project::Project;
 use pixel_ui::icons::{icon_button, Icon};
@@ -28,6 +28,9 @@ struct Loading {
     place: bool,
     job: Job<Result<Source>>,
 }
+
+/// Export formats that go through FFmpeg.
+const COMPRESSED: [&str; 3] = ["mp3", "flac", "ogg"];
 
 pub struct App {
     pub session: Session,
@@ -182,17 +185,30 @@ impl App {
         Ok(())
     }
 
-    /// Mixes everything down to a WAV file in the background.
+    /// Mixes everything down in the background. WAV is written directly; MP3, FLAC
+    /// and Ogg are converted with FFmpeg.
     pub fn export(&mut self, path: &Path, shell: &mut Shell) {
         let voices = self.timeline.voices(&self.sources);
         if voices.is_empty() {
             shell.error(shell.t("There is nothing to export"));
             return;
         }
-        let path = path.with_extension("wav");
+        let extension = path
+            .extension()
+            .map(|e| e.to_string_lossy().to_ascii_lowercase())
+            .filter(|e| COMPRESSED.contains(&e.as_str()));
+        let path = path.with_extension(extension.as_deref().unwrap_or("wav"));
         self.exporting = Some(Job::spawn(move || {
-            audio::save_wav(&audio::mixdown(&voices, 44_100), &path)?;
-            Ok(path)
+            let mix = audio::mixdown(&voices, 44_100);
+            if extension.is_none() {
+                audio::save_wav(&mix, &path)?;
+                return Ok(path);
+            }
+            let name = format!("pixel-mix-{}.wav", std::process::id());
+            let wav = std::env::temp_dir().join(name);
+            let result = audio::save_wav(&mix, &wav).and_then(|()| ffmpeg::convert(&wav, &path));
+            let _ = std::fs::remove_file(&wav);
+            result.map(|()| path)
         }));
     }
 
@@ -404,7 +420,12 @@ impl PixelApp for App {
                 ui.close();
             }
             if ui.button(shell.t("Export audio…")).clicked() {
-                shell.save("export", "Export audio…", "mix.wav", &["wav"]);
+                shell.save(
+                    "export",
+                    "Export audio…",
+                    "mix.wav",
+                    &["wav", "mp3", "flac", "ogg"],
+                );
                 ui.close();
             }
         });
