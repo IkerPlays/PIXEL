@@ -115,6 +115,13 @@ const ICONS = {
       <circle cx="512" cy="512" r="128" fill="#14856a"/>
       <circle cx="512" cy="512" r="70" fill="#5ee0b4"/>`,
   },
+  'pixel-subtitles': {
+    bg: ['#f58aae', '#b92f62'],
+    glyph: `
+      <rect x="212" y="262" width="600" height="452" rx="60" fill="#fff"/>
+      <path d="M312 714l-20 90 120-90z" fill="#fff"/>
+      <path d="M302 540h190M556 540h166M302 620h120M486 620h236" stroke="#b92f62" stroke-width="44" stroke-linecap="round"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],

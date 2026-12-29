@@ -2747,6 +2747,7 @@ dependencies = [
  "pixel-project",
  "pixel-qr",
  "pixel-recovery",
+ "pixel-subtitles",
  "pixel-ui",
  "pixel-vector",
  "pixel-video",
@@ -2891,6 +2892,19 @@ name = "pixel-settings"
 version = "0.2.0"
 dependencies = [
  "pixel-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "pixel-subtitles"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "pixel-core",
+ "pixel-media",
+ "pixel-project",
+ "pixel-ui",
  "serde",
  "serde_json",
 ]

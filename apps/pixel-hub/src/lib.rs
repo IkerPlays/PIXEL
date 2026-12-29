@@ -20,7 +20,7 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 12;
 
-const ENTRIES: [Entry; 12] = [
+const ENTRIES: [Entry; 13] = [
     Entry {
         info: pixel_draw::INFO,
     },
@@ -57,9 +57,12 @@ const ENTRIES: [Entry; 12] = [
     Entry {
         info: pixel_photo::INFO,
     },
+    Entry {
+        info: pixel_subtitles::INFO,
+    },
 ];
 
-const SCREENS: [Screen; 12] = [
+const SCREENS: [Screen; 13] = [
     Screen::Draw,
     Screen::Video,
     Screen::Motion,
@@ -72,6 +75,7 @@ const SCREENS: [Screen; 12] = [
     Screen::Qr,
     Screen::Inspector,
     Screen::Photo,
+    Screen::Subtitles,
 ];
 
 /// Seconds the opening animation lasts.
@@ -100,6 +104,7 @@ pub enum Screen {
     Qr,
     Inspector,
     Photo,
+    Subtitles,
 }
 
 pub struct App {
@@ -116,6 +121,7 @@ pub struct App {
     qr: pixel_qr::App,
     inspector: pixel_inspector::App,
     photo: pixel_photo::App,
+    subtitles: pixel_subtitles::App,
     opening: Option<Opening>,
     pub home: Home,
     recent: Vec<Recent>,
@@ -142,6 +148,7 @@ impl Default for App {
             qr: pixel_qr::App::default(),
             inspector: pixel_inspector::App::default(),
             photo: pixel_photo::App::default(),
+            subtitles: pixel_subtitles::App::default(),
             opening: None,
             home: Home::default(),
             recent: Vec::new(),
@@ -179,6 +186,7 @@ impl App {
             Screen::Qr => Some(&self.qr),
             Screen::Inspector => Some(&self.inspector),
             Screen::Photo => Some(&self.photo),
+            Screen::Subtitles => Some(&self.subtitles),
         }
     }
 
@@ -197,6 +205,7 @@ impl App {
             Screen::Qr => Some(&mut self.qr),
             Screen::Inspector => Some(&mut self.inspector),
             Screen::Photo => Some(&mut self.photo),
+            Screen::Subtitles => Some(&mut self.subtitles),
         }
     }
 
@@ -233,8 +242,12 @@ impl App {
         let text = path
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("md") || e.eq_ignore_ascii_case("markdown"));
+        let captions = path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("srt") || e.eq_ignore_ascii_case("vtt"));
         let screen = match kind_of(&path) {
             _ if text => Screen::Notes,
+            _ if captions => Screen::Subtitles,
             _ if model => Screen::Model,
             _ if drawing => Screen::Vector,
             MediaKind::Audio => Screen::Audio,
@@ -248,6 +261,9 @@ impl App {
                 Ok(project) if project.manifest.app_id == pixel_vector::INFO.id => Screen::Vector,
                 Ok(project) if project.manifest.app_id == pixel_notes::INFO.id => Screen::Notes,
                 Ok(project) if project.manifest.app_id == pixel_qr::INFO.id => Screen::Qr,
+                Ok(project) if project.manifest.app_id == pixel_subtitles::INFO.id => {
+                    Screen::Subtitles
+                }
                 Ok(project) if project.manifest.app_id == pixel_photo::INFO.id => Screen::Photo,
                 _ if self.screen == Screen::Inspector => Screen::Inspector,
                 Ok(_) => Screen::Draw,
@@ -414,6 +430,7 @@ impl PixelApp for App {
             self.model.snapshots(),
             self.audio.snapshots(),
             self.vector.snapshots(),
+            self.subtitles.snapshots(),
             self.photo.snapshots(),
             self.qr.snapshots(),
             self.notes.snapshots(),
@@ -446,6 +463,8 @@ impl PixelApp for App {
             self.qr.file_dropped(path, shell);
         } else if self.screen == Screen::Photo && kind_of(&path) == MediaKind::Image {
             self.photo.file_dropped(path, shell);
+        } else if self.screen == Screen::Subtitles && kind_of(&path) != MediaKind::Project {
+            self.subtitles.file_dropped(path, shell);
         } else {
             self.open_file(path, shell);
         }

@@ -8,6 +8,7 @@
 - Interface: on/off switches, icon buttons to flip and merge layers, softer edges in the
   Hub suggestions.
 - Vector: radial gradients. Assets: sort by name, size or type.
+- New: PIXEL Subtitles. SRT and WebVTT editing, timing against video or audio and checks.
 - New: PIXEL Photo. Non-destructive photo development with presets and full size export.
 - Fixed: photos taken sideways now open upright in every application.
 - New: PIXEL Inspector. File details, SHA-256, picture metadata and clean copies without it.

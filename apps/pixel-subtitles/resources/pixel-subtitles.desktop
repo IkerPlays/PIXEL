@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Subtitles
+Comment=Part of the PIXEL creative suite
+Exec=pixel-subtitles %F
+Icon=pixel-subtitles
+Categories=AudioVideo;Video;
+Terminal=false

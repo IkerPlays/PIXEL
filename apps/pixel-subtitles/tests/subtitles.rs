@@ -1,0 +1,72 @@
+use pixel_subtitles::cues::{self, parse, parse_time, Cue};
+use pixel_subtitles::App;
+use pixel_ui::testing::Harness;
+
+#[test]
+fn both_formats_read_and_write() {
+    let srt = "\u{feff}1\r\n00:00:01,500 --> 00:00:03,000\r\nHello\r\nthere\r\n\r\n2\n00:01:00,000 --> 00:01:02,250\nBye\n";
+    let found = parse(srt);
+    assert_eq!(found.len(), 2);
+    assert_eq!((found[0].start, found[0].end), (1500, 3000));
+    assert_eq!(found[0].text, "Hello\nthere");
+    assert_eq!(parse(&cues::srt(&found)), found);
+    assert_eq!(parse(&cues::vtt(&found)), found);
+    let vtt = "WEBVTT\n\nNOTE x\n\n01:05.2 --> 01:07.000 line:0\nTop\n";
+    assert_eq!(parse(vtt)[0].start, 65_200);
+    assert_eq!(parse_time("1:00:00"), Some(3_600_000));
+    for bad in ["", "a", "1:2:3:4", "00:00,1234", "-1"] {
+        assert_eq!(parse_time(bad), None, "{bad}");
+    }
+}
+
+fn cue(start: u64, end: u64, text: &str) -> Cue {
+    Cue {
+        start,
+        end,
+        text: text.into(),
+    }
+}
+
+#[test]
+fn problems_are_found() {
+    let list = [
+        cue(0, 2000, "fine"),
+        cue(2000, 1000, "x"),
+        cue(3000, 6000, "overlaps"),
+        cue(4000, 4200, "far too much to read in this short moment"),
+    ];
+    assert_eq!(cues::problem(&list, 0), None);
+    assert_eq!(cues::problem(&list, 1), Some("Ends before it starts"));
+    assert_eq!(cues::problem(&list, 2), Some("Overlaps the next one"));
+    assert_eq!(cues::problem(&list, 3), Some("Too fast to read"));
+}
+
+#[test]
+fn timing_editing_undo_and_projects() {
+    let mut app = App::default();
+    app.time = 5000;
+    app.add();
+    app.commit();
+    app.time = 4000;
+    app.mark(true);
+    assert_eq!((app.cues[0].start, app.cues[0].end), (4000, 7000));
+    app.commit();
+    app.shift(-10_000);
+    assert_eq!(app.cues[0].start, 0);
+    app.undo();
+    assert_eq!(app.cues[0].start, 4000);
+    let dir = std::env::temp_dir().join(format!("pixel-subtitles-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    app.save_project(&dir.join("s")).unwrap();
+    let mut back = App::default();
+    back.open_project(&dir.join("s.pixel")).unwrap();
+    assert_eq!(back.cues, app.cues);
+    std::fs::remove_dir_all(dir).unwrap();
+    for width in [1280.0, 420.0] {
+        let mut app = App::default();
+        app.add();
+        app.cues[0].text = "Hi".into();
+        let mut h = Harness::new(app, width, 800.0);
+        assert!(h.frame(Vec::new()) > 5);
+    }
+}
