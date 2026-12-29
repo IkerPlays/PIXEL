@@ -13,6 +13,13 @@ fn restores_a_copy_without_touching_history_or_existing_files() {
     let mut h = Harness::new(App::at(root, dir.join("out")), 900.0, 700.0);
     assert!(h.frame(Vec::new()) > 5);
     let version = h.host.app.versions[0].clone();
+    h.host.app.query = "CA".into();
+    h.host.app.app = Some("pixel-draw".into());
+    assert_eq!(h.host.app.shown().len(), 1);
+    h.host.app.query = "dog".into();
+    assert!(h.host.app.shown().is_empty());
+    assert!(h.frame(Vec::new()) > 1);
+    h.host.app.query.clear();
     let first = h.host.app.restore(&version).unwrap();
     let second = h.host.app.restore(&version).unwrap();
     assert_ne!(first, second);

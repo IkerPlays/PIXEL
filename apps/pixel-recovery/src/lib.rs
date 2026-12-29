@@ -38,6 +38,10 @@ pub struct App {
     /// The version a save dialog is open for.
     saving: Option<Version>,
     confirm: Option<PathBuf>,
+    /// Text the project name has to contain.
+    pub query: String,
+    /// Only the versions of this application.
+    pub app: Option<String>,
 }
 
 impl Default for App {
@@ -58,11 +62,52 @@ impl App {
             send: None,
             saving: None,
             confirm: None,
+            query: String::new(),
+            app: None,
         }
     }
 
     pub fn refresh(&mut self) {
         self.versions = history::list(&self.root);
+    }
+
+    /// The versions that pass the search and the application filter.
+    pub fn shown(&self) -> Vec<Version> {
+        let query = self.query.trim().to_lowercase();
+        self.versions
+            .iter()
+            .filter(|v| self.app.as_ref().is_none_or(|app| *app == v.app_id))
+            .filter(|v| v.name.to_lowercase().contains(&query))
+            .cloned()
+            .collect()
+    }
+
+    /// Search box and application filter.
+    fn filters(&mut self, ui: &mut egui::Ui, shell: &Shell) {
+        let mut apps: Vec<String> = self.versions.iter().map(|v| v.app_id.clone()).collect();
+        apps.sort();
+        apps.dedup();
+        // The last version of the chosen application may just have been deleted.
+        if self.app.as_ref().is_some_and(|app| !apps.contains(app)) {
+            self.app = None;
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.add(
+                egui::TextEdit::singleline(&mut self.query)
+                    .hint_text(shell.t("Search"))
+                    .desired_width(220.0),
+            );
+            let all = shell.t("All apps");
+            let chosen = self.app.as_deref().map_or(all.to_string(), app_name);
+            egui::ComboBox::from_id_salt("recovery-app")
+                .selected_text(chosen)
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut self.app, None, all);
+                    for app in &apps {
+                        ui.selectable_value(&mut self.app, Some(app.clone()), app_name(app));
+                    }
+                });
+        });
     }
 
     /// Writes a copy of `version` to `path`. The history keeps the original.
@@ -160,6 +205,21 @@ fn app_of(id: &str) -> &'static str {
     .unwrap_or("pixel-hub")
 }
 
+/// "pixel-draw" reads as "PIXEL Draw".
+fn app_name(id: &str) -> String {
+    match id.strip_prefix("pixel-").unwrap_or(id) {
+        "3d" => "PIXEL 3D".into(),
+        "cad" => "PIXEL CAD".into(),
+        "qr" => "PIXEL QR".into(),
+        "mockup" => "PIXEL UI".into(),
+        rest => {
+            let mut letters = rest.chars();
+            let first = letters.next().map(|c| c.to_ascii_uppercase());
+            format!("PIXEL {}{}", first.unwrap_or(' '), letters.as_str())
+        }
+    }
+}
+
 /// How long ago, in units that read the same in every language.
 fn age(saved_ms: u64) -> String {
     let now = SystemTime::now()
@@ -211,13 +271,18 @@ impl PixelApp for App {
             });
             return;
         }
-        let versions = self.versions.clone();
         let mut ask = None;
         // Only the visible rows are laid out, however long the history gets.
         let height = 66.0;
         egui::Frame::new()
             .inner_margin(egui::Margin::symmetric(24, 16))
             .show(ui, |ui| {
+                self.filters(ui, shell);
+                ui.add_space(8.0);
+                let versions = self.shown();
+                if versions.is_empty() {
+                    ui.weak(shell.t("Nothing matches"));
+                }
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, false])
                     .show_rows(ui, height, versions.len(), |ui, rows| {
@@ -247,7 +312,9 @@ impl PixelApp for App {
     }
 
     fn status(&self) -> String {
-        self.root.display().to_string()
+        let total: u64 = self.versions.iter().map(|v| v.size).sum();
+        let count = self.versions.len();
+        format!("{count} · {} · {}", size(total), self.root.display())
     }
 
     fn file_chosen(&mut self, tag: &str, path: PathBuf, shell: &mut Shell) {
