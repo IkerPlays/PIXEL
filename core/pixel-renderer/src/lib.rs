@@ -2,6 +2,7 @@
 //! brush strokes and undo history. Presentation on screen is GPU accelerated (wgpu),
 //! which itself falls back to software adapters when there is no GPU.
 
+pub mod compose;
 mod document;
 mod raster;
 mod shapes;
@@ -10,7 +11,7 @@ mod text;
 pub use document::{Document, History, Layer, Stroke};
 pub use raster::{BlendMode, Brush, Raster, Rect};
 pub use shapes::{flood_fill, Shape};
-pub use text::text;
+pub use text::{text, text_width};
 
 /// Description of the adapter that presents the canvas.
 #[derive(Debug, Clone, PartialEq, Eq)]

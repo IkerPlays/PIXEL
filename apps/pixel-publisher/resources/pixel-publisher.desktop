@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Publisher
+Comment=Part of the PIXEL creative suite
+Exec=pixel-publisher %F
+Icon=pixel-publisher
+Categories=Office;Publishing;
+Terminal=false

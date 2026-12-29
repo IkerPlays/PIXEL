@@ -2708,6 +2708,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "pixel-comic"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "pixel-core",
+ "pixel-media",
+ "pixel-project",
+ "pixel-renderer",
+ "pixel-ui",
+ "serde",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
 name = "pixel-core"
 version = "0.2.0"
 dependencies = [
@@ -2752,6 +2767,7 @@ dependencies = [
  "pixel-3d",
  "pixel-assets",
  "pixel-audio",
+ "pixel-comic",
  "pixel-core",
  "pixel-draw",
  "pixel-font",
@@ -2762,6 +2778,7 @@ dependencies = [
  "pixel-photo",
  "pixel-platform",
  "pixel-project",
+ "pixel-publisher",
  "pixel-qr",
  "pixel-recovery",
  "pixel-slides",
@@ -2868,6 +2885,20 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.24",
  "zip",
+]
+
+[[package]]
+name = "pixel-publisher"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "pixel-core",
+ "pixel-media",
+ "pixel-project",
+ "pixel-renderer",
+ "pixel-ui",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

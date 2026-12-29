@@ -1,7 +1,8 @@
 //! Slides and how they are drawn. The screen and the exported pages use the same
 //! drawing, so what is shown is what comes out.
 
-use pixel_renderer::{text, Raster};
+use pixel_renderer::compose::{fill, line, place, wrap};
+use pixel_renderer::{text_width, Raster};
 use serde::{Deserialize, Serialize};
 
 pub const WIDTH: usize = 1280;
@@ -77,59 +78,6 @@ impl Theme {
     }
 }
 
-/// Blends `color` over the pixel with `alpha` out of 255.
-fn blend(out: &mut Raster, x: usize, y: usize, color: [u8; 3], alpha: u8) {
-    if x >= out.width || y >= out.height {
-        return;
-    }
-    let mut p = out.pixel(x, y);
-    let a = u32::from(alpha);
-    for (old, new) in p.iter_mut().zip(color) {
-        *old = ((u32::from(new) * a + u32::from(*old) * (255 - a)) / 255) as u8;
-    }
-    out.set_pixel(x, y, p);
-}
-
-fn fill(out: &mut Raster, x: usize, y: usize, w: usize, h: usize, color: [u8; 3]) {
-    for py in y..(y + h).min(out.height) {
-        for px in x..(x + w).min(out.width) {
-            blend(out, px, py, color, 255);
-        }
-    }
-}
-
-/// Splits text into lines no wider than `width` at `size`.
-pub fn wrap(source: &str, size: f32, width: usize) -> Vec<String> {
-    let mut lines = Vec::new();
-    let mut line = String::new();
-    for word in source.split_whitespace() {
-        let candidate = if line.is_empty() {
-            word.to_owned()
-        } else {
-            format!("{line} {word}")
-        };
-        if !line.is_empty() && text(&candidate, size).width > width {
-            lines.push(std::mem::replace(&mut line, word.to_owned()));
-        } else {
-            line = candidate;
-        }
-    }
-    lines.push(line);
-    lines
-}
-
-fn stamp(out: &mut Raster, content: &str, size: f32, x: usize, y: usize, color: [u8; 3]) {
-    let mask = text(content, size);
-    for my in 0..mask.height {
-        for mx in 0..mask.width {
-            let alpha = mask.pixel(mx, my)[3];
-            if alpha > 0 {
-                blend(out, x + mx, y + my, color, alpha);
-            }
-        }
-    }
-}
-
 /// Writes wrapped lines from `y` down and returns where the next one would go.
 /// Lines that would fall below `bottom` are left out.
 #[allow(clippy::too_many_arguments)]
@@ -145,17 +93,17 @@ fn paragraph(
     centred: bool,
 ) -> usize {
     let step = (size * 1.35) as usize;
-    for line in wrap(content, size, width) {
+    for text in wrap(content, size, width) {
         if y + step > bottom {
             break;
         }
-        if !line.is_empty() {
+        if !text.is_empty() {
             let at = if centred {
-                x + width.saturating_sub(text(&line, size).width) / 2
+                x + width.saturating_sub(text_width(&text, size)) / 2
             } else {
                 x
             };
-            stamp(out, &line, size, at, y, color);
+            line(out, &text, size, at as i64, y as i64, color);
         }
         y += step;
     }
@@ -183,7 +131,7 @@ fn body_text(out: &mut Raster, body: &str, width: usize, colors: [[u8; 3]; 4]) {
         };
         let x = if bullet { 130 } else { 90 };
         if bullet && y + 50 <= 690 {
-            fill(out, 96, y + 16, 12, 12, colors[3]);
+            fill(out, 96, y as i64 + 16, 12, 12, colors[3]);
         }
         y = paragraph(
             out,
@@ -214,40 +162,35 @@ fn chart(out: &mut Raster, body: &str, colors: [[u8; 3]; 4]) {
         let bar = (value.max(0.0) / top * height) as usize;
         let x = left + i * step + step / 6;
         let width = step * 2 / 3;
-        fill(out, x, base - bar, width, bar, colors[3]);
+        fill(
+            out,
+            x as i64,
+            (base - bar) as i64,
+            width as i64,
+            bar as i64,
+            colors[3],
+        );
         let number = format!("{value}");
         let centre = |content: &str, size: f32| {
-            (x + width / 2).saturating_sub(text(content, size).width / 2)
+            (x + width / 2).saturating_sub(text_width(content, size) / 2)
         };
         let at = centre(&number, 26.0);
-        stamp(out, &number, 26.0, at, base - bar - 36, colors[2]);
+        line(
+            out,
+            &number,
+            26.0,
+            at as i64,
+            (base - bar) as i64 - 36,
+            colors[2],
+        );
         let mut label = label.clone();
-        while !label.is_empty() && text(&label, 24.0).width > step {
+        while !label.is_empty() && text_width(&label, 24.0) > step {
             label.pop();
         }
         let at = centre(&label, 24.0);
-        stamp(out, &label, 24.0, at, base + 14, colors[2]);
+        line(out, &label, 24.0, at as i64, base as i64 + 14, colors[2]);
     }
-    fill(out, left, base, 1100, 3, colors[2]);
-}
-
-/// Fits the picture inside the box, keeping its shape.
-fn place(out: &mut Raster, picture: &Raster, x: usize, y: usize, w: usize, h: usize) {
-    let scale = (w as f32 / picture.width as f32).min(h as f32 / picture.height as f32);
-    let (dw, dh) = (
-        ((picture.width as f32 * scale) as usize).max(1),
-        ((picture.height as f32 * scale) as usize).max(1),
-    );
-    let (ox, oy) = (x + (w - dw.min(w)) / 2, y + (h - dh.min(h)) / 2);
-    for py in 0..dh {
-        for px in 0..dw {
-            let [r, g, b, a] = picture.pixel(
-                (px * picture.width / dw).min(picture.width - 1),
-                (py * picture.height / dh).min(picture.height - 1),
-            );
-            blend(out, ox + px, oy + py, [r, g, b], a);
-        }
-    }
+    fill(out, left as i64, base as i64, 1100, 3, colors[2]);
 }
 
 pub fn render(slide: &Slide, theme: Theme, picture: Option<&Raster>, number: usize) -> Raster {
@@ -262,11 +205,11 @@ pub fn render(slide: &Slide, theme: Theme, picture: Option<&Raster>, number: usi
             mix(top[1], bottom[1]),
             mix(top[2], bottom[2]),
         ];
-        fill(&mut out, 0, y, WIDTH, 1, row);
+        fill(&mut out, 0, y as i64, WIDTH as i64, 1, row);
     }
     if slide.layout == Layout::Title {
         let y = paragraph(&mut out, &slide.title, 76.0, 90, 220, 1100, 520, ink, true);
-        fill(&mut out, 560, y + 18, 160, 8, accent);
+        fill(&mut out, 560, y as i64 + 18, 160, 8, accent);
         paragraph(
             &mut out,
             &slide.body,
@@ -287,71 +230,19 @@ pub fn render(slide: &Slide, theme: Theme, picture: Option<&Raster>, number: usi
         Layout::Picture => {
             body_text(&mut out, &slide.body, 480, colors);
             if let Some(picture) = picture {
-                place(&mut out, picture, 620, 200, 580, 470);
+                place(
+                    &mut out,
+                    picture,
+                    [620, 200, 580, 470],
+                    false,
+                    1.0,
+                    [0.0; 2],
+                );
             }
         }
         _ => body_text(&mut out, &slide.body, 1100, colors),
     }
     let number = number.to_string();
-    stamp(&mut out, &number, 22.0, 1210, 676, accent);
-    out
-}
-
-/// A PDF with one page for each JPEG picture, all `WIDTH` × `HEIGHT`.
-pub fn pdf(pages: &[Vec<u8>]) -> Vec<u8> {
-    let mut out = b"%PDF-1.4\n".to_vec();
-    let mut offsets = Vec::new();
-    let mut object = |out: &mut Vec<u8>, body: &[u8], stream: Option<&[u8]>| {
-        offsets.push(out.len());
-        out.extend(format!("{} 0 obj\n", offsets.len()).into_bytes());
-        out.extend_from_slice(body);
-        if let Some(stream) = stream {
-            out.extend_from_slice(b"\nstream\n");
-            out.extend_from_slice(stream);
-            out.extend_from_slice(b"\nendstream");
-        }
-        out.extend_from_slice(b"\nendobj\n");
-    };
-    // Objects 1 and 2 are the catalog and the page tree; each page takes three.
-    object(&mut out, b"<< /Type /Catalog /Pages 2 0 R >>", None);
-    let kids: Vec<String> = (0..pages.len())
-        .map(|i| format!("{} 0 R", 3 + i * 3))
-        .collect();
-    let tree = format!(
-        "<< /Type /Pages /Count {} /Kids [{}] >>",
-        pages.len(),
-        kids.join(" ")
-    );
-    object(&mut out, tree.as_bytes(), None);
-    let (w, h) = (WIDTH * 3 / 4, HEIGHT * 3 / 4);
-    for (i, jpeg) in pages.iter().enumerate() {
-        let first = 3 + i * 3;
-        let page = format!(
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w} {h}] /Contents {} 0 R \
-             /Resources << /XObject << /S {} 0 R >> >> >>",
-            first + 1,
-            first + 2
-        );
-        object(&mut out, page.as_bytes(), None);
-        let draw = format!("q {w} 0 0 {h} 0 0 cm /S Do Q");
-        let length = format!("<< /Length {} >>", draw.len());
-        object(&mut out, length.as_bytes(), Some(draw.as_bytes()));
-        let image = format!(
-            "<< /Type /XObject /Subtype /Image /Width {WIDTH} /Height {HEIGHT} \
-             /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length {} >>",
-            jpeg.len()
-        );
-        object(&mut out, image.as_bytes(), Some(jpeg));
-    }
-    let table = out.len();
-    let count = offsets.len() + 1;
-    out.extend(format!("xref\n0 {count}\n0000000000 65535 f \n").into_bytes());
-    for offset in &offsets {
-        out.extend(format!("{offset:010} 00000 n \n").into_bytes());
-    }
-    out.extend(
-        format!("trailer\n<< /Size {count} /Root 1 0 R >>\nstartxref\n{table}\n%%EOF\n")
-            .into_bytes(),
-    );
+    line(&mut out, &number, 22.0, 1210, 676, accent);
     out
 }

@@ -1,0 +1,11 @@
+# PIXEL Comic
+
+Comic pages with panels and balloons.
+
+- Six panel layouts; move and resize any panel.
+- Pictures fill their panel, with zoom and position.
+- Speech, thought, shout and caption balloons; drag the dot to aim the tail.
+- Export the book to PDF or CBZ, one page to PNG, or the script as text.
+
+Draw the art in PIXEL Draw and send it over with StudioLink. Limits: one typeface,
+Latin, Greek and Cyrillic letters only; panels are rectangles.

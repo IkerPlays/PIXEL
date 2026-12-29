@@ -1,0 +1,69 @@
+use pixel_comic::page::{panels, script, Kind, HEIGHT, LAYOUTS, WIDTH};
+use pixel_comic::{App, Item};
+use pixel_ui::testing::Harness;
+
+#[test]
+fn layouts_fill_the_page_without_overlapping() {
+    for rows in LAYOUTS {
+        let list = panels(rows);
+        assert_eq!(list.len(), rows.iter().sum::<usize>());
+        for (i, a) in list.iter().enumerate() {
+            let [x, y, w, h] = a.area;
+            assert!(x >= 0.0 && y >= 0.0 && x + w <= WIDTH as f32 && y + h <= HEIGHT as f32);
+            for b in &list[i + 1..] {
+                let [bx, by, bw, bh] = b.area;
+                assert!(x + w <= bx || bx + bw <= x || y + h <= by || by + bh <= y);
+            }
+        }
+    }
+}
+
+#[test]
+fn balloons_are_drawn_and_read_in_order() {
+    let mut app = App::default();
+    let empty = app.render(0);
+    for (kind, _) in Kind::ALL {
+        app.add_balloon(kind, "¡Hola!".into());
+        let drawn = app.render(0);
+        assert_ne!(drawn.pixels, empty.pixels, "{kind:?}");
+        app.remove();
+    }
+    app.add_balloon(Kind::Speech, "second".into());
+    app.add_balloon(Kind::Caption, "first".into());
+    app.pages[0].balloons[1].area[1] = 10.0;
+    assert!(script(&app.pages).contains("[Caption] first\n[Speech] second"));
+}
+
+#[test]
+fn pictures_layouts_projects_and_archives() {
+    let dir = std::env::temp_dir().join(format!("pixel-comic-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let png = dir.join("p.png");
+    let red = pixel_renderer::Raster::filled(20, 20, [200, 0, 0, 255]);
+    pixel_media::images::save_png(&red, &png).unwrap();
+    let mut app = App::default();
+    app.add_picture(&png).unwrap();
+    assert_eq!(app.selected, Some(Item::Panel(0)));
+    assert_eq!(app.render(0).pixel(100, 100), [200, 0, 0, 255]);
+    app.commit();
+    app.set_layout(&[1]);
+    assert!(!app.pages[0].panels[0].picture.is_empty());
+    app.undo();
+    assert_eq!(app.pages[0].panels.len(), 4);
+    app.add_page();
+    let cbz = app.export_cbz().unwrap();
+    let archive = zip::ZipArchive::new(std::io::Cursor::new(cbz)).unwrap();
+    assert_eq!(archive.len(), 2);
+    assert!(app.export_pdf().unwrap().starts_with(b"%PDF"));
+    app.save_project(&dir.join("c")).unwrap();
+    let mut back = App::default();
+    back.open_project(&dir.join("c.pixel")).unwrap();
+    assert_eq!(back.pages, app.pages);
+    std::fs::remove_dir_all(dir).unwrap();
+    for width in [1280.0, 420.0] {
+        let mut app = App::default();
+        app.add_balloon(Kind::Speech, "x".into());
+        let mut h = Harness::new(app, width, 800.0);
+        assert!(h.frame(Vec::new()) > 5);
+    }
+}

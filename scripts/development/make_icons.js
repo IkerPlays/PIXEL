@@ -135,6 +135,20 @@ const ICONS = {
       <path d="M330 760L512 264l182 496M394 590h236" fill="none" stroke="#fff" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"/>
       <path fill="#fff" d="M188 724h92v92h-92zM744 724h92v92h-92z"/>`,
   },
+  'pixel-publisher': {
+    bg: ['#f07070', '#b02b35'],
+    glyph: `
+      <rect x="272" y="212" width="480" height="600" rx="40" fill="#fff"/>
+      <path d="M352 318h320" stroke="#b02b35" stroke-width="72" stroke-linecap="round"/>
+      <path fill="#f07070" d="M340 420h344v150H340z"/>
+      <path d="M352 644h120M352 724h120M552 644h120M552 724h120" stroke="#b02b35" stroke-width="36" stroke-linecap="round"/>`,
+  },
+  'pixel-comic': {
+    bg: ['#ffdc4a', '#e0a200'],
+    glyph: `
+      <path fill="#fff" d="M222 222h270v330H222zM532 222h270v190H532zM532 452h270v350H532zM222 592h270v210H222z"/>
+      <path fill="#e0a200" d="M262 262h190v110H330l-40 50 8-50h-36z"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],

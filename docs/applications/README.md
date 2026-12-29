@@ -16,3 +16,5 @@
 - [PIXEL Subtitles](../../apps/pixel-subtitles/README.md) — available
 - [PIXEL Slides](../../apps/pixel-slides/README.md) — available
 - [PIXEL Font](../../apps/pixel-font/README.md) — available
+- [PIXEL Publisher](../../apps/pixel-publisher/README.md) — available
+- [PIXEL Comic](../../apps/pixel-comic/README.md) — available

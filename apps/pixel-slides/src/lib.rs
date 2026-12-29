@@ -4,7 +4,7 @@ pub mod deck;
 
 use deck::{Layout, Slide, Theme};
 use pixel_core::{AppInfo, Error, Result};
-use pixel_media::{kind_of, MediaKind, IMAGE_EXTENSIONS};
+use pixel_media::{kind_of, pdf, MediaKind, IMAGE_EXTENSIONS};
 use pixel_project::{AssetRef, Project};
 use pixel_renderer::Raster;
 use pixel_ui::{widgets, Dock, PanelSpec, PixelApp, Shell};
@@ -151,9 +151,15 @@ impl App {
 
     pub fn export_pdf(&self) -> Result<Vec<u8>> {
         let pages = (0..self.deck.slides.len())
-            .map(|i| pixel_media::images::encode_jpeg(&self.render(i), 90))
+            .map(|i| {
+                Ok(pdf::Page {
+                    jpeg: pixel_media::images::encode_jpeg(&self.render(i), 90)?,
+                    pixels: (deck::WIDTH, deck::HEIGHT),
+                    points: (960.0, 540.0),
+                })
+            })
             .collect::<Result<Vec<_>>>()?;
-        Ok(deck::pdf(&pages))
+        Ok(pdf::write(&pages))
     }
 
     fn project(&self, name: &str) -> Result<Project> {

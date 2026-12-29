@@ -1,13 +1,9 @@
-use pixel_slides::deck::{chart_values, pdf, wrap, Layout, HEIGHT, WIDTH};
+use pixel_slides::deck::{chart_values, Layout, HEIGHT, WIDTH};
 use pixel_slides::App;
 use pixel_ui::testing::Harness;
 
 #[test]
-fn text_wraps_and_charts_read_their_values() {
-    let lines = wrap("one two three four five six seven eight", 40.0, 200);
-    assert!(lines.len() > 2);
-    assert_eq!(lines.join(" "), "one two three four five six seven eight");
-    assert_eq!(wrap("", 40.0, 200), [""]);
+fn charts_read_their_values() {
     let values = chart_values("a: 3\nno number\nb : 1,5\nc: nan");
     assert_eq!(values, [("a".to_owned(), 3.0), ("b".to_owned(), 1.5)]);
 }
@@ -31,14 +27,6 @@ fn slides_are_drawn_reordered_saved_and_exported() {
 
     let out = app.export_pdf().unwrap();
     assert!(out.starts_with(b"%PDF-1.4") && out.ends_with(b"%%EOF\n"));
-    // Every entry of the table points at the object it says.
-    let empty = pdf(&[vec![1, 2, 3]]);
-    let text = String::from_utf8_lossy(&empty);
-    let table = &text[text.find("xref").unwrap()..];
-    for (i, line) in table.lines().skip(3).take(5).enumerate() {
-        let at: usize = line[..10].parse().unwrap();
-        assert!(empty[at..].starts_with(format!("{} 0 obj", i + 1).as_bytes()));
-    }
 
     let dir = std::env::temp_dir().join(format!("pixel-slides-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

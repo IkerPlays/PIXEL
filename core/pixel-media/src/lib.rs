@@ -5,6 +5,7 @@ pub mod documents;
 pub mod editing;
 pub mod ffmpeg;
 pub mod images;
+pub mod pdf;
 pub mod playback;
 pub mod timeline;
 

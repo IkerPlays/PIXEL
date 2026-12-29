@@ -6,6 +6,25 @@ use ab_glyph::{Font, FontRef, PxScale, ScaleFont};
 const FONT: &[u8] = include_bytes!("../../../shared/fonts/Inter-SemiBold.otf");
 const TEXT_LIMIT: usize = 4096;
 
+/// How wide one line would be, without drawing it.
+pub fn text_width(line: &str, size: f32) -> usize {
+    let Ok(font) = FontRef::try_from_slice(FONT) else {
+        return 0;
+    };
+    let scaled = font.as_scaled(PxScale::from(size.clamp(4.0, 600.0)));
+    let mut width = 0.0;
+    let mut previous = None;
+    for c in line.chars() {
+        let id = scaled.glyph_id(c);
+        if let Some(p) = previous {
+            width += scaled.kern(p, id);
+        }
+        width += scaled.h_advance(id);
+        previous = Some(id);
+    }
+    width.ceil() as usize
+}
+
 /// Centred lines of white text on transparency, to be tinted by the caller.
 pub fn text(text: &str, size: f32) -> Raster {
     let Ok(font) = FontRef::try_from_slice(FONT) else {
