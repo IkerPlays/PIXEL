@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL QR
+Comment=Part of the PIXEL creative suite
+Exec=pixel-qr %F
+Icon=pixel-qr
+Categories=Utility;Graphics;
+Terminal=false

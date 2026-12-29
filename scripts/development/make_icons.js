@@ -94,6 +94,12 @@ const ICONS = {
       <path d="M614 236v120h120z" fill="#e59a12" fill-opacity=".45"/>
       <path d="M394 456h264M394 552h264M394 648h170" stroke="#d98e0c" stroke-width="46" stroke-linecap="round"/>`,
   },
+  'pixel-qr': {
+    bg: ['#a996ff', '#5b41d6'],
+    glyph: `
+      <path fill="#fff" fill-rule="evenodd" d="M230 230h220v220H230zM286 286v108h108V286zM574 230h220v220H574zM630 286v108h108V286zM230 574h220v220H230zM286 630v108h108V630z"/>
+      <path fill="#fff" d="M574 574h96v96h-96zM698 698h96v96h-96zM574 726h68v68h-68zM726 574h68v68h-68z"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],

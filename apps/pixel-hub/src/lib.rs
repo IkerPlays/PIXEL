@@ -20,7 +20,7 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 12;
 
-const ENTRIES: [Entry; 9] = [
+const ENTRIES: [Entry; 10] = [
     Entry {
         info: pixel_draw::INFO,
     },
@@ -48,9 +48,12 @@ const ENTRIES: [Entry; 9] = [
     Entry {
         info: pixel_notes::INFO,
     },
+    Entry {
+        info: pixel_qr::INFO,
+    },
 ];
 
-const SCREENS: [Screen; 9] = [
+const SCREENS: [Screen; 10] = [
     Screen::Draw,
     Screen::Video,
     Screen::Motion,
@@ -60,6 +63,7 @@ const SCREENS: [Screen; 9] = [
     Screen::Vector,
     Screen::Recovery,
     Screen::Notes,
+    Screen::Qr,
 ];
 
 /// Seconds the opening animation lasts.
@@ -85,6 +89,7 @@ pub enum Screen {
     Vector,
     Recovery,
     Notes,
+    Qr,
 }
 
 pub struct App {
@@ -98,6 +103,7 @@ pub struct App {
     vector: pixel_vector::App,
     recovery: pixel_recovery::App,
     notes: pixel_notes::App,
+    qr: pixel_qr::App,
     opening: Option<Opening>,
     pub home: Home,
     recent: Vec<Recent>,
@@ -121,6 +127,7 @@ impl Default for App {
             vector: pixel_vector::App::default(),
             recovery,
             notes: pixel_notes::App::default(),
+            qr: pixel_qr::App::default(),
             opening: None,
             home: Home::default(),
             recent: Vec::new(),
@@ -155,6 +162,7 @@ impl App {
             Screen::Vector => Some(&self.vector),
             Screen::Recovery => Some(&self.recovery),
             Screen::Notes => Some(&self.notes),
+            Screen::Qr => Some(&self.qr),
         }
     }
 
@@ -170,6 +178,7 @@ impl App {
             Screen::Vector => Some(&mut self.vector),
             Screen::Recovery => Some(&mut self.recovery),
             Screen::Notes => Some(&mut self.notes),
+            Screen::Qr => Some(&mut self.qr),
         }
     }
 
@@ -220,6 +229,7 @@ impl App {
                 Ok(project) if project.manifest.app_id == pixel_3d::INFO.id => Screen::Model,
                 Ok(project) if project.manifest.app_id == pixel_vector::INFO.id => Screen::Vector,
                 Ok(project) if project.manifest.app_id == pixel_notes::INFO.id => Screen::Notes,
+                Ok(project) if project.manifest.app_id == pixel_qr::INFO.id => Screen::Qr,
                 Ok(_) => Screen::Draw,
                 Err(e) => return shell.error(e),
             },
@@ -384,6 +394,7 @@ impl PixelApp for App {
             self.model.snapshots(),
             self.audio.snapshots(),
             self.vector.snapshots(),
+            self.qr.snapshots(),
             self.notes.snapshots(),
         ]
         .concat()
@@ -408,6 +419,8 @@ impl PixelApp for App {
         } else if self.screen == Screen::Notes && kind_of(&path) != MediaKind::Project {
             // Anything dropped on a note is meant to go into it.
             self.notes.file_dropped(path, shell);
+        } else if self.screen == Screen::Qr && kind_of(&path) == MediaKind::Image {
+            self.qr.file_dropped(path, shell);
         } else {
             self.open_file(path, shell);
         }

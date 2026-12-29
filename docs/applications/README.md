@@ -10,3 +10,4 @@
 - [PIXEL Vector](../../apps/pixel-vector/README.md) — available
 - [PIXEL Recovery](../../apps/pixel-recovery/README.md) — available
 - [PIXEL Notes](../../apps/pixel-notes/README.md) — available
+- [PIXEL Qr](../../apps/pixel-qr/README.md) — available

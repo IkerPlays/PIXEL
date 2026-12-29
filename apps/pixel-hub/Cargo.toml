@@ -28,6 +28,7 @@ pixel-assets = { path = "../pixel-assets", default-features = false }
 pixel-vector = { path = "../pixel-vector", default-features = false }
 pixel-recovery = { path = "../pixel-recovery", default-features = false }
 pixel-notes = { path = "../pixel-notes", default-features = false }
+pixel-qr = { path = "../pixel-qr", default-features = false }
 
 [lints]
 workspace = true

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#a996ff"/><stop offset="1" stop-color="#5b41d6"/></linearGradient>
+    <radialGradient id="shine" cx=".25" cy="0" r="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <filter id="lift" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity=".28"/></filter></defs><rect x="40" y="40" width="944" height="944" rx="216" fill="url(#bg)"/><rect x="40" y="40" width="944" height="944" rx="216" fill="url(#shine)"/><rect x="42" y="42" width="940" height="940" rx="214" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="4"/><g filter="url(#lift)">
+      <path fill="#fff" fill-rule="evenodd" d="M230 230h220v220H230zM286 286v108h108V286zM574 230h220v220H574zM630 286v108h108V286zM230 574h220v220H230zM286 630v108h108V630z"/>
+      <path fill="#fff" d="M574 574h96v96h-96zM698 698h96v96h-96zM574 726h68v68h-68zM726 574h68v68h-68z"/></g></svg>
