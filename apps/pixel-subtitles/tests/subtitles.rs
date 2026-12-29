@@ -28,6 +28,14 @@ fn cue(start: u64, end: u64, text: &str) -> Cue {
 }
 
 #[test]
+fn waveform_window_is_always_full() {
+    let peaks = vec![0.5; 300];
+    let seen = pixel_subtitles::window(&peaks, 2000);
+    assert_eq!(seen.len(), 1200);
+    assert_eq!((seen[0], seen[99], seen[100]), (0.5, 0.5, 0.0));
+}
+
+#[test]
 fn problems_are_found() {
     let list = [
         cue(0, 2000, "fine"),

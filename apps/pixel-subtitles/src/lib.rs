@@ -21,6 +21,10 @@ pub const INFO: AppInfo = AppInfo {
 
 const ENTRY: &str = "cues.json";
 const UNDO: usize = 100;
+/// Waveform values kept per second of sound.
+const PEAKS: f64 = 100.0;
+/// Milliseconds of sound the waveform strip shows.
+const WINDOW: u64 = 12_000;
 /// Frame size requested from FFmpeg for the preview.
 const FRAME: (usize, usize) = (640, 360);
 
@@ -30,6 +34,8 @@ struct Media {
     has_video: bool,
     /// The sound, once decoded.
     sound: Option<audio::AudioBuffer>,
+    /// Loudness over time, for the waveform strip.
+    peaks: Vec<f32>,
 }
 
 pub struct App {
@@ -165,6 +171,7 @@ impl App {
             duration: (probe.duration.max(0.0) * 1000.0) as u64,
             has_video: probe.has_video,
             sound: None,
+            peaks: Vec::new(),
         });
         self.decoding = probe.has_audio.then(|| {
             let file = path.to_path_buf();
@@ -339,6 +346,57 @@ impl App {
         });
     }
 
+    /// The sound around the playback position, with the subtitles on top.
+    /// Clicking moves there.
+    fn strip(&mut self, ui: &mut egui::Ui, width: f32) {
+        let Some(media) = self.media.as_ref().filter(|m| !m.peaks.is_empty()) else {
+            return;
+        };
+        let size = egui::vec2(width, 72.0);
+        let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+        let from = self.time.saturating_sub(WINDOW / 2);
+        let x =
+            |ms: u64| rect.left() + (ms as f64 - from as f64) as f32 / WINDOW as f32 * rect.width();
+        let visuals = ui.visuals();
+        let painter = ui.painter_at(rect);
+        painter.rect_filled(rect, 6.0, visuals.extreme_bg_color);
+        let accent = egui::Color32::from_rgb(INFO.accent[0], INFO.accent[1], INFO.accent[2]);
+        for (index, cue) in self.cues.iter().enumerate() {
+            if cue.end <= from || cue.start >= from + WINDOW {
+                continue;
+            }
+            let block = egui::Rect::from_x_y_ranges(x(cue.start)..=x(cue.end), rect.y_range());
+            let strength = if index == self.current { 0.45 } else { 0.2 };
+            painter.rect_filled(
+                block.shrink2(egui::vec2(1.0, 2.0)),
+                4.0,
+                accent.gamma_multiply(strength),
+            );
+        }
+        pixel_ui::media::waveform(
+            &painter,
+            rect,
+            &window(&media.peaks, from),
+            visuals.text_color(),
+        );
+        painter.vline(x(self.time), rect.y_range(), (2.0, accent));
+        if let Some(at) = response
+            .interact_pointer_pos()
+            .filter(|_| response.clicked())
+        {
+            let offset = ((at.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
+            let ms = from + (f64::from(offset) * WINDOW as f64) as u64;
+            if let Some(index) = self
+                .cues
+                .iter()
+                .position(|c| (c.start..c.end).contains(&ms))
+            {
+                self.current = index;
+            }
+            self.seek(ms);
+        }
+    }
+
     /// The picture at the playback position, when there is a video.
     fn refresh_frame(&mut self, ctx: &egui::Context) {
         let Some(media) = self.media.as_ref().filter(|m| m.has_video) else {
@@ -365,6 +423,15 @@ impl App {
             self.frame = Some((moment, texture));
         }
     }
+}
+
+/// The peaks of the strip that starts at `from` ms, silent past the end.
+pub fn window(peaks: &[f32], from: u64) -> Vec<f32> {
+    let first = (from as f64 * PEAKS / 1000.0) as usize;
+    let count = (WINDOW as f64 * PEAKS / 1000.0) as usize;
+    (first..first + count)
+        .map(|i| peaks.get(i).copied().unwrap_or(0.0))
+        .collect()
 }
 
 impl PixelApp for App {
@@ -456,6 +523,7 @@ impl PixelApp for App {
             if ui.add(slider).changed() {
                 self.seek(time);
             }
+            self.strip(ui, width);
             ui.add_space(8.0);
             if let Some(cue) = self.cues.get_mut(self.current) {
                 ui.add(
@@ -516,7 +584,10 @@ impl PixelApp for App {
                 Some(result) => {
                     self.decoding = None;
                     match (result, &mut self.media) {
-                        (Some(Ok(buffer)), Some(media)) => media.sound = Some(buffer),
+                        (Some(Ok(buffer)), Some(media)) => {
+                            media.peaks = buffer.peaks((buffer.duration() * PEAKS) as usize);
+                            media.sound = Some(buffer);
+                        }
                         (Some(Err(e)), _) => shell.error(e),
                         _ => {}
                     }
