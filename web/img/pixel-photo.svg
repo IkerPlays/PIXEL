@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#5ee0b4"/><stop offset="1" stop-color="#14856a"/></linearGradient>
+    <radialGradient id="shine" cx=".25" cy="0" r="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <filter id="lift" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity=".28"/></filter></defs><rect x="40" y="40" width="944" height="944" rx="216" fill="url(#bg)"/><rect x="40" y="40" width="944" height="944" rx="216" fill="url(#shine)"/><rect x="42" y="42" width="940" height="940" rx="214" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="4"/><g filter="url(#lift)">
+      <rect x="222" y="300" width="580" height="424" rx="56" fill="#fff"/>
+      <path d="M386 300l38-64h176l38 64z" fill="#fff"/>
+      <circle cx="512" cy="512" r="128" fill="#14856a"/>
+      <circle cx="512" cy="512" r="70" fill="#5ee0b4"/></g></svg>

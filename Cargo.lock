@@ -2743,6 +2743,7 @@ dependencies = [
  "pixel-media",
  "pixel-motion",
  "pixel-notes",
+ "pixel-photo",
  "pixel-project",
  "pixel-qr",
  "pixel-recovery",
@@ -2806,6 +2807,20 @@ dependencies = [
  "pixel-renderer",
  "pixel-ui",
  "pulldown-cmark",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "pixel-photo"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "pixel-core",
+ "pixel-media",
+ "pixel-project",
+ "pixel-renderer",
+ "pixel-ui",
  "serde",
  "serde_json",
 ]

@@ -8,6 +8,8 @@
 - Interface: on/off switches, icon buttons to flip and merge layers, softer edges in the
   Hub suggestions.
 - Vector: radial gradients. Assets: sort by name, size or type.
+- New: PIXEL Photo. Non-destructive photo development with presets and full size export.
+- Fixed: photos taken sideways now open upright in every application.
 - New: PIXEL Inspector. File details, SHA-256, picture metadata and clean copies without it.
 - New: PIXEL QR. Make QR codes (text, links, Wi-Fi, contacts) and read them from pictures.
 - New: PIXEL Notes. Markdown notes with preview, task lists, pictures, attachments and

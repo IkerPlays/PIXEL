@@ -27,7 +27,12 @@ fn decode_reader<R: std::io::BufRead + std::io::Seek>(
     limits.max_image_width = Some(Raster::MAX_SIDE as u32);
     limits.max_image_height = Some(Raster::MAX_SIDE as u32);
     reader.limits(limits);
-    reader.decode().map_err(err)
+    // Cameras store photos sideways and say how to turn them.
+    let mut decoder = reader.into_decoder().map_err(err)?;
+    let orientation = image::ImageDecoder::orientation(&mut decoder).map_err(err)?;
+    let mut image = image::DynamicImage::from_decoder(decoder).map_err(err)?;
+    image.apply_orientation(orientation);
+    Ok(image)
 }
 
 pub fn load(path: &Path) -> Result<Raster> {
@@ -68,6 +73,16 @@ pub fn encode_png(r: &Raster) -> Result<Vec<u8>> {
 
 pub fn save_png(r: &Raster, path: &Path) -> Result<()> {
     pixel_core::write_atomic(path, &encode_png(r)?)
+}
+
+/// Saves as JPEG, which has no transparency. `quality` is 1 to 100.
+pub fn save_jpeg(r: &Raster, path: &Path, quality: u8) -> Result<()> {
+    let rgb = image::DynamicImage::ImageRgba8(buffer(r)?).into_rgb8();
+    let mut out = Cursor::new(Vec::new());
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality.clamp(1, 100))
+        .encode_image(&rgb)
+        .map_err(err)?;
+    pixel_core::write_atomic(path, &out.into_inner())
 }
 
 /// Writes a looping GIF. Frames must share one size.

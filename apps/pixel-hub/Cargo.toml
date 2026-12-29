@@ -30,6 +30,7 @@ pixel-recovery = { path = "../pixel-recovery", default-features = false }
 pixel-notes = { path = "../pixel-notes", default-features = false }
 pixel-qr = { path = "../pixel-qr", default-features = false }
 pixel-inspector = { path = "../pixel-inspector", default-features = false }
+pixel-photo = { path = "../pixel-photo", default-features = false }
 
 [lints]
 workspace = true

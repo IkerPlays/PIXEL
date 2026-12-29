@@ -107,6 +107,14 @@ const ICONS = {
       <path d="M606 606l170 170" stroke="#fff" stroke-width="84" stroke-linecap="round"/>
       <path d="M386 430h160M386 502h112" stroke="#fff" stroke-width="40" stroke-linecap="round"/>`,
   },
+  'pixel-photo': {
+    bg: ['#5ee0b4', '#14856a'],
+    glyph: `
+      <rect x="222" y="300" width="580" height="424" rx="56" fill="#fff"/>
+      <path d="M386 300l38-64h176l38 64z" fill="#fff"/>
+      <circle cx="512" cy="512" r="128" fill="#14856a"/>
+      <circle cx="512" cy="512" r="70" fill="#5ee0b4"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],
