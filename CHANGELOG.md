@@ -8,6 +8,7 @@
 - Interface: on/off switches, icon buttons to flip and merge layers, softer edges in the
   Hub suggestions.
 - Vector: radial gradients. Assets: sort by name, size or type.
+- New: PIXEL Texture. Seamless textures with color, height, normal and roughness maps.
 - New: PIXEL UI. App screen mock-ups with clickable prototypes and HTML export.
 - New: PIXEL Code. Code editor with tabs, highlighting, search and replace, and outline.
 - New: PIXEL Comic. Panel layouts, pictures, speech balloons, PDF, CBZ and script export.

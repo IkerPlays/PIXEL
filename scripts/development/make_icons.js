@@ -164,6 +164,12 @@ const ICONS = {
       <path d="M392 552h240M392 622h160" stroke="#5b35c9" stroke-width="36" stroke-linecap="round"/>
       <rect x="372" y="676" width="280" height="80" rx="40" fill="#7d5af0"/>`,
   },
+  'pixel-texture': {
+    bg: ['#44d6ac', '#10805f'],
+    glyph: `
+      <rect x="232" y="232" width="560" height="560" rx="64" fill="#fff"/>
+      <path fill="#28b48c" d="M282 282h220v120H282zM532 282h210v120H532zM282 432h100v120H282zM412 432h220v120H412zM662 432h80v120h-80zM282 582h220v160H282zM532 582h210v160H532z"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],

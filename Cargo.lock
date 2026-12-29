@@ -2799,6 +2799,7 @@ dependencies = [
  "pixel-recovery",
  "pixel-slides",
  "pixel-subtitles",
+ "pixel-texture",
  "pixel-ui",
  "pixel-vector",
  "pixel-video",
@@ -2997,6 +2998,20 @@ dependencies = [
  "pixel-core",
  "pixel-media",
  "pixel-project",
+ "pixel-ui",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "pixel-texture"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "pixel-core",
+ "pixel-media",
+ "pixel-project",
+ "pixel-renderer",
  "pixel-ui",
  "serde",
  "serde_json",

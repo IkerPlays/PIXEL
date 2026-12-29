@@ -20,7 +20,7 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 12;
 
-const ENTRIES: [Entry; 19] = [
+const ENTRIES: [Entry; 20] = [
     Entry {
         info: pixel_draw::INFO,
     },
@@ -78,9 +78,12 @@ const ENTRIES: [Entry; 19] = [
     Entry {
         info: pixel_mockup::INFO,
     },
+    Entry {
+        info: pixel_texture::INFO,
+    },
 ];
 
-const SCREENS: [Screen; 19] = [
+const SCREENS: [Screen; 20] = [
     Screen::Draw,
     Screen::Video,
     Screen::Motion,
@@ -100,6 +103,7 @@ const SCREENS: [Screen; 19] = [
     Screen::Comic,
     Screen::Code,
     Screen::Mockup,
+    Screen::Texture,
 ];
 
 /// Seconds the opening animation lasts.
@@ -135,6 +139,7 @@ pub enum Screen {
     Comic,
     Code,
     Mockup,
+    Texture,
 }
 
 pub struct App {
@@ -158,6 +163,7 @@ pub struct App {
     comic: pixel_comic::App,
     code: pixel_code::App,
     mockup: pixel_mockup::App,
+    texture: pixel_texture::App,
     opening: Option<Opening>,
     pub home: Home,
     recent: Vec<Recent>,
@@ -191,6 +197,7 @@ impl Default for App {
             comic: pixel_comic::App::default(),
             code: pixel_code::App::default(),
             mockup: pixel_mockup::App::default(),
+            texture: pixel_texture::App::default(),
             opening: None,
             home: Home::default(),
             recent: Vec::new(),
@@ -235,6 +242,7 @@ impl App {
             Screen::Comic => Some(&self.comic),
             Screen::Code => Some(&self.code),
             Screen::Mockup => Some(&self.mockup),
+            Screen::Texture => Some(&self.texture),
         }
     }
 
@@ -260,6 +268,7 @@ impl App {
             Screen::Comic => Some(&mut self.comic),
             Screen::Code => Some(&mut self.code),
             Screen::Mockup => Some(&mut self.mockup),
+            Screen::Texture => Some(&mut self.texture),
         }
     }
 
@@ -270,7 +279,8 @@ impl App {
 
     /// Where the current application's picture can go.
     fn destinations(&self) -> impl Iterator<Item = (Screen, &'static str)> {
-        const SENDERS: [Screen; 11] = [
+        const SENDERS: [Screen; 12] = [
+            Screen::Texture,
             Screen::Mockup,
             Screen::Publisher,
             Screen::Comic,
@@ -293,6 +303,7 @@ impl App {
             (Screen::Publisher, pixel_publisher::INFO.name),
             (Screen::Comic, pixel_comic::INFO.name),
             (Screen::Mockup, pixel_mockup::INFO.name),
+            (Screen::Texture, pixel_texture::INFO.name),
             (Screen::Notes, pixel_notes::INFO.name),
             (Screen::Assets, pixel_assets::INFO.name),
         ]
@@ -378,6 +389,7 @@ impl App {
                 Ok(project) if project.manifest.app_id == pixel_vector::INFO.id => Screen::Vector,
                 Ok(project) if project.manifest.app_id == pixel_notes::INFO.id => Screen::Notes,
                 Ok(project) if project.manifest.app_id == pixel_qr::INFO.id => Screen::Qr,
+                Ok(project) if project.manifest.app_id == pixel_texture::INFO.id => Screen::Texture,
                 Ok(project) if project.manifest.app_id == pixel_mockup::INFO.id => Screen::Mockup,
                 Ok(project) if project.manifest.app_id == pixel_code::INFO.id => Screen::Code,
                 Ok(project) if project.manifest.app_id == pixel_comic::INFO.id => Screen::Comic,
@@ -568,6 +580,7 @@ impl PixelApp for App {
             self.model.snapshots(),
             self.audio.snapshots(),
             self.vector.snapshots(),
+            self.texture.snapshots(),
             self.mockup.snapshots(),
             self.code.snapshots(),
             self.comic.snapshots(),

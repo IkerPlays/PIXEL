@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Texture
+Comment=Part of the PIXEL creative suite
+Exec=pixel-texture %F
+Icon=pixel-texture
+Categories=Graphics;3DGraphics;
+Terminal=false

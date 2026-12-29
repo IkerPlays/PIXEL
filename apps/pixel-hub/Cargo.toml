@@ -39,6 +39,7 @@ pixel-publisher = { path = "../pixel-publisher", default-features = false }
 pixel-comic = { path = "../pixel-comic", default-features = false }
 pixel-code = { path = "../pixel-code", default-features = false }
 pixel-mockup = { path = "../pixel-mockup", default-features = false }
+pixel-texture = { path = "../pixel-texture", default-features = false }
 
 [lints]
 workspace = true

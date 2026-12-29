@@ -20,3 +20,4 @@
 - [PIXEL Comic](../../apps/pixel-comic/README.md) — available
 - [PIXEL Code](../../apps/pixel-code/README.md) — available
 - [PIXEL UI](../../apps/pixel-mockup/README.md) — available
+- [PIXEL Texture](../../apps/pixel-texture/README.md) — available
