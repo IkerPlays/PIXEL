@@ -591,5 +591,7 @@
   "End stream": "结束直播",
   "Stream ended": "直播已结束",
   "Import DXF…": "导入 DXF…",
-  "Shapes that could not be read:": "无法读取的图形："
+  "Shapes that could not be read:": "无法读取的图形：",
+  "Group": "编组",
+  "Ungroup": "取消编组"
 }

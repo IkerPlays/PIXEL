@@ -143,22 +143,58 @@ impl App {
         all
     }
 
-    /// Selects only this shape, or nothing.
+    /// The shapes grouped with this one, itself included.
+    fn group_of(&self, index: usize) -> Vec<usize> {
+        let group = self.doc.shapes.get(index).map_or(0, |s| s.group);
+        if group == 0 {
+            return vec![index];
+        }
+        (0..self.doc.shapes.len())
+            .filter(|&i| self.doc.shapes[i].group == group)
+            .collect()
+    }
+
+    fn free_group(&self) -> u64 {
+        self.doc.shapes.iter().map(|s| s.group).max().unwrap_or(0) + 1
+    }
+
+    /// Keeps the chosen shapes together from now on.
+    pub fn group(&mut self) {
+        let chosen = self.selection();
+        if chosen.len() > 1 {
+            let group = self.free_group();
+            for i in chosen {
+                self.doc.shapes[i].group = group;
+            }
+        }
+    }
+
+    pub fn ungroup(&mut self) {
+        for i in self.selection() {
+            self.doc.shapes[i].group = 0;
+        }
+    }
+
+    /// Selects only this shape and its group, or nothing.
     pub fn choose(&mut self, index: Option<usize>) {
         self.selected = index;
-        self.also.clear();
+        self.also = index.map(|i| self.group_of(i)).unwrap_or_default();
+        self.also.retain(|&i| Some(i) != index);
         self.node = None;
     }
 
-    /// Adds a shape to the selection or takes it out.
+    /// Adds a shape and its group to the selection or takes them out.
     pub fn toggle(&mut self, index: usize) {
         self.node = None;
-        if let Some(at) = self.also.iter().position(|&i| i == index) {
-            self.also.remove(at);
-        } else if self.selected == Some(index) {
-            self.selected = self.also.pop();
+        let members = self.group_of(index);
+        if self.is_selected(index) {
+            self.also.retain(|i| !members.contains(i));
+            if self.selected.is_some_and(|i| members.contains(&i)) {
+                self.selected = self.also.pop();
+            }
         } else {
             self.also.extend(self.selected.replace(index));
+            self.also.extend(members.iter().filter(|&&i| i != index));
         }
     }
 
@@ -379,11 +415,16 @@ impl App {
     }
 
     pub fn duplicate(&mut self) {
+        // Copies of a group form a group of their own.
+        let next = self.free_group();
         let copies: Vec<Shape> = self
             .selection()
             .into_iter()
             .map(|i| {
                 let mut copy = self.doc.shapes[i].clone();
+                if copy.group != 0 {
+                    copy.group += next;
+                }
                 copy.name.push_str(" copy");
                 copy.translate([24.0, 24.0]);
                 copy
@@ -602,6 +643,18 @@ impl App {
             self.combine();
             return;
         }
+        ui.horizontal_wrapped(|ui| {
+            if ui.button(shell.t("Group")).clicked() {
+                self.group();
+            }
+            let grouped = self
+                .selection()
+                .iter()
+                .any(|&i| self.doc.shapes[i].group != 0);
+            if grouped && ui.button(shell.t("Ungroup")).clicked() {
+                self.ungroup();
+            }
+        });
         ui.label(shell.t("Align to each other"));
         ui.horizontal_wrapped(|ui| {
             for (label, axis, side) in [
@@ -942,6 +995,12 @@ impl PixelApp for App {
             if shell.shortcut(ctx, &format!("vector.tool.{i}"), key) {
                 self.set_tool(*tool);
             }
+        }
+        if shell.shortcut(ctx, "edit.ungroup", "Ctrl+Shift+G") {
+            self.ungroup();
+        }
+        if shell.shortcut(ctx, "edit.group", "Ctrl+G") {
+            self.group();
         }
         if shell.shortcut(ctx, "edit.delete", "Delete") {
             self.delete();

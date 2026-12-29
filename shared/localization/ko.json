@@ -591,5 +591,7 @@
   "End stream": "방송 종료",
   "Stream ended": "방송이 종료되었습니다",
   "Import DXF…": "DXF 가져오기…",
-  "Shapes that could not be read:": "읽지 못한 도형:"
+  "Shapes that could not be read:": "읽지 못한 도형:",
+  "Group": "그룹",
+  "Ungroup": "그룹 해제"
 }

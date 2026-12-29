@@ -591,5 +591,7 @@
   "End stream": "Termina diretta",
   "Stream ended": "Diretta terminata",
   "Import DXF…": "Importa DXF…",
-  "Shapes that could not be read:": "Figure non lette:"
+  "Shapes that could not be read:": "Figure non lette:",
+  "Group": "Raggruppa",
+  "Ungroup": "Separa"
 }

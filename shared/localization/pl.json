@@ -591,5 +591,7 @@
   "End stream": "Zakończ transmisję",
   "Stream ended": "Transmisja zakończona",
   "Import DXF…": "Importuj DXF…",
-  "Shapes that could not be read:": "Nieodczytane kształty:"
+  "Shapes that could not be read:": "Nieodczytane kształty:",
+  "Group": "Grupuj",
+  "Ungroup": "Rozgrupuj"
 }

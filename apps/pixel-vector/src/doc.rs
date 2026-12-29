@@ -144,6 +144,9 @@ pub struct Shape {
     #[serde(default)]
     pub even_odd: bool,
     pub visible: bool,
+    /// Shapes with the same number other than 0 are chosen together.
+    #[serde(default)]
+    pub group: u64,
 }
 
 impl Shape {
@@ -157,6 +160,7 @@ impl Shape {
             width: 4.0,
             even_odd: false,
             visible: true,
+            group: 0,
         }
     }
 
