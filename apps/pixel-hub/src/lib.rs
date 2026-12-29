@@ -20,7 +20,7 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 12;
 
-const ENTRIES: [Entry; 22] = [
+const ENTRIES: [Entry; 24] = [
     Entry {
         info: pixel_draw::INFO,
     },
@@ -87,9 +87,15 @@ const ENTRIES: [Entry; 22] = [
     Entry {
         info: pixel_engine::INFO,
     },
+    Entry {
+        info: pixel_recorder::INFO,
+    },
+    Entry {
+        info: pixel_live::INFO,
+    },
 ];
 
-const SCREENS: [Screen; 22] = [
+const SCREENS: [Screen; 24] = [
     Screen::Draw,
     Screen::Video,
     Screen::Motion,
@@ -112,6 +118,8 @@ const SCREENS: [Screen; 22] = [
     Screen::Texture,
     Screen::Cad,
     Screen::Engine,
+    Screen::Recorder,
+    Screen::Live,
 ];
 
 /// Seconds the opening animation lasts.
@@ -150,6 +158,8 @@ pub enum Screen {
     Texture,
     Cad,
     Engine,
+    Recorder,
+    Live,
 }
 
 pub struct App {
@@ -176,6 +186,8 @@ pub struct App {
     texture: pixel_texture::App,
     cad: pixel_cad::App,
     engine: pixel_engine::App,
+    recorder: pixel_recorder::App,
+    live: pixel_live::App,
     opening: Option<Opening>,
     pub home: Home,
     recent: Vec<Recent>,
@@ -212,6 +224,8 @@ impl Default for App {
             texture: pixel_texture::App::default(),
             cad: pixel_cad::App::default(),
             engine: pixel_engine::App::default(),
+            recorder: pixel_recorder::App::default(),
+            live: pixel_live::App::default(),
             opening: None,
             home: Home::default(),
             recent: Vec::new(),
@@ -259,6 +273,8 @@ impl App {
             Screen::Texture => Some(&self.texture),
             Screen::Cad => Some(&self.cad),
             Screen::Engine => Some(&self.engine),
+            Screen::Recorder => Some(&self.recorder),
+            Screen::Live => Some(&self.live),
         }
     }
 
@@ -287,6 +303,8 @@ impl App {
             Screen::Texture => Some(&mut self.texture),
             Screen::Cad => Some(&mut self.cad),
             Screen::Engine => Some(&mut self.engine),
+            Screen::Recorder => Some(&mut self.recorder),
+            Screen::Live => Some(&mut self.live),
         }
     }
 
@@ -407,6 +425,10 @@ impl App {
                 Ok(project) if project.manifest.app_id == pixel_vector::INFO.id => Screen::Vector,
                 Ok(project) if project.manifest.app_id == pixel_notes::INFO.id => Screen::Notes,
                 Ok(project) if project.manifest.app_id == pixel_qr::INFO.id => Screen::Qr,
+                Ok(project) if project.manifest.app_id == pixel_live::INFO.id => Screen::Live,
+                Ok(project) if project.manifest.app_id == pixel_recorder::INFO.id => {
+                    Screen::Recorder
+                }
                 Ok(project) if project.manifest.app_id == pixel_engine::INFO.id => Screen::Engine,
                 Ok(project) if project.manifest.app_id == pixel_cad::INFO.id => Screen::Cad,
                 Ok(project) if project.manifest.app_id == pixel_texture::INFO.id => Screen::Texture,
@@ -600,6 +622,8 @@ impl PixelApp for App {
             self.model.snapshots(),
             self.audio.snapshots(),
             self.vector.snapshots(),
+            self.live.snapshots(),
+            self.recorder.snapshots(),
             self.engine.snapshots(),
             self.cad.snapshots(),
             self.texture.snapshots(),

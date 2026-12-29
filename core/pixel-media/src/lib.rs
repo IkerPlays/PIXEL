@@ -1,6 +1,7 @@
 //! Media infrastructure: format detection, images, audio and FFmpeg integration.
 
 pub mod audio;
+pub mod capture;
 pub mod documents;
 pub mod editing;
 pub mod ffmpeg;

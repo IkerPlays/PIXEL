@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Recorder
+Comment=Part of the PIXEL creative suite
+Exec=pixel-recorder %F
+Icon=pixel-recorder
+Categories=AudioVideo;Recorder;
+Terminal=false

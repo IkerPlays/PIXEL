@@ -23,7 +23,7 @@ fn tool(name: &str) -> PathBuf {
         .unwrap_or_else(|| PathBuf::from(file))
 }
 
-fn command(name: &str) -> Command {
+pub(crate) fn command(name: &str) -> Command {
     let mut cmd = Command::new(tool(name));
     cmd.stdin(Stdio::null());
     #[cfg(windows)]

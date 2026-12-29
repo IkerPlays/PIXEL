@@ -1,7 +1,7 @@
 # Sourced by the packaging scripts: the applications that can be packaged.
 # The workflows build this list, so a new application does not touch them: GitHub
 # refuses to publish a release when .github/workflows changed while it was building.
-PIXEL_APPS="pixel-draw pixel-video pixel-motion pixel-3d pixel-audio pixel-assets pixel-vector pixel-recovery pixel-notes pixel-qr pixel-inspector pixel-photo pixel-subtitles pixel-slides pixel-font pixel-publisher pixel-comic pixel-code pixel-mockup pixel-texture pixel-cad pixel-engine pixel-hub"
+PIXEL_APPS="pixel-draw pixel-video pixel-motion pixel-3d pixel-audio pixel-assets pixel-vector pixel-recovery pixel-notes pixel-qr pixel-inspector pixel-photo pixel-subtitles pixel-slides pixel-font pixel-publisher pixel-comic pixel-code pixel-mockup pixel-texture pixel-cad pixel-engine pixel-recorder pixel-live pixel-hub"
 
 app_label() {
   case "$1" in
@@ -27,6 +27,8 @@ app_label() {
     pixel-texture) echo Texture ;;
     pixel-cad) echo Cad ;;
     pixel-engine) echo Engine ;;
+    pixel-recorder) echo Recorder ;;
+    pixel-live) echo Live ;;
     pixel-hub) echo Hub ;;
     *) echo "unknown application: $1" >&2; return 1 ;;
   esac

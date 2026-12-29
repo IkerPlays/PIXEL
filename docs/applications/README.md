@@ -23,3 +23,5 @@
 - [PIXEL Texture](../../apps/pixel-texture/README.md) — available
 - [PIXEL Cad](../../apps/pixel-cad/README.md) — available
 - [PIXEL Engine](../../apps/pixel-engine/README.md) — available
+- [PIXEL Recorder](../../apps/pixel-recorder/README.md) — available
+- [PIXEL Live](../../apps/pixel-live/README.md) — available

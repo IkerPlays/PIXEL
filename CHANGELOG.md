@@ -8,6 +8,7 @@
 - Interface: on/off switches, icon buttons to flip and merge layers, softer edges in the
   Hub suggestions.
 - Vector: radial gradients. Assets: sort by name, size or type.
+- New: PIXEL Recorder and PIXEL Live. Screen and camera recording and RTMP streaming with FFmpeg.
 - New: PIXEL Engine. Platform game levels, playable at once, exported as a web game.
 - New: PIXEL CAD. 2D drawing with snapping, dimensions, layers, DXF and SVG export.
 - New: PIXEL Texture. Seamless textures with color, height, normal and roughness maps.

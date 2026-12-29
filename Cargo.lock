@@ -2817,6 +2817,7 @@ dependencies = [
  "pixel-engine",
  "pixel-font",
  "pixel-inspector",
+ "pixel-live",
  "pixel-media",
  "pixel-mockup",
  "pixel-motion",
@@ -2826,6 +2827,7 @@ dependencies = [
  "pixel-project",
  "pixel-publisher",
  "pixel-qr",
+ "pixel-recorder",
  "pixel-recovery",
  "pixel-slides",
  "pixel-subtitles",
@@ -2847,6 +2849,21 @@ dependencies = [
  "pixel-renderer",
  "pixel-ui",
  "sha2",
+]
+
+[[package]]
+name = "pixel-live"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "pixel-core",
+ "pixel-media",
+ "pixel-project",
+ "pixel-recorder",
+ "pixel-renderer",
+ "pixel-ui",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2974,6 +2991,20 @@ dependencies = [
  "pixel-ui",
  "qrcode",
  "rqrr",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "pixel-recorder"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "pixel-core",
+ "pixel-media",
+ "pixel-project",
+ "pixel-renderer",
+ "pixel-ui",
  "serde",
  "serde_json",
 ]

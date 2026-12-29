@@ -184,6 +184,18 @@ const ICONS = {
       <path d="M362 432v160M282 512h160" stroke="#2a8a3a" stroke-width="60" stroke-linecap="round"/>
       <circle cx="622" cy="552" r="42" fill="#2a8a3a"/><circle cx="702" cy="472" r="42" fill="#2a8a3a"/>`,
   },
+  'pixel-recorder': {
+    bg: ['#ff6478', '#b81f40'],
+    glyph: `
+      <circle cx="512" cy="512" r="270" fill="none" stroke="#fff" stroke-width="56"/>
+      <circle cx="512" cy="512" r="150" fill="#fff"/>`,
+  },
+  'pixel-live': {
+    bg: ['#bd78ff', '#7028b0'],
+    glyph: `
+      <circle cx="512" cy="512" r="80" fill="#fff"/>
+      <path d="M382 382a184 184 0 0 0 0 260M642 382a184 184 0 0 1 0 260M302 302a296 296 0 0 0 0 420M722 302a296 296 0 0 1 0 420" fill="none" stroke="#fff" stroke-width="56" stroke-linecap="round"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],

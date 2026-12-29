@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Live
+Comment=Part of the PIXEL creative suite
+Exec=pixel-live %F
+Icon=pixel-live
+Categories=AudioVideo;
+Terminal=false

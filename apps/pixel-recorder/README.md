@@ -1,0 +1,16 @@
+# PIXEL Recorder
+
+Record the screen, a region, a camera or a test pattern, with sound and a picture overlay,
+to MKV or MP4. Scenes keep source setups.
+
+Needs FFmpeg installed. Works on Linux (X11; Wayland shows only X11 windows), Windows and
+macOS (allow screen recording in System Settings). Not on Android or iOS. Only Linux is
+tested so far.
+
+Device names are typed by hand; list them with
+`ffmpeg -list_devices true -f dshow -i dummy` (Windows) or
+`ffmpeg -f avfoundation -list_devices true -i ""` (macOS).
+
+Limits compared with OBS Studio: one video source and one overlay per scene, scenes cannot
+be switched while recording, no live preview, filters, audio mixer or hotkeys yet. The
+code is our own, not taken from OBS.
