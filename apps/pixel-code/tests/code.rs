@@ -113,3 +113,46 @@ fn typing_in_the_editor_indents_the_new_line() {
     assert_eq!(h.host.app.files[0].text, "if x {\n    y");
     assert!(h.host.app.unsaved());
 }
+
+#[test]
+fn comments_toggle_over_the_selected_lines() {
+    use pixel_code::edit::toggle_comment;
+    let code = "a\n  b\n\nc";
+    let commented = toggle_comment(code, 0, 5, "//");
+    assert_eq!(commented, "// a\n  // b\n\nc");
+    assert_eq!(toggle_comment(&commented, 9, 0, "//"), code);
+    // The shortcut reaches the open file.
+    let mut h = Harness::new(App::default(), 1280.0, 800.0);
+    h.host.app.files[0].text = "x".into();
+    h.frame(Vec::new());
+    let at = egui::pos2(300.0, 200.0);
+    let button = |pressed| egui::Event::PointerButton {
+        pos: at,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    h.frame(vec![egui::Event::PointerMoved(at)]);
+    h.frame(vec![button(true)]);
+    h.frame(vec![button(false)]);
+    h.frame(vec![egui::Event::Key {
+        key: egui::Key::Slash,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::COMMAND,
+    }]);
+    assert_eq!(h.host.app.files[0].text, "// x");
+    // Saving works with the cursor in the editor.
+    let path = std::env::temp_dir().join(format!("pixel-code-save-{}.rs", std::process::id()));
+    h.host.app.files[0].path = Some(path.clone());
+    h.frame(vec![egui::Event::Key {
+        key: egui::Key::S,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::COMMAND,
+    }]);
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "// x");
+    std::fs::remove_file(path).unwrap();
+}

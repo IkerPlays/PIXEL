@@ -3,6 +3,7 @@
 ## 0.3.0 (in development)
 
 - CAD: import lines, circles and polylines from DXF.
+- Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 
 ## 0.2.0
 

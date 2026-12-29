@@ -72,6 +72,11 @@ impl Language {
         }
     }
 
+    /// What starts a comment that runs to the end of the line.
+    pub fn line_comment(self) -> Option<&'static str> {
+        self.line_comments().first().copied()
+    }
+
     fn line_comments(self) -> &'static [&'static str] {
         match self {
             Self::Rust | Self::Script | Self::C => &["//"],

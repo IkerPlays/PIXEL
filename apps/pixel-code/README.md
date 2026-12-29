@@ -4,6 +4,7 @@ A code editor.
 
 - Tabs, line numbers and coloring for Rust, Python, JavaScript and relatives, C/C++,
   HTML, CSS, JSON/TOML/YAML, shell and Markdown.
+- Ctrl+/ comments or uncomments the selected lines.
 - Find, replace all, go to line, automatic indentation and an outline of definitions.
 - Files keep their line ends. A `.pixel` project stores a set of files together.
 

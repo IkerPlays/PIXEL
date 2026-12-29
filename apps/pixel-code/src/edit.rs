@@ -38,3 +38,35 @@ pub fn indent_after(old: &str, new: &str, cursor: usize) -> Option<String> {
     }
     (!indent.is_empty()).then_some(indent)
 }
+
+/// Comments the lines between two character positions with `mark`, or removes
+/// the marks if every one of them already has it.
+pub fn toggle_comment(text: &str, from: usize, to: usize, mark: &str) -> String {
+    let line_of = |at: usize| text.chars().take(at).filter(|&c| c == '\n').count();
+    let (first, last) = (line_of(from.min(to)), line_of(from.max(to)));
+    let lines: Vec<&str> = text.split('\n').collect();
+    let chosen = |i: usize, l: &str| i >= first && i <= last && !l.trim().is_empty();
+    let commented = lines
+        .iter()
+        .enumerate()
+        .filter(|(i, l)| chosen(*i, l))
+        .all(|(_, l)| l.trim_start().starts_with(mark));
+    lines
+        .iter()
+        .enumerate()
+        .map(|(i, &line)| {
+            if !chosen(i, line) {
+                return line.to_owned();
+            }
+            let body = line.trim_start();
+            let indent = &line[..line.len() - body.len()];
+            if commented {
+                let rest = &body[mark.len()..];
+                format!("{indent}{}", rest.strip_prefix(' ').unwrap_or(rest))
+            } else {
+                format!("{indent}{mark} {body}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}

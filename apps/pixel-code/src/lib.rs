@@ -236,6 +236,18 @@ impl App {
         count
     }
 
+    /// Comments or uncomments the lines between two character positions.
+    pub fn toggle_comment(&mut self, from: usize, to: usize) {
+        let Some(file) = self.file_mut() else {
+            return;
+        };
+        if let Some(mark) = Language::of(&file.name).line_comment() {
+            let text = edit::toggle_comment(&file.text, from, to, mark);
+            file.changed |= text != file.text;
+            file.text = text;
+        }
+    }
+
     pub fn go_to_line(&mut self, line: usize) {
         if let Some(file) = self.file() {
             let start = edit::line_start(&file.text, line);
@@ -541,6 +553,17 @@ impl PixelApp for App {
     fn update(&mut self, ctx: &egui::Context, shell: &mut Shell) {
         if shell.shortcut(ctx, "file.save", "Ctrl+S") {
             self.save(shell, false);
+        }
+        // Read directly: general shortcuts stay out of text fields, and the
+        // editor is where one types.
+        let id = egui::Id::unique(("pixel-code", self.active));
+        if ctx.memory(|m| m.has_focus(id))
+            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Slash))
+        {
+            let range = egui::TextEdit::load_state(ctx, id).and_then(|s| s.cursor.char_range());
+            if let Some(range) = range {
+                self.toggle_comment(range.primary.index.0, range.secondary.index.0);
+            }
         }
     }
 

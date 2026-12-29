@@ -235,8 +235,10 @@ impl Shell {
         let Some(shortcut) = parse_shortcut(text) else {
             return false;
         };
-        // Do not steal keys from text fields.
-        if ctx.egui_wants_keyboard_input() {
+        // Do not steal keys from text fields, except to save: nothing in a
+        // text field uses that, and it is when one most wants to.
+        let saves = action == "file.save" && shortcut.modifiers.command;
+        if !saves && ctx.egui_wants_keyboard_input() {
             return false;
         }
         ctx.input_mut(|i| i.consume_shortcut(&shortcut))
