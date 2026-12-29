@@ -32,6 +32,7 @@ pixel-qr = { path = "../pixel-qr", default-features = false }
 pixel-inspector = { path = "../pixel-inspector", default-features = false }
 pixel-photo = { path = "../pixel-photo", default-features = false }
 pixel-subtitles = { path = "../pixel-subtitles", default-features = false }
+pixel-slides = { path = "../pixel-slides", default-features = false }
 
 [lints]
 workspace = true

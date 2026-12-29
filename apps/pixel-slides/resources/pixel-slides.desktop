@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Slides
+Comment=Part of the PIXEL creative suite
+Exec=pixel-slides %F
+Icon=pixel-slides
+Categories=Office;Presentation;
+Terminal=false

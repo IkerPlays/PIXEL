@@ -77,12 +77,16 @@ pub fn save_png(r: &Raster, path: &Path) -> Result<()> {
 
 /// Saves as JPEG, which has no transparency. `quality` is 1 to 100.
 pub fn save_jpeg(r: &Raster, path: &Path, quality: u8) -> Result<()> {
+    pixel_core::write_atomic(path, &encode_jpeg(r, quality)?)
+}
+
+pub fn encode_jpeg(r: &Raster, quality: u8) -> Result<Vec<u8>> {
     let rgb = image::DynamicImage::ImageRgba8(buffer(r)?).into_rgb8();
     let mut out = Cursor::new(Vec::new());
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality.clamp(1, 100))
         .encode_image(&rgb)
         .map_err(err)?;
-    pixel_core::write_atomic(path, &out.into_inner())
+    Ok(out.into_inner())
 }
 
 /// Writes a looping GIF. Frames must share one size.

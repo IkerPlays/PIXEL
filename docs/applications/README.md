@@ -14,3 +14,4 @@
 - [PIXEL Inspector](../../apps/pixel-inspector/README.md) — available
 - [PIXEL Photo](../../apps/pixel-photo/README.md) — available
 - [PIXEL Subtitles](../../apps/pixel-subtitles/README.md) — available
+- [PIXEL Slides](../../apps/pixel-slides/README.md) — available

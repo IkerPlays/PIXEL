@@ -20,7 +20,7 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 12;
 
-const ENTRIES: [Entry; 13] = [
+const ENTRIES: [Entry; 14] = [
     Entry {
         info: pixel_draw::INFO,
     },
@@ -60,9 +60,12 @@ const ENTRIES: [Entry; 13] = [
     Entry {
         info: pixel_subtitles::INFO,
     },
+    Entry {
+        info: pixel_slides::INFO,
+    },
 ];
 
-const SCREENS: [Screen; 13] = [
+const SCREENS: [Screen; 14] = [
     Screen::Draw,
     Screen::Video,
     Screen::Motion,
@@ -76,6 +79,7 @@ const SCREENS: [Screen; 13] = [
     Screen::Inspector,
     Screen::Photo,
     Screen::Subtitles,
+    Screen::Slides,
 ];
 
 /// Seconds the opening animation lasts.
@@ -105,6 +109,7 @@ pub enum Screen {
     Inspector,
     Photo,
     Subtitles,
+    Slides,
 }
 
 pub struct App {
@@ -122,6 +127,7 @@ pub struct App {
     inspector: pixel_inspector::App,
     photo: pixel_photo::App,
     subtitles: pixel_subtitles::App,
+    slides: pixel_slides::App,
     opening: Option<Opening>,
     pub home: Home,
     recent: Vec<Recent>,
@@ -149,6 +155,7 @@ impl Default for App {
             inspector: pixel_inspector::App::default(),
             photo: pixel_photo::App::default(),
             subtitles: pixel_subtitles::App::default(),
+            slides: pixel_slides::App::default(),
             opening: None,
             home: Home::default(),
             recent: Vec::new(),
@@ -187,6 +194,7 @@ impl App {
             Screen::Inspector => Some(&self.inspector),
             Screen::Photo => Some(&self.photo),
             Screen::Subtitles => Some(&self.subtitles),
+            Screen::Slides => Some(&self.slides),
         }
     }
 
@@ -206,6 +214,7 @@ impl App {
             Screen::Inspector => Some(&mut self.inspector),
             Screen::Photo => Some(&mut self.photo),
             Screen::Subtitles => Some(&mut self.subtitles),
+            Screen::Slides => Some(&mut self.slides),
         }
     }
 
@@ -261,6 +270,7 @@ impl App {
                 Ok(project) if project.manifest.app_id == pixel_vector::INFO.id => Screen::Vector,
                 Ok(project) if project.manifest.app_id == pixel_notes::INFO.id => Screen::Notes,
                 Ok(project) if project.manifest.app_id == pixel_qr::INFO.id => Screen::Qr,
+                Ok(project) if project.manifest.app_id == pixel_slides::INFO.id => Screen::Slides,
                 Ok(project) if project.manifest.app_id == pixel_subtitles::INFO.id => {
                     Screen::Subtitles
                 }
@@ -430,6 +440,7 @@ impl PixelApp for App {
             self.model.snapshots(),
             self.audio.snapshots(),
             self.vector.snapshots(),
+            self.slides.snapshots(),
             self.subtitles.snapshots(),
             self.photo.snapshots(),
             self.qr.snapshots(),
@@ -463,6 +474,8 @@ impl PixelApp for App {
             self.qr.file_dropped(path, shell);
         } else if self.screen == Screen::Photo && kind_of(&path) == MediaKind::Image {
             self.photo.file_dropped(path, shell);
+        } else if self.screen == Screen::Slides && kind_of(&path) == MediaKind::Image {
+            self.slides.file_dropped(path, shell);
         } else if self.screen == Screen::Subtitles && kind_of(&path) != MediaKind::Project {
             self.subtitles.file_dropped(path, shell);
         } else {

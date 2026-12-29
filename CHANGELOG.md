@@ -8,6 +8,7 @@
 - Interface: on/off switches, icon buttons to flip and merge layers, softer edges in the
   Hub suggestions.
 - Vector: radial gradients. Assets: sort by name, size or type.
+- New: PIXEL Slides. Text, picture and chart slides, full screen presentation and PDF export.
 - New: PIXEL Subtitles. SRT and WebVTT editing, timing against video or audio and checks.
 - New: PIXEL Photo. Non-destructive photo development with presets and full size export.
 - Fixed: photos taken sideways now open upright in every application.

@@ -41,7 +41,7 @@ and grows in later versions.
 | 2.2.0 | — | Consolidation of the whole suite |
 
 Already in the 0.2.0 development builds, ahead of their version, as first versions:
-PIXEL Recovery, Notes, QR, Inspector, Photo (without RAW files yet) and Subtitles. Inspector does not show channels or layers yet.
+PIXEL Recovery, Notes, QR, Inspector, Photo (without RAW files yet), Subtitles and Slides. Inspector does not show channels or layers yet.
 
 ## Improvements carried across versions
 
