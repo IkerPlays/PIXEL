@@ -323,5 +323,10 @@
   "Pyramid": "Piramit",
   "Prism": "Prizma",
   "Capsule": "Kapsül",
-  "Delete and close gap": "Sil ve boşluğu kapat"
+  "Delete and close gap": "Sil ve boşluğu kapat",
+  "Autosave": "Otomatik kaydet",
+  "Restore": "Geri yükle",
+  "Nothing to recover yet": "Henüz kurtarılacak bir şey yok",
+  "Open work is kept here automatically every minute.": "Açık çalışmalar her dakika burada saklanır.",
+  "Autosaved versions of your projects, ready to restore.": "Otomatik kaydedilen sürümler, geri yüklemeye hazır."
 }

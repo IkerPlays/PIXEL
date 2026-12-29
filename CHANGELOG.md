@@ -8,6 +8,8 @@
 - Interface: on/off switches, icon buttons to flip and merge layers, softer edges in the
   Hub suggestions.
 - Vector: radial gradients. Assets: sort by name, size or type.
+- New: PIXEL Recovery. Every application autosaves and keeps the last 15 versions of
+  each project.
 - Draw: sepia, black and white and posterize filters; rotate and flip the canvas.
 - 3D: pyramid, prism and capsule. Video and Audio: delete a clip and close its gap.
 - Video and Audio: clip speed from 0.25x to 4x (the pitch follows the speed).

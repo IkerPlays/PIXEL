@@ -323,5 +323,10 @@
   "Pyramid": "ピラミッド",
   "Prism": "角柱",
   "Capsule": "カプセル",
-  "Delete and close gap": "削除して詰める"
+  "Delete and close gap": "削除して詰める",
+  "Autosave": "自動保存",
+  "Restore": "復元",
+  "Nothing to recover yet": "復元できるものはまだありません",
+  "Open work is kept here automatically every minute.": "開いている作業は毎分ここに保存されます。",
+  "Autosaved versions of your projects, ready to restore.": "自動保存された版をいつでも復元できます。"
 }

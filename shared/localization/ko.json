@@ -323,5 +323,10 @@
   "Pyramid": "피라미드",
   "Prism": "각기둥",
   "Capsule": "캡슐",
-  "Delete and close gap": "삭제하고 간격 좁히기"
+  "Delete and close gap": "삭제하고 간격 좁히기",
+  "Autosave": "자동 저장",
+  "Restore": "복원",
+  "Nothing to recover yet": "아직 복구할 항목이 없습니다",
+  "Open work is kept here automatically every minute.": "작업 중인 내용은 1분마다 여기에 저장됩니다.",
+  "Autosaved versions of your projects, ready to restore.": "자동 저장된 버전을 바로 복원하세요."
 }

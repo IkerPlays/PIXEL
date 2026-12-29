@@ -326,12 +326,18 @@ impl App {
         self.camera.distance = (self.camera.distance / factor).clamp(0.3, 200.0);
     }
 
+    /// What saving under `name` would write.
+    fn project(&self, name: &str) -> Result<Project> {
+        let mut project = Project::new(INFO.id, name);
+        let json = serde_json::to_vec(&self.scene).map_err(|e| Error::msg(e.to_string()))?;
+        project.entries.insert("scene.json".into(), json);
+        Ok(project)
+    }
+
     pub fn save_project(&mut self, path: &Path) -> Result<()> {
         let path = path.with_extension("pixel");
         let name = path.file_stem().unwrap_or_default().to_string_lossy();
-        let mut project = Project::new(INFO.id, &name);
-        let json = serde_json::to_vec(&self.scene).map_err(|e| Error::msg(e.to_string()))?;
-        project.entries.insert("scene.json".into(), json);
+        let project = self.project(&name)?;
         project.save(&path).map_err(|e| Error::msg(e.to_string()))?;
         self.project_path = Some(path);
         self.saved = self.scene.clone();
@@ -981,6 +987,15 @@ impl PixelApp for App {
         if shell.shortcut(ctx, "file.save", "Ctrl+S") {
             self.save(shell, false);
         }
+    }
+
+    fn snapshots(&mut self) -> Vec<Project> {
+        if !self.unsaved() && self.project_path.is_none() {
+            return Vec::new();
+        }
+        let name = self.project_path.as_ref().and_then(|p| p.file_stem());
+        let name = name.map_or("untitled".into(), |n| n.to_string_lossy());
+        self.project(&name).into_iter().collect()
     }
 
     fn file_chosen(&mut self, tag: &str, path: PathBuf, shell: &mut Shell) {

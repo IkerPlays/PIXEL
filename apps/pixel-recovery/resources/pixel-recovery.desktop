@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL Recovery
+Comment=Part of the PIXEL creative suite
+Exec=pixel-recovery
+Icon=pixel-recovery
+Categories=Utility;
+Terminal=false

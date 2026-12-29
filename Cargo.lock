@@ -2690,6 +2690,7 @@ dependencies = [
  "pixel-media",
  "pixel-motion",
  "pixel-project",
+ "pixel-recovery",
  "pixel-ui",
  "pixel-vector",
  "pixel-video",
@@ -2752,6 +2753,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "pixel-recovery"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "pixel-core",
+ "pixel-platform",
+ "pixel-project",
+ "pixel-ui",
+]
+
+[[package]]
 name = "pixel-renderer"
 version = "0.2.0"
 dependencies = [
@@ -2778,6 +2790,7 @@ dependencies = [
  "pixel-core",
  "pixel-media",
  "pixel-platform",
+ "pixel-project",
  "pixel-renderer",
  "pixel-settings",
  "pixel-update",

@@ -323,5 +323,10 @@
   "Pyramid": "Ostrosłup",
   "Prism": "Graniastosłup",
   "Capsule": "Kapsuła",
-  "Delete and close gap": "Usuń i zamknij lukę"
+  "Delete and close gap": "Usuń i zamknij lukę",
+  "Autosave": "Autozapis",
+  "Restore": "Przywróć",
+  "Nothing to recover yet": "Nie ma jeszcze nic do odzyskania",
+  "Open work is kept here automatically every minute.": "Otwarta praca jest tu zapisywana co minutę.",
+  "Autosaved versions of your projects, ready to restore.": "Automatycznie zapisane wersje gotowe do przywrócenia."
 }

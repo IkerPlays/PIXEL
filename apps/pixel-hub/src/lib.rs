@@ -20,7 +20,7 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 12;
 
-const ENTRIES: [Entry; 7] = [
+const ENTRIES: [Entry; 8] = [
     Entry {
         info: pixel_draw::INFO,
     },
@@ -42,9 +42,12 @@ const ENTRIES: [Entry; 7] = [
     Entry {
         info: pixel_vector::INFO,
     },
+    Entry {
+        info: pixel_recovery::INFO,
+    },
 ];
 
-const SCREENS: [Screen; 7] = [
+const SCREENS: [Screen; 8] = [
     Screen::Draw,
     Screen::Video,
     Screen::Motion,
@@ -52,6 +55,7 @@ const SCREENS: [Screen; 7] = [
     Screen::Audio,
     Screen::Assets,
     Screen::Vector,
+    Screen::Recovery,
 ];
 
 /// Seconds the opening animation lasts.
@@ -75,6 +79,7 @@ pub enum Screen {
     Audio,
     Assets,
     Vector,
+    Recovery,
 }
 
 pub struct App {
@@ -86,6 +91,7 @@ pub struct App {
     audio: pixel_audio::App,
     assets: pixel_assets::App,
     vector: pixel_vector::App,
+    recovery: pixel_recovery::App,
     opening: Option<Opening>,
     pub home: Home,
     recent: Vec<Recent>,
@@ -96,6 +102,8 @@ impl Default for App {
     fn default() -> Self {
         let mut assets = pixel_assets::App::default();
         assets.can_open = true;
+        let mut recovery = pixel_recovery::App::default();
+        recovery.can_open = true;
         Self {
             screen: Screen::Home,
             draw: pixel_draw::App::default(),
@@ -105,6 +113,7 @@ impl Default for App {
             audio: pixel_audio::App::default(),
             assets,
             vector: pixel_vector::App::default(),
+            recovery,
             opening: None,
             home: Home::default(),
             recent: Vec::new(),
@@ -137,6 +146,7 @@ impl App {
             Screen::Audio => Some(&self.audio),
             Screen::Assets => Some(&self.assets),
             Screen::Vector => Some(&self.vector),
+            Screen::Recovery => Some(&self.recovery),
         }
     }
 
@@ -150,6 +160,7 @@ impl App {
             Screen::Audio => Some(&mut self.audio),
             Screen::Assets => Some(&mut self.assets),
             Screen::Vector => Some(&mut self.vector),
+            Screen::Recovery => Some(&mut self.recovery),
         }
     }
 
@@ -340,9 +351,27 @@ impl PixelApp for App {
         if self.screen != Screen::Audio {
             self.audio.poll(shell);
         }
-        if let Some(path) = self.assets.send.take() {
+        if let Some(path) = self
+            .assets
+            .send
+            .take()
+            .or_else(|| self.recovery.send.take())
+        {
             self.open_file(path, shell);
         }
+    }
+
+    /// Every application keeps its work, not only the one on screen.
+    fn snapshots(&mut self) -> Vec<pixel_project::Project> {
+        [
+            self.draw.snapshots(),
+            self.video.snapshots(),
+            self.motion.snapshots(),
+            self.model.snapshots(),
+            self.audio.snapshots(),
+            self.vector.snapshots(),
+        ]
+        .concat()
     }
 
     fn file_chosen(&mut self, tag: &str, path: PathBuf, shell: &mut Shell) {

@@ -79,6 +79,14 @@ const ICONS = {
       <rect x="196" y="664" width="132" height="132" rx="32" fill="#fff"/>
       <rect x="710" y="252" width="108" height="108" rx="26" fill="#fff"/>`,
   },
+  // A clock turned back.
+  'pixel-recovery': {
+    bg: ['#b6e56a', '#4f9b2f'],
+    glyph: `
+      <path d="M300 372a252 252 0 1 1-40 200" fill="none" stroke="#fff" stroke-width="72" stroke-linecap="round"/>
+      <path d="M232 244l40 180 180-36z" fill="#fff"/>
+      <path d="M512 372v150l104 66" fill="none" stroke="#fff" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],

@@ -46,6 +46,11 @@ pub trait PixelApp: 'static {
     }
     /// Keyboard shortcuts, timers and modal windows. Called once per frame.
     fn update(&mut self, _ctx: &egui::Context, _shell: &mut Shell) {}
+    /// Projects with work worth keeping, for autosave. Identical ones are only
+    /// stored once, so this may return the same content again.
+    fn snapshots(&mut self) -> Vec<pixel_project::Project> {
+        Vec::new()
+    }
     /// A file chosen in a dialog (`tag` identifies the request).
     fn file_chosen(&mut self, tag: &str, path: PathBuf, shell: &mut Shell);
     /// A file dropped on the window.
@@ -379,11 +384,42 @@ pub fn parse_shortcut(text: &str) -> Option<KeyboardShortcut> {
 pub struct Host<A: PixelApp> {
     pub app: A,
     pub shell: Shell,
+    /// When work was last autosaved, in seconds of interface time.
+    autosaved: f64,
 }
+
+/// Seconds between two autosaves.
+const AUTOSAVE: f64 = 60.0;
 
 impl<A: PixelApp> Host<A> {
     pub fn new(app: A, shell: Shell) -> Self {
-        Self { app, shell }
+        Self {
+            app,
+            shell,
+            autosaved: 0.0,
+        }
+    }
+
+    /// Keeps a version of the open work every so often and when closing.
+    fn autosave(&mut self, ctx: &egui::Context) {
+        // Without a settings file this is a test, which must not leave files behind.
+        if self.shell.settings_path.is_none()
+            || self.shell.settings.extra.get("autosave") == Some(&false.into())
+        {
+            return;
+        }
+        let (now, closing) = ctx.input(|i| (i.time, i.viewport().close_requested()));
+        if now - self.autosaved >= AUTOSAVE || closing {
+            self.autosaved = now;
+            let root = pixel_platform::config_dir().join("history");
+            for project in self.app.snapshots() {
+                if let Err(e) = pixel_project::history::keep(&root, &project) {
+                    self.shell.error(e);
+                }
+            }
+        }
+        // Wakes an idle window for the next one.
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(AUTOSAVE));
     }
 
     fn deliver(&mut self, tag: &str, paths: Vec<PathBuf>) {
@@ -416,6 +452,7 @@ impl<A: PixelApp> Host<A> {
         for path in dropped {
             self.app.file_dropped(path, &mut self.shell);
         }
+        self.autosave(&ctx);
         if self.shell.browser.is_none() {
             self.app.update(&ctx, &mut self.shell);
         }
@@ -775,6 +812,7 @@ impl<A: PixelApp> Host<A> {
             }
             ui.separator();
             for (key, label, default) in [
+                ("autosave", "Autosave", true),
                 ("check_updates", "Check for updates automatically", true),
                 ("preview_updates", "Include development versions", false),
             ] {

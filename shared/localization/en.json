@@ -323,5 +323,10 @@
   "Pyramid": "Pyramid",
   "Prism": "Prism",
   "Capsule": "Capsule",
-  "Delete and close gap": "Delete and close gap"
+  "Delete and close gap": "Delete and close gap",
+  "Autosave": "Autosave",
+  "Restore": "Restore",
+  "Nothing to recover yet": "Nothing to recover yet",
+  "Open work is kept here automatically every minute.": "Open work is kept here automatically every minute.",
+  "Autosaved versions of your projects, ready to restore.": "Autosaved versions of your projects, ready to restore."
 }

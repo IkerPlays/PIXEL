@@ -323,5 +323,10 @@
   "Pyramid": "Pyramide",
   "Prism": "Prisma",
   "Capsule": "Kapsel",
-  "Delete and close gap": "Löschen und Lücke schließen"
+  "Delete and close gap": "Löschen und Lücke schließen",
+  "Autosave": "Automatisch speichern",
+  "Restore": "Wiederherstellen",
+  "Nothing to recover yet": "Noch nichts wiederherzustellen",
+  "Open work is kept here automatically every minute.": "Offene Arbeiten werden jede Minute hier gesichert.",
+  "Autosaved versions of your projects, ready to restore.": "Automatisch gesicherte Versionen zum Wiederherstellen."
 }

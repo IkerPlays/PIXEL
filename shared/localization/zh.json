@@ -323,5 +323,10 @@
   "Pyramid": "棱锥",
   "Prism": "棱柱",
   "Capsule": "胶囊体",
-  "Delete and close gap": "删除并闭合空隙"
+  "Delete and close gap": "删除并闭合空隙",
+  "Autosave": "自动保存",
+  "Restore": "恢复",
+  "Nothing to recover yet": "暂无可恢复的内容",
+  "Open work is kept here automatically every minute.": "打开的作品每分钟自动保存在这里。",
+  "Autosaved versions of your projects, ready to restore.": "自动保存的项目版本，随时可恢复。"
 }

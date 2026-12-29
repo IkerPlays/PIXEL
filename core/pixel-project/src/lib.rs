@@ -1,6 +1,8 @@
 //! The `.pixel` project format: a ZIP container with a versioned `manifest.json`
 //! plus any number of data entries. See `docs/architecture/project-format.md`.
 
+pub mod history;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;

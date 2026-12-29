@@ -89,12 +89,18 @@ impl App {
         Ok(())
     }
 
+    /// What saving under `name` would write.
+    fn project(&self, name: &str) -> pixel_core::Result<Project> {
+        let mut project = Project::new(INFO.id, name);
+        documents::store(&mut project, &[&self.doc])?;
+        Ok(project)
+    }
+
     fn save_project(&mut self, path: &Path) -> pixel_core::Result<()> {
         self.editor.finish_stroke(&mut self.history);
         let path = path.with_extension("pixel");
         let name = path.file_stem().unwrap_or_default().to_string_lossy();
-        let mut project = Project::new(INFO.id, &name);
-        documents::store(&mut project, &[&self.doc])?;
+        let project = self.project(&name)?;
         project
             .save(&path)
             .map_err(|e| pixel_core::Error::msg(e.to_string()))?;
@@ -329,6 +335,15 @@ impl PixelApp for App {
         if shell.shortcut(ctx, "file.new", "Ctrl+N") {
             self.new_dialog();
         }
+    }
+
+    fn snapshots(&mut self) -> Vec<Project> {
+        if !self.unsaved() && self.project_path.is_none() {
+            return Vec::new();
+        }
+        let name = self.project_path.as_ref().and_then(|p| p.file_stem());
+        let name = name.map_or("untitled".into(), |n| n.to_string_lossy());
+        self.project(&name).into_iter().collect()
     }
 
     fn file_chosen(&mut self, tag: &str, path: PathBuf, shell: &mut Shell) {

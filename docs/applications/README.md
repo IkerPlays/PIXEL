@@ -8,3 +8,4 @@
 - [PIXEL Motion](../../apps/pixel-motion/README.md) — available
 - [PIXEL 3D](../../apps/pixel-3d/README.md) — available
 - [PIXEL Vector](../../apps/pixel-vector/README.md) — available
+- [PIXEL Recovery](../../apps/pixel-recovery/README.md) — available
