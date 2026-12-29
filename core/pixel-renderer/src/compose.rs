@@ -33,6 +33,25 @@ pub fn frame(out: &mut Raster, x: i64, y: i64, w: i64, h: i64, thick: i64, color
     fill(out, x + w - thick, y, thick, h, color);
 }
 
+/// A rectangle with rounded corners.
+pub fn round(out: &mut Raster, x: f32, y: f32, w: f32, h: f32, radius: f32, color: [u8; 3]) {
+    let r = radius.min(w / 2.0).min(h / 2.0).max(0.0);
+    let mut points = Vec::new();
+    let corners = [
+        (x + w - r, y + r, -0.25),
+        (x + w - r, y + h - r, 0.0),
+        (x + r, y + h - r, 0.25),
+        (x + r, y + r, 0.5),
+    ];
+    for (cx, cy, turn) in corners {
+        for i in 0..=8 {
+            let a = (turn + i as f32 / 32.0) * std::f32::consts::TAU;
+            points.push((cx + a.cos() * r, cy + a.sin() * r));
+        }
+    }
+    polygon(out, &points, color);
+}
+
 /// Fills the closed shape through `points`.
 pub fn polygon(out: &mut Raster, points: &[(f32, f32)], color: [u8; 3]) {
     let lowest = points.iter().map(|p| p.1).fold(f32::MAX, f32::min);

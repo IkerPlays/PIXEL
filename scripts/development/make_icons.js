@@ -156,6 +156,14 @@ const ICONS = {
       <path d="M380 412l-90 100 90 100M644 412l90 100-90 100" fill="none" stroke="#fff" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="M560 392l-96 240" stroke="#7cc4ff" stroke-width="52" stroke-linecap="round"/>`,
   },
+  'pixel-mockup': {
+    bg: ['#9b7cff', '#5b35c9'],
+    glyph: `
+      <rect x="322" y="202" width="380" height="620" rx="64" fill="#fff"/>
+      <rect x="372" y="292" width="280" height="190" rx="28" fill="#cdbfff"/>
+      <path d="M392 552h240M392 622h160" stroke="#5b35c9" stroke-width="36" stroke-linecap="round"/>
+      <rect x="372" y="676" width="280" height="80" rx="40" fill="#7d5af0"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],

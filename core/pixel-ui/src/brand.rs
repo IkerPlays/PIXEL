@@ -19,6 +19,7 @@ fn bytes(id: &str) -> &'static [u8] {
         "pixel-publisher" => include_bytes!("../../../shared/icons/pixel-publisher.png"),
         "pixel-comic" => include_bytes!("../../../shared/icons/pixel-comic.png"),
         "pixel-code" => include_bytes!("../../../shared/icons/pixel-code.png"),
+        "pixel-mockup" => include_bytes!("../../../shared/icons/pixel-mockup.png"),
         "pixel-assets" => include_bytes!("../../../shared/icons/pixel-assets.png"),
         _ => include_bytes!("../../../shared/icons/pixel-hub.png"),
     }

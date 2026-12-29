@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL UI
+Comment=Part of the PIXEL creative suite
+Exec=pixel-mockup %F
+Icon=pixel-mockup
+Categories=Graphics;Development;
+Terminal=false

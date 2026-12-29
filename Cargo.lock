@@ -2788,6 +2788,7 @@ dependencies = [
  "pixel-font",
  "pixel-inspector",
  "pixel-media",
+ "pixel-mockup",
  "pixel-motion",
  "pixel-notes",
  "pixel-photo",
@@ -2831,6 +2832,20 @@ dependencies = [
  "serde",
  "serde_json",
  "symphonia",
+]
+
+[[package]]
+name = "pixel-mockup"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "pixel-core",
+ "pixel-media",
+ "pixel-project",
+ "pixel-renderer",
+ "pixel-ui",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
