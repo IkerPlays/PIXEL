@@ -2,6 +2,7 @@
 
 ## 0.3.0 (in development)
 
+- Recorder and Live: see what is being captured while it runs.
 - CAD: import lines, circles and polylines from DXF.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

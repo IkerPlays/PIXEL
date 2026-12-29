@@ -205,6 +205,8 @@ pub fn clock(seconds: f64) -> String {
 pub struct Monitor {
     pub session: Option<Session>,
     preview: Option<egui::TextureHandle>,
+    /// When the running capture's picture was last read.
+    seen: Option<std::time::SystemTime>,
 }
 
 impl Monitor {
@@ -234,6 +236,15 @@ impl Monitor {
     pub fn poll(&mut self, ctx: &egui::Context) -> Option<Result<()>> {
         let session = self.session.as_mut()?;
         ctx.request_repaint_after(std::time::Duration::from_millis(250));
+        if let Some(path) = session.preview() {
+            let written = std::fs::metadata(path).and_then(|m| m.modified()).ok();
+            if written.is_some() && written != self.seen {
+                if let Ok(image) = pixel_media::images::load(path) {
+                    self.preview = Some(pixel_ui::media::texture(ctx, "capture-preview", &image));
+                    self.seen = written;
+                }
+            }
+        }
         let ended = session.poll();
         if ended.is_some() {
             self.session = None;

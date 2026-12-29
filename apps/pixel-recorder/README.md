@@ -12,5 +12,5 @@ Device names are typed by hand; list them with
 `ffmpeg -f avfoundation -list_devices true -i ""` (macOS).
 
 Limits compared with OBS Studio: one video source and one overlay per scene, scenes cannot
-be switched while recording, no live preview, filters, audio mixer or hotkeys yet. The
+be switched while recording, a preview of only two pictures a second, no filters, audio mixer or hotkeys yet. The
 code is our own, not taken from OBS.

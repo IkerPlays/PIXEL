@@ -49,6 +49,9 @@ fn a_recording_is_a_playable_video() {
     std::thread::sleep(Duration::from_secs(3));
     let session = app.monitor.session.as_mut().unwrap();
     assert!(session.stats().frames > 0, "no progress reported");
+    // A small picture follows the recording, and goes away with it.
+    let view = session.preview().unwrap().to_path_buf();
+    assert_eq!(pixel_media::images::load(&view).unwrap().height, 360);
     session.stop();
     let started = Instant::now();
     let result = loop {
@@ -59,6 +62,8 @@ fn a_recording_is_a_playable_video() {
         std::thread::sleep(Duration::from_millis(50));
     };
     result.unwrap();
+    app.monitor.session = None;
+    assert!(!view.exists());
     let probe = pixel_media::ffmpeg::probe(&dir.join("out.mkv")).unwrap();
     assert_eq!(probe.height, 240);
     assert!(probe.duration > 1.0, "{}", probe.duration);

@@ -6,6 +6,7 @@ use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Stdio};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -224,13 +225,15 @@ fn inputs(system: System, s: &Settings, display: &str) -> Vec<String> {
     out
 }
 
-/// The FFmpeg arguments of a capture. `display` names the X11 screen.
+/// The FFmpeg arguments of a capture. `display` names the X11 screen, and
+/// `preview` is a picture to keep rewriting with what is being captured.
 pub fn args(
     system: System,
     s: &Settings,
     output: &Output,
     codec: &str,
     display: &str,
+    preview: Option<&Path>,
 ) -> Result<Vec<OsString>> {
     if let Video::Region { width, height, .. } = s.video {
         if width < 16 || height < 16 {
@@ -263,8 +266,13 @@ pub fn args(
             height / 6
         );
     }
+    let preview = preview.filter(|_| !matches!(output, Output::Picture(_)));
+    if preview.is_some() {
+        filter = format!("{filter};[v]split[v0][p0];[p0]fps=2,scale=-2:360[p]");
+    }
+    let main = if preview.is_some() { "[v0]" } else { "[v]" };
     let mut add = |parts: &[&str]| out.extend(parts.iter().map(OsString::from));
-    add(&["-filter_complex", &filter, "-map", "[v]"]);
+    add(&["-filter_complex", &filter, "-map", main]);
     if let Output::Picture(path) = output {
         add(&["-frames:v", "1", "-update", "1"]);
         out.push(crate::ffmpeg::arg_path(path));
@@ -288,6 +296,13 @@ pub fn args(
             out.push(url.into());
         }
         Output::Picture(_) => {}
+    }
+    if let Some(path) = preview {
+        // Written aside and renamed, so a reader never sees half a picture.
+        let small = ["-map", "[p]", "-f", "image2", "-update", "1"];
+        out.extend(small.into_iter().map(OsString::from));
+        out.extend(["-atomic_writing".into(), "1".into()]);
+        out.push(crate::ffmpeg::arg_path(path));
     }
     Ok(out)
 }
@@ -328,6 +343,7 @@ pub struct Session {
     stats: Arc<Mutex<Stats>>,
     errors: Arc<Mutex<Vec<String>>>,
     readers: Vec<std::thread::JoinHandle<()>>,
+    preview: Option<PathBuf>,
 }
 
 fn video_codec(stream: bool) -> Result<&'static str> {
@@ -354,7 +370,22 @@ pub fn start(settings: &Settings, output: &Output) -> Result<Session> {
     let system = System::current()
         .ok_or_else(|| Error::msg("screen capture is not available on this system"))?;
     let codec = video_codec(matches!(output, Output::Stream(_)))?;
-    let args = args(system, settings, output, codec, &display())?;
+    static COUNT: AtomicU32 = AtomicU32::new(0);
+    let preview = (!matches!(output, Output::Picture(_))).then(|| {
+        std::env::temp_dir().join(format!(
+            "pixel-live-view-{}-{}.jpg",
+            std::process::id(),
+            COUNT.fetch_add(1, Ordering::Relaxed)
+        ))
+    });
+    let args = args(
+        system,
+        settings,
+        output,
+        codec,
+        &display(),
+        preview.as_deref(),
+    )?;
     let secret = match output {
         Output::Stream(url) => url.rsplit('/').next().unwrap_or(url).to_owned(),
         _ => String::new(),
@@ -414,10 +445,16 @@ pub fn start(settings: &Settings, output: &Output) -> Result<Session> {
         stats,
         errors,
         readers,
+        preview,
     })
 }
 
 impl Session {
+    /// The picture being rewritten while the capture runs.
+    pub fn preview(&self) -> Option<&Path> {
+        self.preview.as_deref()
+    }
+
     pub fn stats(&self) -> Stats {
         self.stats.lock().map(|s| *s).unwrap_or_default()
     }
@@ -461,12 +498,15 @@ impl Drop for Session {
         self.stop();
         for _ in 0..100 {
             if !matches!(self.child.try_wait(), Ok(None)) {
-                return;
+                break;
             }
             std::thread::sleep(std::time::Duration::from_millis(50));
         }
         let _ = self.child.kill();
         let _ = self.child.wait();
+        if let Some(path) = &self.preview {
+            let _ = std::fs::remove_file(path);
+        }
     }
 }
 
@@ -489,13 +529,13 @@ mod tests {
             ..Settings::default()
         };
         let file = Output::File("a.mkv".into());
-        let linux = text(args(System::Linux, &s, &file, "libx264", ":1").unwrap());
+        let linux = text(args(System::Linux, &s, &file, "libx264", ":1", None).unwrap());
         assert!(linux.contains("-f x11grab -framerate 30 -i :1"), "{linux}");
         assert!(linux.contains("-f pulse -i Mic"));
         assert!(linux.contains("[2:v]scale=-2:120[over]"));
         // A file name is never read as an option.
         assert!(linux.contains("-i ./-logo.png"), "{linux}");
-        let windows = text(args(System::Windows, &s, &file, "libx264", "").unwrap());
+        let windows = text(args(System::Windows, &s, &file, "libx264", "", None).unwrap());
         assert!(windows.contains("gdigrab") && windows.contains("audio=Mic"));
         s.video = Video::Region {
             x: 1,
@@ -503,7 +543,7 @@ mod tests {
             width: 4,
             height: 300,
         };
-        assert!(args(System::Linux, &s, &file, "libx264", ":0").is_err());
+        assert!(args(System::Linux, &s, &file, "libx264", ":0", None).is_err());
     }
 
     #[test]
