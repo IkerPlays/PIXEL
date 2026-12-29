@@ -5,7 +5,7 @@
 - Recorder and Live: see what is being captured while it runs.
 - Every application has a Recent menu with its latest projects (desktop).
 - Vector: group and ungroup shapes.
-- CAD: import lines, circles and polylines from DXF.
+- CAD: import lines, circles, arcs and polylines from DXF.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 
 ## 0.2.0

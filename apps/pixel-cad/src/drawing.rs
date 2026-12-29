@@ -333,7 +333,43 @@ impl Drawing {
     }
 }
 
-/// The lines, circles and polylines of an ASCII DXF file, and how many other
+/// Straight pieces along a counter-clockwise arc, one for every 5 degrees.
+fn arc(center: Point, radius: f32, start: f32, sweep: f32) -> Vec<Shape> {
+    let count = (sweep.abs() / 5.0).ceil().clamp(1.0, 72.0) as usize;
+    let at = |i: usize| {
+        let angle = (start + sweep * i as f32 / count as f32).to_radians();
+        [
+            center[0] + radius * angle.cos(),
+            center[1] + radius * angle.sin(),
+        ]
+    };
+    (0..count)
+        .map(|i| Shape::Line {
+            a: at(i),
+            b: at(i + 1),
+        })
+        .collect()
+}
+
+/// The pieces between two polyline points. A bulge is the tangent of a quarter
+/// of the angle of the arc that joins them; 0 is a straight line.
+fn piece(a: Point, b: Point, bulge: f32) -> Vec<Shape> {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    if bulge.abs() < 1e-6 || (dx == 0.0 && dy == 0.0) {
+        return vec![Shape::Line { a, b }];
+    }
+    // How far the centre lies from the middle of the chord, as a part of it.
+    let off = (1.0 - bulge * bulge) / (4.0 * bulge);
+    let center = [
+        (a[0] + b[0]) / 2.0 - dy * off,
+        (a[1] + b[1]) / 2.0 + dx * off,
+    ];
+    let radius = (a[0] - center[0]).hypot(a[1] - center[1]);
+    let start = (a[1] - center[1]).atan2(a[0] - center[0]).to_degrees();
+    arc(center, radius, start, 4.0 * bulge.atan().to_degrees())
+}
+
+/// The lines, circles, arcs and polylines of an ASCII DXF file, and how many other
 /// entities were left out.
 pub fn read_dxf(text: &str) -> (Vec<Shape>, usize) {
     let mut lines = text.lines().map(str::trim);
@@ -383,27 +419,40 @@ pub fn read_dxf(text: &str) -> (Vec<Shape>, usize) {
                 }
                 _ => skipped += 1,
             },
+            "ARC" => match (point(10, 20), number(40), number(50), number(51)) {
+                (Some(center), Some(radius), Some(start), Some(end)) if radius > 0.0 => {
+                    let sweep = (end - start).rem_euclid(360.0);
+                    shapes.extend(arc(center, radius, start, sweep));
+                }
+                _ => skipped += 1,
+            },
             "LWPOLYLINE" => {
-                let mut points: Vec<Point> = Vec::new();
+                // Each point with the bulge of the piece that starts there.
+                let mut points: Vec<(Point, f32)> = Vec::new();
                 let mut x = None;
-                let mut curved = false;
                 for &(code, value) in fields {
                     let Ok(v) = value.parse::<f32>() else {
                         continue;
                     };
                     match code {
                         10 => x = Some(v),
-                        20 => points.extend(x.take().map(|x| [x, v])),
-                        // A bulge turns the next piece into an arc.
-                        42 => curved |= v != 0.0,
+                        20 => points.extend(x.take().map(|x| ([x, v], 0.0))),
+                        42 => {
+                            if let Some(last) = points.last_mut() {
+                                last.1 = v.clamp(-100.0, 100.0);
+                            }
+                        }
                         _ => {}
                     }
                 }
                 if number(70).is_some_and(|flags| flags as i32 & 1 == 1) {
                     points.extend(points.first().copied());
                 }
-                shapes.extend(points.windows(2).map(|p| Shape::Line { a: p[0], b: p[1] }));
-                skipped += usize::from(curved);
+                shapes.extend(
+                    points
+                        .windows(2)
+                        .flat_map(|p| piece(p[0].0, p[1].0, p[0].1)),
+                );
             }
             _ => skipped += 1,
         }
