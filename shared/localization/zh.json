@@ -593,5 +593,7 @@
   "Import DXF…": "导入 DXF…",
   "Shapes that could not be read:": "无法读取的图形：",
   "Group": "编组",
-  "Ungroup": "取消编组"
+  "Ungroup": "取消编组",
+  "Levels": "关卡",
+  "New level": "新建关卡"
 }

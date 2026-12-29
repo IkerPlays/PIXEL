@@ -593,5 +593,7 @@
   "Import DXF…": "Importuj DXF…",
   "Shapes that could not be read:": "Nieodczytane kształty:",
   "Group": "Grupuj",
-  "Ungroup": "Rozgrupuj"
+  "Ungroup": "Rozgrupuj",
+  "Levels": "Poziomy",
+  "New level": "Nowy poziom"
 }

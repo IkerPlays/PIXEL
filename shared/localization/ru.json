@@ -593,5 +593,7 @@
   "Import DXF…": "Импорт DXF…",
   "Shapes that could not be read:": "Не удалось прочитать фигур:",
   "Group": "Сгруппировать",
-  "Ungroup": "Разгруппировать"
+  "Ungroup": "Разгруппировать",
+  "Levels": "Уровни",
+  "New level": "Новый уровень"
 }

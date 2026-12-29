@@ -593,5 +593,7 @@
   "Import DXF…": "DXF içe aktar…",
   "Shapes that could not be read:": "Okunamayan şekiller:",
   "Group": "Grupla",
-  "Ungroup": "Grubu çöz"
+  "Ungroup": "Grubu çöz",
+  "Levels": "Bölümler",
+  "New level": "Yeni bölüm"
 }

@@ -63,20 +63,20 @@ fn spikes_enemies_coins_and_walls() {
 
 #[test]
 fn export_projects_and_window() {
-    let page = web::html(&Level::empty("</script><b>")).unwrap();
+    let page = web::html(&[Level::empty("</script><b>")]).unwrap();
     assert_eq!(page.matches("</script>").count(), 1);
     assert!(page.contains("<title>&lt;/script&gt;&lt;b&gt;</title>"));
     let dir = std::env::temp_dir().join(format!("pixel-engine-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut app = App::default();
-    app.level.set(1, 1, Tile::Wall);
+    app.level_mut().set(1, 1, Tile::Wall);
     app.commit();
     app.save_project(&dir.join("l")).unwrap();
     let mut back = App::default();
     back.open_project(&dir.join("l.pixel")).unwrap();
-    assert_eq!(back.level, app.level);
+    assert_eq!(back.levels, app.levels);
     app.undo();
-    assert_eq!(app.level, Level::demo());
+    assert_eq!(app.levels, [Level::demo()]);
     std::fs::remove_dir_all(dir).unwrap();
     for width in [1280.0, 420.0] {
         let mut app = App::default();
@@ -127,4 +127,34 @@ fn the_demo_level_can_be_finished_and_every_coin_taken() {
         .collect();
     assert!(won, "the flag cannot be reached");
     assert!(places.is_empty(), "coins out of reach: {places:?}");
+}
+
+#[test]
+fn the_flag_leads_to_the_next_level_and_old_projects_open() {
+    let mut app = App::default();
+    app.add_level("Two");
+    app.add_level("Three");
+    assert_eq!((app.levels.len(), app.current), (3, 2));
+    app.delete_level();
+    app.current = 0;
+    app.play();
+    let game = app.game.as_mut().unwrap();
+    (game.won, game.deaths) = (true, 4);
+    app.advance();
+    let game = app.game.as_ref().unwrap();
+    assert!(!game.won && game.deaths == 4);
+    assert_eq!(game.level.name, "Two");
+    // The last flag stays won.
+    app.game.as_mut().unwrap().won = true;
+    app.advance();
+    assert!(app.game.as_ref().unwrap().won);
+
+    let path = std::env::temp_dir().join(format!("pixel-engine-old-{}.pixel", std::process::id()));
+    let mut old = pixel_project::Project::new("pixel-engine", "old");
+    let level = serde_json::to_vec(&Level::empty("Old")).unwrap();
+    old.entries.insert("level.json".into(), level);
+    old.save(&path).unwrap();
+    app.open_project(&path).unwrap();
+    assert_eq!(app.levels, [Level::empty("Old")]);
+    std::fs::remove_file(path).unwrap();
 }

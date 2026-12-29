@@ -4,6 +4,7 @@ const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const keys = { left: false, right: false, jump: false };
 let tiles, enemies, x, y, vy, grounded, coins, deaths = 0, won;
+let number = 0, banked = 0, LEVEL = LEVELS[0];
 
 function tile(tx, ty) {
   if (tx < 0 || tx >= LEVEL.width) return "Wall";
@@ -11,6 +12,9 @@ function tile(tx, ty) {
   return tiles[ty * LEVEL.width + tx];
 }
 function reset() {
+  LEVEL = LEVELS[number];
+  canvas.width = LEVEL.width * 32; canvas.height = LEVEL.height * 32;
+  canvas.style.width = `min(100vw, ${canvas.width}px)`;
   tiles = LEVEL.tiles.slice();
   enemies = [];
   let start = 0;
@@ -24,6 +28,11 @@ function reset() {
   vy = 0; grounded = false; coins = 0; won = false;
 }
 function die() { deaths += 1; reset(); }
+// The flag leads to the next level; coins of finished levels are kept.
+function advance() {
+  if (!won || number + 1 >= LEVELS.length) return;
+  banked += coins; number += 1; reset();
+}
 function blocked(px, py) {
   return [[px, py], [px + BW, py], [px, py + BH], [px + BW, py + BH]]
     .some(([a, b]) => tile(Math.floor(a), Math.floor(b)) === "Wall");
@@ -91,7 +100,8 @@ function draw() {
   for (const e of enemies) creature("#c2569b", e.x, e.y);
   creature("#4aa8ff", x, y);
   ctx.fillStyle = "#fff"; ctx.font = `${0.7 * s}px system-ui, sans-serif`;
-  ctx.fillText(`● ${coins}   ✕ ${deaths}`, 0.4 * s, 0.9 * s);
+  const at = LEVELS.length > 1 ? `   ${number + 1}/${LEVELS.length}` : "";
+  ctx.fillText(`● ${banked + coins}   ✕ ${deaths}${at}`, 0.4 * s, 0.9 * s);
   if (won) { ctx.textAlign = "center"; ctx.font = `${2 * s}px system-ui, sans-serif`; ctx.fillText("★", canvas.width / 2, canvas.height / 2); ctx.textAlign = "left"; }
 }
 const names = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "jump", KeyW: "jump", Space: "jump" };
@@ -110,7 +120,7 @@ reset();
 let last = performance.now(), pending = 0;
 function frame(now) {
   pending += Math.min(now - last, 250); last = now;
-  while (pending >= 1000 / RATE) { step(); pending -= 1000 / RATE; }
+  while (pending >= 1000 / RATE) { step(); advance(); pending -= 1000 / RATE; }
   draw();
   requestAnimationFrame(frame);
 }

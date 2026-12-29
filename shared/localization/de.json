@@ -593,5 +593,7 @@
   "Import DXF…": "DXF importieren…",
   "Shapes that could not be read:": "Nicht lesbare Formen:",
   "Group": "Gruppieren",
-  "Ungroup": "Gruppierung aufheben"
+  "Ungroup": "Gruppierung aufheben",
+  "Levels": "Level",
+  "New level": "Neues Level"
 }

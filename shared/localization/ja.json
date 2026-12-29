@@ -593,5 +593,7 @@
   "Import DXF…": "DXF を読み込む…",
   "Shapes that could not be read:": "読み込めなかった図形：",
   "Group": "グループ化",
-  "Ungroup": "グループ解除"
+  "Ungroup": "グループ解除",
+  "Levels": "レベル",
+  "New level": "新しいレベル"
 }

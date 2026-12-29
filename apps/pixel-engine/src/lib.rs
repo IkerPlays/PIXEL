@@ -18,12 +18,27 @@ pub const INFO: AppInfo = AppInfo {
     accent: [90, 200, 90],
 };
 
-const ENTRY: &str = "level.json";
+const ENTRY: &str = "levels.json";
+/// What projects held before games could have several levels.
+const OLD_ENTRY: &str = "level.json";
+const MAX_LEVELS: usize = 100;
 const UNDO: usize = 100;
 
+/// What is being edited: the levels of a game, played in order.
+#[derive(Clone, PartialEq)]
+struct Work {
+    levels: Vec<Level>,
+    current: usize,
+}
+
 pub struct App {
-    pub level: Level,
-    saved: Level,
+    pub levels: Vec<Level>,
+    /// The level on screen.
+    pub current: usize,
+    saved: Vec<Level>,
+    /// The level being played, and the coins of the ones finished.
+    playing: usize,
+    banked: usize,
     pub brush: Tile,
     /// The running game, when playing.
     pub game: Option<Game>,
@@ -31,34 +46,84 @@ pub struct App {
     touch: Input,
     pending: f32,
     project_path: Option<PathBuf>,
-    undo: Vec<Level>,
-    committed: Level,
+    undo: Vec<Work>,
+    committed: Work,
 }
 
 impl Default for App {
     fn default() -> Self {
+        let levels = vec![Level::demo()];
         Self {
-            level: Level::demo(),
-            saved: Level::demo(),
+            saved: levels.clone(),
+            committed: Work {
+                levels: levels.clone(),
+                current: 0,
+            },
+            levels,
+            current: 0,
+            playing: 0,
+            banked: 0,
             brush: Tile::Wall,
             game: None,
             touch: Input::default(),
             pending: 0.0,
             project_path: None,
             undo: Vec::new(),
-            committed: Level::demo(),
         }
     }
 }
 
 impl App {
     pub fn unsaved(&self) -> bool {
-        self.level != self.saved
+        self.levels != self.saved
     }
 
+    pub fn level(&self) -> &Level {
+        &self.levels[self.current]
+    }
+
+    pub fn level_mut(&mut self) -> &mut Level {
+        &mut self.levels[self.current]
+    }
+
+    pub fn add_level(&mut self, name: &str) {
+        if self.levels.len() < MAX_LEVELS {
+            self.commit();
+            self.current += 1;
+            self.levels.insert(self.current, Level::empty(name));
+        }
+    }
+
+    /// Removes the level on screen; the last one stays.
+    pub fn delete_level(&mut self) {
+        if self.levels.len() > 1 {
+            self.commit();
+            self.levels.remove(self.current);
+            self.current = self.current.min(self.levels.len() - 1);
+        }
+    }
+
+    /// Plays from the level on screen onwards.
     pub fn play(&mut self) {
-        self.game = Some(Game::new(&self.level));
+        self.playing = self.current;
+        self.banked = 0;
+        self.game = Some(Game::new(self.level()));
         self.pending = 0.0;
+    }
+
+    /// After the flag, moves on if another level follows.
+    pub fn advance(&mut self) {
+        let Some(game) = &mut self.game else {
+            return;
+        };
+        if !game.won || self.playing + 1 >= self.levels.len() {
+            return;
+        }
+        self.playing += 1;
+        self.banked += game.coins;
+        let deaths = game.deaths;
+        *game = Game::new(&self.levels[self.playing]);
+        game.deaths = deaths;
     }
 
     pub fn stop(&mut self) {
@@ -67,9 +132,12 @@ impl App {
     }
 
     pub fn commit(&mut self) {
-        if self.level != self.committed {
-            self.undo
-                .push(std::mem::replace(&mut self.committed, self.level.clone()));
+        if self.levels != self.committed.levels {
+            let now = Work {
+                levels: self.levels.clone(),
+                current: self.current,
+            };
+            self.undo.push(std::mem::replace(&mut self.committed, now));
             if self.undo.len() > UNDO {
                 self.undo.remove(0);
             }
@@ -78,15 +146,16 @@ impl App {
 
     pub fn undo(&mut self) {
         self.commit();
-        if let Some(level) = self.undo.pop() {
-            self.level = level.clone();
-            self.committed = level;
+        if let Some(work) = self.undo.pop() {
+            self.levels = work.levels.clone();
+            self.current = work.current.min(work.levels.len() - 1);
+            self.committed = work;
         }
     }
 
     fn project(&self, name: &str) -> Result<Project> {
         let mut project = Project::new(INFO.id, name);
-        let json = serde_json::to_vec(&self.level).map_err(|e| Error::msg(e.to_string()))?;
+        let json = serde_json::to_vec(&self.levels).map_err(|e| Error::msg(e.to_string()))?;
         project.entries.insert(ENTRY.into(), json);
         Ok(project)
     }
@@ -97,25 +166,33 @@ impl App {
         let project = self.project(&name)?;
         project.save(&path).map_err(|e| Error::msg(e.to_string()))?;
         self.project_path = Some(path);
-        self.saved = self.level.clone();
+        self.saved = self.levels.clone();
         Ok(())
     }
 
     pub fn open_project(&mut self, path: &Path) -> Result<()> {
         let project = Project::load(path).map_err(|e| Error::msg(e.to_string()))?;
-        let bytes = project
-            .entries
-            .get(ENTRY)
-            .ok_or_else(|| Error::msg("the project has no level"))?;
-        let level: Level =
-            serde_json::from_slice(bytes).map_err(|e| Error::msg(format!("invalid level: {e}")))?;
-        if !level.valid() {
+        let invalid = |e: serde_json::Error| Error::msg(format!("invalid level: {e}"));
+        let levels: Vec<Level> = match project.entries.get(ENTRY) {
+            Some(bytes) => serde_json::from_slice(bytes).map_err(invalid)?,
+            None => {
+                let bytes = project
+                    .entries
+                    .get(OLD_ENTRY)
+                    .ok_or_else(|| Error::msg("the project has no level"))?;
+                vec![serde_json::from_slice(bytes).map_err(invalid)?]
+            }
+        };
+        if levels.is_empty() || levels.len() > MAX_LEVELS || !levels.iter().all(Level::valid) {
             return Err(Error::msg("the level has an impossible size"));
         }
         *self = Self {
-            saved: level.clone(),
-            committed: level.clone(),
-            level,
+            saved: levels.clone(),
+            committed: Work {
+                levels: levels.clone(),
+                current: 0,
+            },
+            levels,
             project_path: Some(path.to_path_buf()),
             ..Self::default()
         };
@@ -149,12 +226,30 @@ impl App {
             ui.selectable_value(&mut self.brush, tile, shell.t(name));
         }
         ui.separator();
+        ui.label(shell.t("Levels"));
+        for (i, level) in self.levels.iter().enumerate() {
+            let label = format!("{}. {}", i + 1, level.name);
+            if ui.selectable_label(i == self.current, label).clicked() {
+                self.current = i;
+            }
+        }
+        ui.horizontal_wrapped(|ui| {
+            if ui.button(shell.t("New level")).clicked() {
+                let name = format!("{} {}", shell.t("Level"), self.levels.len() + 1);
+                self.add_level(&name);
+            }
+            if self.levels.len() > 1 && ui.button(shell.t("Delete")).clicked() {
+                self.delete_level();
+            }
+        });
+        ui.separator();
         ui.label(shell.t("Name"));
-        ui.add(egui::TextEdit::singleline(&mut self.level.name).desired_width(f32::INFINITY));
+        let name = &mut self.levels[self.current].name;
+        ui.add(egui::TextEdit::singleline(name).desired_width(f32::INFINITY));
         if ui.button(shell.t("Clear the level")).clicked() {
             // Undo brings it back.
             self.commit();
-            self.level = Level::empty(&self.level.name);
+            *self.level_mut() = Level::empty(&self.level().name);
         }
     }
 
@@ -174,13 +269,14 @@ impl App {
             }
         });
         if !typing && ctx.input(|i| i.key_pressed(egui::Key::R)) {
-            *game = Game::new(&self.level);
+            *game = Game::new(&self.levels[self.playing]);
         }
         self.pending = (self.pending + ctx.input(|i| i.stable_dt)).min(0.25);
         while self.pending >= 1.0 / RATE {
             game.step(input);
             self.pending -= 1.0 / RATE;
         }
+        self.advance();
         ctx.request_repaint();
     }
 
@@ -191,7 +287,8 @@ impl App {
         if touch {
             room.y -= 80.0;
         }
-        let (w, h) = (self.level.width as f32, self.level.height as f32);
+        let level = self.game.as_ref().map_or(self.level(), |g| &g.level);
+        let (w, h) = (level.width as f32, level.height as f32);
         let s = (room.x / w).min(room.y / h).max(4.0);
         ui.add_space(12.0);
         ui.vertical_centered(|ui| {
@@ -203,7 +300,7 @@ impl App {
                     if cell.x >= 0.0 && cell.y >= 0.0 {
                         let erase = ui.input(|i| i.pointer.secondary_down());
                         let tile = if erase { Tile::Empty } else { self.brush };
-                        self.level.set(cell.x as usize, cell.y as usize, tile);
+                        self.level_mut().set(cell.x as usize, cell.y as usize, tile);
                     }
                 }
             }
@@ -212,7 +309,8 @@ impl App {
                 rect.min,
                 s,
                 self.game.as_ref(),
-                &self.level,
+                &self.levels[self.current],
+                self.banked,
             );
             if touch {
                 ui.horizontal(|ui| {
@@ -235,7 +333,14 @@ impl App {
     }
 }
 
-fn draw(painter: &egui::Painter, origin: egui::Pos2, s: f32, game: Option<&Game>, level: &Level) {
+fn draw(
+    painter: &egui::Painter,
+    origin: egui::Pos2,
+    s: f32,
+    game: Option<&Game>,
+    level: &Level,
+    banked: usize,
+) {
     let level = game.map_or(level, |g| &g.level);
     let rect = |x: f32, y: f32, w: f32, h: f32| {
         egui::Rect::from_min_size(origin + egui::vec2(x, y) * s, egui::vec2(w, h) * s)
@@ -308,7 +413,7 @@ fn draw(painter: &egui::Painter, origin: egui::Pos2, s: f32, game: Option<&Game>
         painter.text(
             origin + egui::vec2(0.4, 0.3) * s,
             egui::Align2::LEFT_TOP,
-            format!("● {}   × {}", game.coins, game.deaths),
+            format!("● {}   × {}", banked + game.coins, game.deaths),
             egui::FontId::proportional((0.7 * s).max(10.0)),
             egui::Color32::WHITE,
         );
@@ -375,7 +480,7 @@ impl PixelApp for App {
 
     fn status(&self) -> String {
         let mark = if self.unsaved() { " •" } else { "" };
-        format!("{}{mark}", self.level.name)
+        format!("{}{mark}", self.level().name)
     }
 
     fn update(&mut self, ctx: &egui::Context, shell: &mut Shell) {
@@ -413,7 +518,7 @@ impl PixelApp for App {
             }
             "game" => {
                 let path = path.with_extension("html");
-                let result = web::html(&self.level)
+                let result = web::html(&self.levels)
                     .and_then(|page| std::fs::write(&path, page).map_err(Error::from));
                 if result.is_ok() {
                     shell.exported(&path);
