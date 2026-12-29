@@ -40,6 +40,7 @@ pixel-comic = { path = "../pixel-comic", default-features = false }
 pixel-code = { path = "../pixel-code", default-features = false }
 pixel-mockup = { path = "../pixel-mockup", default-features = false }
 pixel-texture = { path = "../pixel-texture", default-features = false }
+pixel-cad = { path = "../pixel-cad", default-features = false }
 
 [lints]
 workspace = true

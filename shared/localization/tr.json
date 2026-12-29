@@ -541,5 +541,16 @@
   "Variation": "Çeşit",
   "Export size": "Dışa aktarma boyutu",
   "Tiled": "Döşeli",
-  "Export maps…": "Haritaları dışa aktar…"
+  "Export maps…": "Haritaları dışa aktar…",
+  "2D technical drawing with exact sizes.": "Kesin ölçülerle 2B teknik çizim.",
+  "Tools": "Araçlar",
+  "Circle": "Daire",
+  "Dimension": "Ölçü",
+  "Grid": "Izgara",
+  "Layer": "Katman",
+  "Select a shape to edit its sizes.": "Ölçülerini düzenlemek için bir şekil seçin.",
+  "Radius": "Yarıçap",
+  "Offset": "Öteleme",
+  "Export DXF…": "DXF dışa aktar…",
+  "Show everything": "Tümünü göster"
 }

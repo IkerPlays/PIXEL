@@ -541,5 +541,16 @@
   "Variation": "Variante",
   "Export size": "Exportgröße",
   "Tiled": "Gekachelt",
-  "Export maps…": "Maps exportieren…"
+  "Export maps…": "Maps exportieren…",
+  "2D technical drawing with exact sizes.": "Technisches 2D-Zeichnen mit exakten Maßen.",
+  "Tools": "Werkzeuge",
+  "Circle": "Kreis",
+  "Dimension": "Bemaßung",
+  "Grid": "Raster",
+  "Layer": "Ebene",
+  "Select a shape to edit its sizes.": "Form wählen, um ihre Maße zu bearbeiten.",
+  "Radius": "Radius",
+  "Offset": "Abstand",
+  "Export DXF…": "DXF exportieren…",
+  "Show everything": "Alles anzeigen"
 }

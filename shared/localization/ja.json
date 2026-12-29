@@ -541,5 +541,16 @@
   "Variation": "バリエーション",
   "Export size": "書き出しサイズ",
   "Tiled": "タイル表示",
-  "Export maps…": "マップを書き出す…"
+  "Export maps…": "マップを書き出す…",
+  "2D technical drawing with exact sizes.": "正確な寸法の2D製図。",
+  "Tools": "ツール",
+  "Circle": "円",
+  "Dimension": "寸法",
+  "Grid": "グリッド",
+  "Layer": "レイヤー",
+  "Select a shape to edit its sizes.": "図形を選んで寸法を編集します。",
+  "Radius": "半径",
+  "Offset": "オフセット",
+  "Export DXF…": "DXF を書き出す…",
+  "Show everything": "全体を表示"
 }

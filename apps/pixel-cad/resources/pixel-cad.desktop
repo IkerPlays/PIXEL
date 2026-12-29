@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PIXEL CAD
+Comment=Part of the PIXEL creative suite
+Exec=pixel-cad %F
+Icon=pixel-cad
+Categories=Graphics;Engineering;
+Terminal=false

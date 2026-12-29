@@ -541,5 +541,16 @@
   "Variation": "Variación",
   "Export size": "Tamaño de exportación",
   "Tiled": "En mosaico",
-  "Export maps…": "Exportar mapas…"
+  "Export maps…": "Exportar mapas…",
+  "2D technical drawing with exact sizes.": "Dibujo técnico 2D con medidas exactas.",
+  "Tools": "Herramientas",
+  "Circle": "Círculo",
+  "Dimension": "Cota",
+  "Grid": "Cuadrícula",
+  "Layer": "Capa",
+  "Select a shape to edit its sizes.": "Selecciona una figura para editar sus medidas.",
+  "Radius": "Radio",
+  "Offset": "Separación",
+  "Export DXF…": "Exportar DXF…",
+  "Show everything": "Ver todo"
 }

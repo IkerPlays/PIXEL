@@ -20,7 +20,7 @@ pub const INFO: AppInfo = AppInfo {
 
 const RECENT: usize = 12;
 
-const ENTRIES: [Entry; 20] = [
+const ENTRIES: [Entry; 21] = [
     Entry {
         info: pixel_draw::INFO,
     },
@@ -81,9 +81,12 @@ const ENTRIES: [Entry; 20] = [
     Entry {
         info: pixel_texture::INFO,
     },
+    Entry {
+        info: pixel_cad::INFO,
+    },
 ];
 
-const SCREENS: [Screen; 20] = [
+const SCREENS: [Screen; 21] = [
     Screen::Draw,
     Screen::Video,
     Screen::Motion,
@@ -104,6 +107,7 @@ const SCREENS: [Screen; 20] = [
     Screen::Code,
     Screen::Mockup,
     Screen::Texture,
+    Screen::Cad,
 ];
 
 /// Seconds the opening animation lasts.
@@ -140,6 +144,7 @@ pub enum Screen {
     Code,
     Mockup,
     Texture,
+    Cad,
 }
 
 pub struct App {
@@ -164,6 +169,7 @@ pub struct App {
     code: pixel_code::App,
     mockup: pixel_mockup::App,
     texture: pixel_texture::App,
+    cad: pixel_cad::App,
     opening: Option<Opening>,
     pub home: Home,
     recent: Vec<Recent>,
@@ -198,6 +204,7 @@ impl Default for App {
             code: pixel_code::App::default(),
             mockup: pixel_mockup::App::default(),
             texture: pixel_texture::App::default(),
+            cad: pixel_cad::App::default(),
             opening: None,
             home: Home::default(),
             recent: Vec::new(),
@@ -243,6 +250,7 @@ impl App {
             Screen::Code => Some(&self.code),
             Screen::Mockup => Some(&self.mockup),
             Screen::Texture => Some(&self.texture),
+            Screen::Cad => Some(&self.cad),
         }
     }
 
@@ -269,6 +277,7 @@ impl App {
             Screen::Code => Some(&mut self.code),
             Screen::Mockup => Some(&mut self.mockup),
             Screen::Texture => Some(&mut self.texture),
+            Screen::Cad => Some(&mut self.cad),
         }
     }
 
@@ -389,6 +398,7 @@ impl App {
                 Ok(project) if project.manifest.app_id == pixel_vector::INFO.id => Screen::Vector,
                 Ok(project) if project.manifest.app_id == pixel_notes::INFO.id => Screen::Notes,
                 Ok(project) if project.manifest.app_id == pixel_qr::INFO.id => Screen::Qr,
+                Ok(project) if project.manifest.app_id == pixel_cad::INFO.id => Screen::Cad,
                 Ok(project) if project.manifest.app_id == pixel_texture::INFO.id => Screen::Texture,
                 Ok(project) if project.manifest.app_id == pixel_mockup::INFO.id => Screen::Mockup,
                 Ok(project) if project.manifest.app_id == pixel_code::INFO.id => Screen::Code,
@@ -580,6 +590,7 @@ impl PixelApp for App {
             self.model.snapshots(),
             self.audio.snapshots(),
             self.vector.snapshots(),
+            self.cad.snapshots(),
             self.texture.snapshots(),
             self.mockup.snapshots(),
             self.code.snapshots(),

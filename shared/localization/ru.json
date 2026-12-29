@@ -541,5 +541,16 @@
   "Variation": "Вариант",
   "Export size": "Размер экспорта",
   "Tiled": "Плиткой",
-  "Export maps…": "Экспорт карт…"
+  "Export maps…": "Экспорт карт…",
+  "2D technical drawing with exact sizes.": "Точное техническое черчение в 2D.",
+  "Tools": "Инструменты",
+  "Circle": "Окружность",
+  "Dimension": "Размер",
+  "Grid": "Сетка",
+  "Layer": "Слой",
+  "Select a shape to edit its sizes.": "Выберите фигуру, чтобы изменить размеры.",
+  "Radius": "Радиус",
+  "Offset": "Отступ",
+  "Export DXF…": "Экспорт DXF…",
+  "Show everything": "Показать всё"
 }

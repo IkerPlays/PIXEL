@@ -541,5 +541,16 @@
   "Variation": "Variation",
   "Export size": "Taille d’export",
   "Tiled": "En mosaïque",
-  "Export maps…": "Exporter les textures…"
+  "Export maps…": "Exporter les textures…",
+  "2D technical drawing with exact sizes.": "Dessin technique 2D aux cotes exactes.",
+  "Tools": "Outils",
+  "Circle": "Cercle",
+  "Dimension": "Cote",
+  "Grid": "Grille",
+  "Layer": "Calque",
+  "Select a shape to edit its sizes.": "Sélectionnez une forme pour modifier ses cotes.",
+  "Radius": "Rayon",
+  "Offset": "Décalage",
+  "Export DXF…": "Exporter en DXF…",
+  "Show everything": "Tout afficher"
 }

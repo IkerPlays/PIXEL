@@ -541,5 +541,16 @@
   "Variation": "Variante",
   "Export size": "Dimensione di esportazione",
   "Tiled": "Affiancata",
-  "Export maps…": "Esporta mappe…"
+  "Export maps…": "Esporta mappe…",
+  "2D technical drawing with exact sizes.": "Disegno tecnico 2D con misure esatte.",
+  "Tools": "Strumenti",
+  "Circle": "Cerchio",
+  "Dimension": "Quota",
+  "Grid": "Griglia",
+  "Layer": "Livello",
+  "Select a shape to edit its sizes.": "Seleziona una figura per modificarne le misure.",
+  "Radius": "Raggio",
+  "Offset": "Distanza",
+  "Export DXF…": "Esporta DXF…",
+  "Show everything": "Mostra tutto"
 }

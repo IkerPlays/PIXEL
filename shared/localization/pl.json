@@ -541,5 +541,16 @@
   "Variation": "Wariant",
   "Export size": "Rozmiar eksportu",
   "Tiled": "Kafelkowo",
-  "Export maps…": "Eksportuj mapy…"
+  "Export maps…": "Eksportuj mapy…",
+  "2D technical drawing with exact sizes.": "Rysunek techniczny 2D z dokładnymi wymiarami.",
+  "Tools": "Narzędzia",
+  "Circle": "Okrąg",
+  "Dimension": "Wymiar",
+  "Grid": "Siatka",
+  "Layer": "Warstwa",
+  "Select a shape to edit its sizes.": "Zaznacz kształt, by edytować wymiary.",
+  "Radius": "Promień",
+  "Offset": "Odsunięcie",
+  "Export DXF…": "Eksportuj DXF…",
+  "Show everything": "Pokaż całość"
 }

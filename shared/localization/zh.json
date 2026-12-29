@@ -541,5 +541,16 @@
   "Variation": "变化",
   "Export size": "导出尺寸",
   "Tiled": "平铺",
-  "Export maps…": "导出贴图…"
+  "Export maps…": "导出贴图…",
+  "2D technical drawing with exact sizes.": "精确尺寸的二维工程制图。",
+  "Tools": "工具",
+  "Circle": "圆",
+  "Dimension": "标注",
+  "Grid": "网格",
+  "Layer": "图层",
+  "Select a shape to edit its sizes.": "选择图形以编辑尺寸。",
+  "Radius": "半径",
+  "Offset": "偏移",
+  "Export DXF…": "导出 DXF…",
+  "Show everything": "显示全部"
 }

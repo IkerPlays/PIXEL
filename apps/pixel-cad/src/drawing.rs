@@ -1,0 +1,334 @@
+//! A 2D drawing in millimetres, with y pointing up, and its exchange formats.
+
+use serde::{Deserialize, Serialize};
+use std::fmt::Write;
+
+pub type Point = [f32; 2];
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum Shape {
+    Line {
+        a: Point,
+        b: Point,
+    },
+    Rect {
+        a: Point,
+        b: Point,
+    },
+    Circle {
+        center: Point,
+        radius: f32,
+    },
+    /// A measure from `a` to `b`, drawn `offset` to their left.
+    Dimension {
+        a: Point,
+        b: Point,
+        offset: f32,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Entity {
+    pub shape: Shape,
+    pub layer: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Layer {
+    pub name: String,
+    pub color: [u8; 3],
+    pub visible: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Drawing {
+    pub layers: Vec<Layer>,
+    pub entities: Vec<Entity>,
+}
+
+impl Default for Drawing {
+    fn default() -> Self {
+        let layer = |name: &str, color| Layer {
+            name: name.into(),
+            color,
+            visible: true,
+        };
+        Self {
+            layers: vec![
+                layer("Outline", [230, 232, 240]),
+                layer("Details", [90, 190, 255]),
+                layer("Dimensions", [255, 196, 80]),
+            ],
+            entities: Vec::new(),
+        }
+    }
+}
+
+pub fn distance(a: Point, b: Point) -> f32 {
+    (b[0] - a[0]).hypot(b[1] - a[1])
+}
+
+fn to_segment(p: Point, a: Point, b: Point) -> f32 {
+    let d = [b[0] - a[0], b[1] - a[1]];
+    let length = d[0] * d[0] + d[1] * d[1];
+    let t = if length > 0.0 {
+        (((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / length).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    distance(p, [a[0] + d[0] * t, a[1] + d[1] * t])
+}
+
+fn corners(a: Point, b: Point) -> [Point; 4] {
+    [a, [b[0], a[1]], b, [a[0], b[1]]]
+}
+
+/// Where the dimension line runs, parallel to what it measures.
+pub fn dimension_line(a: Point, b: Point, offset: f32) -> (Point, Point) {
+    let length = distance(a, b).max(f32::EPSILON);
+    let n = [
+        -(b[1] - a[1]) / length * offset,
+        (b[0] - a[0]) / length * offset,
+    ];
+    ([a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]])
+}
+
+pub fn label(a: Point, b: Point) -> String {
+    let value = format!("{:.2}", distance(a, b));
+    value.trim_end_matches('0').trim_end_matches('.').to_owned()
+}
+
+/// The angle in degrees at which to write along `a`–`b`, never upside down.
+pub fn label_angle(a: Point, b: Point) -> f32 {
+    let angle = (b[1] - a[1]).atan2(b[0] - a[0]).to_degrees();
+    if angle > 90.0 {
+        angle - 180.0
+    } else if angle <= -90.0 {
+        angle + 180.0
+    } else {
+        angle
+    }
+}
+
+impl Shape {
+    /// The straight pieces the shape is drawn with; circles have none.
+    pub fn segments(&self) -> Vec<(Point, Point)> {
+        match *self {
+            Shape::Line { a, b } => vec![(a, b)],
+            Shape::Rect { a, b } => {
+                let c = corners(a, b);
+                (0..4).map(|i| (c[i], c[(i + 1) % 4])).collect()
+            }
+            Shape::Circle { .. } => Vec::new(),
+            Shape::Dimension { a, b, offset } => {
+                let (from, to) = dimension_line(a, b, offset);
+                vec![(a, from), (b, to), (from, to)]
+            }
+        }
+    }
+
+    pub fn distance(&self, p: Point) -> f32 {
+        match *self {
+            Shape::Circle { center, radius } => (distance(p, center) - radius).abs(),
+            _ => self
+                .segments()
+                .iter()
+                .map(|&(a, b)| to_segment(p, a, b))
+                .fold(f32::MAX, f32::min),
+        }
+    }
+
+    /// Points the cursor sticks to: ends, middles, centres and quadrants.
+    pub fn snaps(&self) -> Vec<Point> {
+        let middle = |a: Point, b: Point| [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
+        match *self {
+            Shape::Circle {
+                center: c,
+                radius: r,
+            } => vec![
+                c,
+                [c[0] + r, c[1]],
+                [c[0] - r, c[1]],
+                [c[0], c[1] + r],
+                [c[0], c[1] - r],
+            ],
+            Shape::Dimension { a, b, .. } => vec![a, b],
+            _ => self
+                .segments()
+                .iter()
+                .flat_map(|&(a, b)| [a, b, middle(a, b)])
+                .collect(),
+        }
+    }
+
+    pub fn moved(&self, by: Point) -> Shape {
+        let m = |p: Point| [p[0] + by[0], p[1] + by[1]];
+        match *self {
+            Shape::Line { a, b } => Shape::Line { a: m(a), b: m(b) },
+            Shape::Rect { a, b } => Shape::Rect { a: m(a), b: m(b) },
+            Shape::Circle { center, radius } => Shape::Circle {
+                center: m(center),
+                radius,
+            },
+            Shape::Dimension { a, b, offset } => Shape::Dimension {
+                a: m(a),
+                b: m(b),
+                offset,
+            },
+        }
+    }
+}
+
+impl Drawing {
+    pub fn visible(&self) -> impl Iterator<Item = (usize, &Entity)> {
+        self.entities
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| self.layers.get(e.layer).is_some_and(|l| l.visible))
+    }
+
+    /// The topmost visible entity within `reach` of a point.
+    pub fn pick(&self, p: Point, reach: f32) -> Option<usize> {
+        self.visible()
+            .map(|(i, e)| (i, e.shape.distance(p)))
+            .filter(|(_, d)| *d <= reach)
+            .min_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))
+            .map(|(i, _)| i)
+    }
+
+    /// The nearest point of the drawing within `reach`, else of the grid.
+    pub fn snap(&self, p: Point, reach: f32, grid: f32) -> Point {
+        let near = self
+            .visible()
+            .flat_map(|(_, e)| e.shape.snaps())
+            .filter(|&s| distance(s, p) <= reach)
+            .min_by(|&a, &b| distance(a, p).total_cmp(&distance(b, p)));
+        match near {
+            Some(point) => point,
+            None if grid > 0.0 => p.map(|v| (v / grid).round() * grid),
+            None => p,
+        }
+    }
+
+    /// Left, bottom, right and top of what is visible.
+    pub fn bounds(&self) -> [f32; 4] {
+        let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
+        for (_, entity) in self.visible() {
+            let mut points = entity.shape.snaps();
+            if let Shape::Dimension { a, b, offset } = entity.shape {
+                let (from, to) = dimension_line(a, b, offset);
+                points.extend([from, to]);
+            }
+            for p in points {
+                b = [
+                    b[0].min(p[0]),
+                    b[1].min(p[1]),
+                    b[2].max(p[0]),
+                    b[3].max(p[1]),
+                ];
+            }
+        }
+        if b[0] > b[2] {
+            [0.0, 0.0, 100.0, 100.0]
+        } else {
+            b
+        }
+    }
+
+    /// SVG at real size.
+    pub fn svg(&self) -> String {
+        let [left, bottom, right, top] = self.bounds();
+        let (x, w, h) = (left - 10.0, right - left + 20.0, top - bottom + 20.0);
+        // SVG counts y downwards.
+        let y = -top - 10.0;
+        let mut out = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}mm\" height=\"{h}mm\" \
+             viewBox=\"{x} {y} {w} {h}\" fill=\"none\" stroke=\"#000\" stroke-width=\"0.35\">\n"
+        );
+        let line = |out: &mut String, a: Point, b: Point| {
+            let _ = writeln!(
+                out,
+                "<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\"/>",
+                a[0], -a[1], b[0], -b[1]
+            );
+        };
+        for (_, entity) in self.visible() {
+            match entity.shape {
+                Shape::Circle { center, radius } => {
+                    let _ = writeln!(
+                        out,
+                        "<circle cx=\"{}\" cy=\"{}\" r=\"{radius}\"/>",
+                        center[0], -center[1]
+                    );
+                }
+                shape => {
+                    for (a, b) in shape.segments() {
+                        line(&mut out, a, b);
+                    }
+                    if let Shape::Dimension { a, b, offset } = shape {
+                        let (from, to) = dimension_line(a, b, offset);
+                        let (x, y) = ((from[0] + to[0]) / 2.0, -(from[1] + to[1]) / 2.0);
+                        let _ = writeln!(
+                            out,
+                            "<text transform=\"translate({x} {y}) rotate({})\" y=\"-1.5\" \
+                             font-size=\"4\" text-anchor=\"middle\" fill=\"#000\" stroke=\"none\">\
+                             {}</text>",
+                            // SVG turns clockwise.
+                            -label_angle(a, b),
+                            label(a, b)
+                        );
+                    }
+                }
+            }
+        }
+        out.push_str("</svg>\n");
+        out
+    }
+
+    /// ASCII DXF of the R12 kind, which most CAD and cutting programs read.
+    pub fn dxf(&self) -> String {
+        let mut out = String::from("0\nSECTION\n2\nENTITIES\n");
+        for (_, entity) in self.visible() {
+            // DXF names cannot hold spaces or punctuation in old readers.
+            let layer: String = self.layers[entity.layer]
+                .name
+                .chars()
+                .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+                .collect();
+            let line = |out: &mut String, a: Point, b: Point| {
+                let _ = write!(
+                    out,
+                    "0\nLINE\n8\n{layer}\n10\n{}\n20\n{}\n11\n{}\n21\n{}\n",
+                    a[0], a[1], b[0], b[1]
+                );
+            };
+            match entity.shape {
+                Shape::Circle { center, radius } => {
+                    let _ = write!(
+                        out,
+                        "0\nCIRCLE\n8\n{layer}\n10\n{}\n20\n{}\n40\n{radius}\n",
+                        center[0], center[1]
+                    );
+                }
+                shape => {
+                    for (a, b) in shape.segments() {
+                        line(&mut out, a, b);
+                    }
+                    if let Shape::Dimension { a, b, offset } = shape {
+                        let (from, to) = dimension_line(a, b, offset);
+                        let _ = write!(
+                            out,
+                            "0\nTEXT\n8\n{layer}\n10\n{}\n20\n{}\n40\n4\n50\n{}\n1\n{}\n",
+                            (from[0] + to[0]) / 2.0,
+                            (from[1] + to[1]) / 2.0 + 1.5,
+                            label_angle(a, b),
+                            label(a, b)
+                        );
+                    }
+                }
+            }
+        }
+        out.push_str("0\nENDSEC\n0\nEOF\n");
+        out
+    }
+}

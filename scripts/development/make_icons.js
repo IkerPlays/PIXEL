@@ -170,6 +170,13 @@ const ICONS = {
       <rect x="232" y="232" width="560" height="560" rx="64" fill="#fff"/>
       <path fill="#28b48c" d="M282 282h220v120H282zM532 282h210v120H532zM282 432h100v120H282zM412 432h220v120H412zM662 432h80v120h-80zM282 582h220v160H282zM532 582h210v160H532z"/>`,
   },
+  'pixel-cad': {
+    bg: ['#6cc6e4', '#2a7590'],
+    glyph: `
+      <path d="M262 762V262l500 500z" fill="#fff"/>
+      <path d="M372 652V520l132 132z" fill="#2a7590"/>
+      <path d="M262 362h60M262 462h90M262 562h60M262 662h90" stroke="#2a7590" stroke-width="28" stroke-linecap="round"/>`,
+  },
   // The applications in one place.
   'pixel-hub': {
     bg: ['#2b2e3d', '#0f1016'],

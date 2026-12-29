@@ -541,5 +541,16 @@
   "Variation": "변형",
   "Export size": "내보내기 크기",
   "Tiled": "바둑판식",
-  "Export maps…": "맵 내보내기…"
+  "Export maps…": "맵 내보내기…",
+  "2D technical drawing with exact sizes.": "정확한 치수의 2D 제도.",
+  "Tools": "도구",
+  "Circle": "원",
+  "Dimension": "치수",
+  "Grid": "격자",
+  "Layer": "레이어",
+  "Select a shape to edit its sizes.": "도형을 선택해 치수를 편집하세요.",
+  "Radius": "반지름",
+  "Offset": "간격",
+  "Export DXF…": "DXF 내보내기…",
+  "Show everything": "전체 보기"
 }

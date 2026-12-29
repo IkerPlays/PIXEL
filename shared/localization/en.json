@@ -541,5 +541,16 @@
   "Variation": "Variation",
   "Export size": "Export size",
   "Tiled": "Tiled",
-  "Export maps…": "Export maps…"
+  "Export maps…": "Export maps…",
+  "2D technical drawing with exact sizes.": "2D technical drawing with exact sizes.",
+  "Tools": "Tools",
+  "Circle": "Circle",
+  "Dimension": "Dimension",
+  "Grid": "Grid",
+  "Layer": "Layer",
+  "Select a shape to edit its sizes.": "Select a shape to edit its sizes.",
+  "Radius": "Radius",
+  "Offset": "Offset",
+  "Export DXF…": "Export DXF…",
+  "Show everything": "Show everything"
 }
