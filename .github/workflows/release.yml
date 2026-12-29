@@ -41,8 +41,11 @@ jobs:
       version: ${{ needs.version.outputs.version }}
     secrets: inherit
 
+  # Apple machines are often not available: macOS and iOS packages are published
+  # when they were built, and do not hold back the other platforms.
   publish:
-    needs: [version, build]
+    needs: [version, test, build]
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.test.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -53,6 +56,19 @@ jobs:
           pattern: package-*
           path: dist
           merge-multiple: true
+      - name: Every application has its Windows, Linux and Android packages
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          . scripts/packaging/apps.sh
+          missing=0
+          for app in $PIXEL_APPS; do
+            label=$(app_label "$app")
+            for file in Windows-x64.zip Windows-arm64.zip Linux-x64.zip Linux-arm64.zip Android-arm64.apk; do
+              [ -f "dist/PIXEL-$label-$VERSION-$file" ] || { echo "missing PIXEL-$label-$VERSION-$file"; missing=1; }
+            done
+          done
+          exit $missing
       - name: Checksums
         run: cd dist && sha256sum PIXEL-* > SHA256SUMS && cat SHA256SUMS
       - name: Publish
@@ -60,5 +76,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
+          # Say which platforms this release has, and that only building is automated.
+          built=$(cd dist && ls PIXEL-* | sed -E "s/.*-$VERSION-//; s/\..*//" | sort -u | paste -sd, - | sed 's/,/, /g')
           gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --title "PIXEL $VERSION" \
-            --generate-notes --latest
+            --generate-notes --latest \
+            --notes "Packages: $built. They are built automatically; Windows, macOS, Android and iOS have not been tried on real devices."

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (in development)
+## 0.2.0
 
 - `.pixel` files open in PIXEL Hub from the file manager (Linux packages, Windows installer, Android).
 - Ten more languages: Portuguese, French, German, Italian, Polish, Turkish, Russian,
