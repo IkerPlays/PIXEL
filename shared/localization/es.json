@@ -624,5 +624,8 @@
   "Save video with subtitles…": "Guardar vídeo con subtítulos…",
   "Spring": "Muelle",
   "Export all…": "Exportar todas…",
-  "Photos exported": "Fotos exportadas"
+  "Photos exported": "Fotos exportadas",
+  "Add sound…": "Añadir sonido…",
+  "Remove sound": "Quitar sonido",
+  "Heard in the exported MP4.": "Se oye en el MP4 exportado."
 }

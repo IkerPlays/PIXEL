@@ -252,6 +252,19 @@ impl App {
             });
             return;
         }
+        if let Some(sound) = &self.scene.sound {
+            let name = sound.file_name().unwrap_or_default().to_string_lossy();
+            ui.add(egui::Label::new(format!("♪ {name}")).truncate());
+            if ui.button(shell.t("Remove sound")).clicked() {
+                self.scene.sound = None;
+            }
+        } else if ui
+            .button(shell.t("Add sound…"))
+            .on_hover_text(shell.t("Heard in the exported MP4."))
+            .clicked()
+        {
+            shell.open("sound", "Add sound…", pixel_media::AUDIO_EXTENSIONS);
+        }
         ui.horizontal_wrapped(|ui| {
             let formats: [(&str, &str, &str, &[&str]); 3] = [
                 ("gif", "GIF", "animation.gif", &["gif"]),
@@ -801,6 +814,7 @@ impl PixelApp for App {
                 shell.report(result, "Project saved");
             }
             "image" => self.file_dropped(path, shell),
+            "sound" => self.scene.sound = Some(path),
             "gif" | "mp4" | "png" if !self.busy() => {
                 if tag == "mp4" && !ffmpeg::available() {
                     shell.error(shell.t("MP4 export needs FFmpeg; export a GIF instead."));

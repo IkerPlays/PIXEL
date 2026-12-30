@@ -10,6 +10,9 @@ desktop, not available on iOS). GIF and PNG work everywhere.
 A 2D rig: any layer can follow another (moving, turning and growing with it) and turn
 around a chosen pivot, to build jointed characters.
 
-Not yet available: frame by frame drawing, vector paths, masks, effects and audio.
+A music or sound file can be added to the MP4; it is heard in the exported file, not in the
+preview.
+
+Not yet available: frame by frame drawing, vector paths, masks, effects and sound in the preview.
 
 Run with `cargo run --release -p pixel-motion`.

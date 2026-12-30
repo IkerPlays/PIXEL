@@ -36,6 +36,7 @@
 - Photo: export every photo at once.
 - CAD: turn, mirror and duplicate shapes.
 - Code: move lines with Alt+Up and Alt+Down.
+- Motion: add music or a sound to the MP4.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

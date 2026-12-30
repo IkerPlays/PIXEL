@@ -366,6 +366,9 @@ pub struct Scene {
     pub background: [u8; 3],
     /// Bottom layer first.
     pub layers: Vec<Layer>,
+    /// Music or another sound for the MP4, from its start.
+    #[serde(default)]
+    pub sound: Option<std::path::PathBuf>,
 }
 
 impl Default for Scene {
@@ -377,6 +380,7 @@ impl Default for Scene {
             duration: 5.0,
             background: [18, 19, 26],
             layers: Vec::new(),
+            sound: None,
         }
     }
 }

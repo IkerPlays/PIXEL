@@ -624,5 +624,8 @@
   "Save video with subtitles…": "保存带字幕的视频…",
   "Spring": "弹簧",
   "Export all…": "全部导出…",
-  "Photos exported": "照片已导出"
+  "Photos exported": "照片已导出",
+  "Add sound…": "添加声音…",
+  "Remove sound": "移除声音",
+  "Heard in the exported MP4.": "在导出的 MP4 中可以听到。"
 }

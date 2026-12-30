@@ -624,5 +624,8 @@
   "Save video with subtitles…": "Altyazılı videoyu kaydet…",
   "Spring": "Yay",
   "Export all…": "Tümünü dışa aktar…",
-  "Photos exported": "Fotoğraflar dışa aktarıldı"
+  "Photos exported": "Fotoğraflar dışa aktarıldı",
+  "Add sound…": "Ses ekle…",
+  "Remove sound": "Sesi kaldır",
+  "Heard in the exported MP4.": "Dışa aktarılan MP4’te duyulur."
 }

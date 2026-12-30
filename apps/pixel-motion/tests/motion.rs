@@ -79,3 +79,33 @@ fn animate_save_and_export() {
     );
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn the_mp4_carries_the_sound() {
+    if !pixel_media::ffmpeg::available() {
+        return;
+    }
+    let dir = std::env::temp_dir().join(format!("pixel-motion-sound-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let tone = dir.join("tone.wav");
+    let args: Vec<std::ffi::OsString> = ["-f", "lavfi", "-i", "sine=duration=0.3"]
+        .map(Into::into)
+        .into_iter()
+        .chain([tone.clone().into()])
+        .collect();
+    pixel_media::ffmpeg::run_job(&args).unwrap();
+    let scene = pixel_motion::scene::Scene {
+        width: 64,
+        height: 64,
+        fps: 10,
+        duration: 1.0,
+        sound: Some(tone),
+        ..Default::default()
+    };
+    let file = pixel_motion::export::mp4(&scene, &dir.join("out")).unwrap();
+    let probe = pixel_media::ffmpeg::probe(&file).unwrap();
+    // The short tone is padded to the length of the animation.
+    assert!(probe.has_audio && probe.has_video);
+    assert!((probe.duration - 1.0).abs() < 0.2, "{}", probe.duration);
+    std::fs::remove_dir_all(dir).unwrap();
+}

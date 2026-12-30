@@ -624,5 +624,8 @@
   "Save video with subtitles…": "Сохранить видео с субтитрами…",
   "Spring": "Пружина",
   "Export all…": "Экспортировать все…",
-  "Photos exported": "Фото экспортированы"
+  "Photos exported": "Фото экспортированы",
+  "Add sound…": "Добавить звук…",
+  "Remove sound": "Убрать звук",
+  "Heard in the exported MP4.": "Слышен в экспортированном MP4."
 }

@@ -42,7 +42,24 @@ pub fn mp4(scene: &Scene, path: &Path) -> Result<PathBuf> {
             let picture = frame(scene, &mut cache, i as f32 / scene.fps as f32, scene.width);
             images::save_png(&picture, &folder.join(format!("frame-{i:05}.png")))?;
         }
-        ffmpeg::encode_frames(&folder, scene.fps, (scene.width, scene.height), &path)
+        let size = (scene.width, scene.height);
+        let Some(sound) = &scene.sound else {
+            return ffmpeg::encode_frames(&folder, scene.fps, size, &path);
+        };
+        let silent = folder.join("silent.mp4");
+        ffmpeg::encode_frames(&folder, scene.fps, size, &silent)?;
+        let mut args: Vec<std::ffi::OsString> = vec!["-i".into(), ffmpeg::arg_path(&silent)];
+        args.extend(["-i".into(), ffmpeg::arg_path(sound)]);
+        // A short sound is followed by silence, a long one is cut.
+        let length = format!("{:.3}", scene.frames() as f32 / scene.fps as f32);
+        for a in [
+            "-map", "0:v", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-af", "apad", "-t",
+            &length,
+        ] {
+            args.push(a.into());
+        }
+        args.push(ffmpeg::arg_path(&path));
+        ffmpeg::run_job(&args)
     };
     let result = write();
     // The frames are only an intermediate step, also after a failure.
