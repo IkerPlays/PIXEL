@@ -119,8 +119,9 @@ pub fn move_line(text: &str, cursor: usize, down: bool) -> Option<(String, usize
     } else {
         number.checked_sub(1)?
     };
-    // The empty text after a final line break is not a line to swap with.
-    if other >= lines.len() || (other + 1 == lines.len() && lines[other].is_empty()) {
+    // The empty text after a final line break is not a line: it stays last.
+    let after_break = |i: usize| i + 1 == lines.len() && lines[i].is_empty();
+    if other >= lines.len() || after_break(number) || after_break(other) {
         return None;
     }
     let passed = lines[other].chars().count() + 1;

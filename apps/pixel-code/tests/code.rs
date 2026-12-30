@@ -189,5 +189,6 @@ fn lines_move_up_and_down() {
     assert_eq!(move_line(text, 0, false), None);
     // The last line does not move past the final line break.
     assert_eq!(move_line(text, 9, true), None);
+    assert_eq!(move_line(text, text.len(), false), None);
     assert_eq!(move_line("a\nb", 0, true), Some(("b\na".into(), 2)));
 }
