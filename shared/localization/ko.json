@@ -607,5 +607,9 @@
   "Arc": "호",
   "Crop to selection": "선택 영역으로 자르기",
   "Codes from a list…": "목록에서 만들기…",
-  "A text file, one code per line.": "텍스트 파일, 한 줄에 하나."
+  "A text file, one code per line.": "텍스트 파일, 한 줄에 하나.",
+  "Checkbox": "체크박스",
+  "Slider": "슬라이더",
+  "Progress bar": "진행률 표시줄",
+  "Value": "값"
 }

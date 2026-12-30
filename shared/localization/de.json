@@ -607,5 +607,9 @@
   "Arc": "Bogen",
   "Crop to selection": "Auf Auswahl zuschneiden",
   "Codes from a list…": "Codes aus einer Liste…",
-  "A text file, one code per line.": "Eine Textdatei, ein Code pro Zeile."
+  "A text file, one code per line.": "Eine Textdatei, ein Code pro Zeile.",
+  "Checkbox": "Kontrollkästchen",
+  "Slider": "Schieberegler",
+  "Progress bar": "Fortschrittsbalken",
+  "Value": "Wert"
 }

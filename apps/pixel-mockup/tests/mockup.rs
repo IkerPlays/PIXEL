@@ -38,6 +38,15 @@ fn every_component_is_drawn_and_exported() {
     assert!(page.contains("<title>&lt;t&gt;</title>"));
     assert!(page.contains("href=\"#s1\""));
     assert!(!page.contains("<script"));
+    app.design.screens[0].elements.clear();
+    app.add(Kind::Checkbox, "Checkbox");
+    app.add(Kind::Slider, "Slider");
+    app.add(Kind::Progress, "Progress bar");
+    app.design.screens[0].elements[2].value = 80.0;
+    app.press(0);
+    assert!(!app.design.screens[0].elements[0].on);
+    let page = html(&app.design, "t");
+    assert!(page.contains("type=\"range\" value=\"50\"") && page.contains("width:80%"));
 }
 
 #[test]

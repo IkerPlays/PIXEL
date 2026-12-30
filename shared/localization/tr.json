@@ -607,5 +607,9 @@
   "Arc": "Yay",
   "Crop to selection": "Seçime göre kırp",
   "Codes from a list…": "Listeden kodlar…",
-  "A text file, one code per line.": "Metin dosyası, her satıra bir kod."
+  "A text file, one code per line.": "Metin dosyası, her satıra bir kod.",
+  "Checkbox": "Onay kutusu",
+  "Slider": "Kaydırıcı",
+  "Progress bar": "İlerleme çubuğu",
+  "Value": "Değer"
 }

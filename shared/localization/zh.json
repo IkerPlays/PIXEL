@@ -607,5 +607,9 @@
   "Arc": "圆弧",
   "Crop to selection": "裁剪到选区",
   "Codes from a list…": "从列表生成…",
-  "A text file, one code per line.": "文本文件，每行一个。"
+  "A text file, one code per line.": "文本文件，每行一个。",
+  "Checkbox": "复选框",
+  "Slider": "滑块",
+  "Progress bar": "进度条",
+  "Value": "数值"
 }

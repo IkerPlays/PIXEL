@@ -39,10 +39,13 @@ pub enum Kind {
     Image,
     Switch,
     Avatar,
+    Checkbox,
+    Slider,
+    Progress,
 }
 
 impl Kind {
-    pub const ALL: [(Kind, &'static str); 7] = [
+    pub const ALL: [(Kind, &'static str); 10] = [
         (Kind::Box, "Box"),
         (Kind::Text, "Text"),
         (Kind::Button, "Button"),
@@ -50,6 +53,9 @@ impl Kind {
         (Kind::Image, "Image"),
         (Kind::Switch, "Switch"),
         (Kind::Avatar, "Avatar"),
+        (Kind::Checkbox, "Checkbox"),
+        (Kind::Slider, "Slider"),
+        (Kind::Progress, "Progress bar"),
     ];
 
     fn size(self) -> (f32, f32) {
@@ -61,6 +67,9 @@ impl Kind {
             Kind::Image => (320.0, 200.0),
             Kind::Switch => (64.0, 36.0),
             Kind::Avatar => (80.0, 80.0),
+            Kind::Checkbox => (240.0, 28.0),
+            Kind::Slider => (280.0, 28.0),
+            Kind::Progress => (280.0, 10.0),
         }
     }
 }
@@ -76,8 +85,15 @@ pub struct Element {
     pub size: f32,
     /// The screen that opens when this is pressed.
     pub link: Option<usize>,
-    /// Whether a switch starts on.
+    /// Whether a switch or a checkbox starts on.
     pub on: bool,
+    /// How far a slider or a progress bar is, 0 to 100.
+    #[serde(default = "half")]
+    pub value: f32,
+}
+
+fn half() -> f32 {
+    50.0
 }
 
 impl Element {
@@ -86,7 +102,9 @@ impl Element {
         let color = match kind {
             Kind::Box => [241, 242, 246],
             Kind::Text => [24, 26, 34],
-            Kind::Button | Kind::Switch => [84, 96, 232],
+            Kind::Button | Kind::Switch | Kind::Checkbox | Kind::Slider | Kind::Progress => {
+                [84, 96, 232]
+            }
             Kind::Input => [255, 255, 255],
             Kind::Image | Kind::Avatar => [214, 217, 228],
         };
@@ -99,6 +117,7 @@ impl Element {
             size: if kind == Kind::Text { 28.0 } else { 17.0 },
             link: None,
             on: true,
+            value: half(),
         }
     }
 
@@ -266,6 +285,61 @@ fn draw(out: &mut Raster, element: &Element, scale: f32) {
             };
             polygon(out, &ellipse(cx, y + h / 2.0, r, r), [255; 3]);
         }
+        Kind::Checkbox => {
+            let side = h.min(w);
+            if element.on {
+                round(out, x, y, side, side, side * 0.22, element.color);
+                // The tick.
+                let tick = [
+                    (x + side * 0.2, y + side * 0.52),
+                    (x + side * 0.42, y + side * 0.74),
+                    (x + side * 0.82, y + side * 0.32),
+                    (x + side * 0.74, y + side * 0.24),
+                    (x + side * 0.42, y + side * 0.57),
+                    (x + side * 0.28, y + side * 0.44),
+                ];
+                polygon(out, &tick, element.ink());
+            } else {
+                round(out, x, y, side, side, side * 0.22, [196, 200, 214]);
+                let edge = 2.0 * scale;
+                let inside = side - 2.0 * edge;
+                round(
+                    out,
+                    x + edge,
+                    y + edge,
+                    inside,
+                    inside,
+                    side * 0.15,
+                    [255; 3],
+                );
+            }
+            let top = y + (h - size * 1.2) / 2.0;
+            let left = x + side + 10.0 * scale;
+            line(
+                out,
+                &element.text,
+                size,
+                left as i64,
+                top as i64,
+                [24, 26, 34],
+            );
+        }
+        Kind::Slider => {
+            let (middle, knob) = (y + h / 2.0, h / 2.0);
+            let thick = 6.0 * scale;
+            let at = x + knob + (w - 2.0 * knob) * element.value.clamp(0.0, 100.0) / 100.0;
+            let rail = middle - thick / 2.0;
+            round(out, x, rail, w, thick, thick / 2.0, [196, 200, 214]);
+            round(out, x, rail, at - x, thick, thick / 2.0, element.color);
+            polygon(out, &ellipse(at, middle, knob, knob), element.color);
+        }
+        Kind::Progress => {
+            round(out, x, y, w, h, h / 2.0, [222, 225, 234]);
+            let done = w * element.value.clamp(0.0, 100.0) / 100.0;
+            if done > 0.0 {
+                round(out, x, y, done, h, h / 2.0, element.color);
+            }
+        }
         Kind::Avatar => {
             let (cx, cy) = (x + w / 2.0, y + h / 2.0);
             polygon(out, &ellipse(cx, cy, w / 2.0, h / 2.0), element.color);
@@ -314,11 +388,11 @@ pub fn html(design: &Design, title: &str) -> String {
          body:not(:has(.s:target)) #s0{{display:block}}\n\
          .s>*{{position:absolute;box-sizing:border-box;margin:0;text-decoration:none;\
          white-space:pre-wrap;overflow:hidden}}\n\
-         input[type=checkbox]{{appearance:none;cursor:pointer;background:#c4c8d6}}\n\
-         input[type=checkbox]::after{{content:'';position:absolute;top:3px;bottom:3px;left:3px;\
+         .w{{appearance:none;cursor:pointer;background:#c4c8d6}}\n\
+         .w::after{{content:'';position:absolute;top:3px;bottom:3px;left:3px;\
          aspect-ratio:1;border-radius:50%;background:#fff}}\n\
-         input[type=checkbox]:checked{{background:var(--c)}}\n\
-         input[type=checkbox]:checked::after{{left:auto;right:3px}}\n\
+         .w:checked{{background:var(--c)}}\n\
+         .w:checked::after{{left:auto;right:3px}}\n\
          </style>\n</head>\n<body>\n",
         escape(title)
     );
@@ -365,8 +439,25 @@ pub fn html(design: &Design, title: &str) -> String {
                      <ellipse cx=\"50\" cy=\"40\" rx=\"17\" ry=\"17\"/>\
                      <ellipse cx=\"50\" cy=\"77\" rx=\"28\" ry=\"15\"/></svg>"
                 ),
+                Kind::Checkbox => format!(
+                    "<label style=\"{place};display:flex;align-items:center;gap:10px;font-size:{size}px\">\
+                     <input type=\"checkbox\"{} style=\"width:{eh:.0}px;height:{eh:.0}px;margin:0;\
+                     accent-color:{color}\">{text}</label>",
+                    if e.on { " checked" } else { "" }
+                ),
+                Kind::Slider => format!(
+                    "<input type=\"range\" value=\"{:.0}\" style=\"{place};accent-color:{color}\">",
+                    e.value
+                ),
+                Kind::Progress => format!(
+                    "<div style=\"{place};background:#dee1ea;border-radius:{}px\">\
+                     <div style=\"width:{:.0}%;height:100%;background:{color};border-radius:inherit\">\
+                     </div></div>",
+                    eh / 2.0,
+                    e.value.clamp(0.0, 100.0)
+                ),
                 Kind::Switch => format!(
-                    "<input type=\"checkbox\"{} style=\"{place};--c:{color};border-radius:{}px\">",
+                    "<input class=\"w\" type=\"checkbox\"{} style=\"{place};--c:{color};border-radius:{}px\">",
                     if e.on { " checked" } else { "" },
                     eh / 2.0
                 ),

@@ -607,5 +607,9 @@
   "Arc": "Дуга",
   "Crop to selection": "Обрезать по выделению",
   "Codes from a list…": "Коды из списка…",
-  "A text file, one code per line.": "Текстовый файл, по коду в строке."
+  "A text file, one code per line.": "Текстовый файл, по коду в строке.",
+  "Checkbox": "Флажок",
+  "Slider": "Ползунок",
+  "Progress bar": "Индикатор выполнения",
+  "Value": "Значение"
 }

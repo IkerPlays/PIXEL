@@ -607,5 +607,9 @@
   "Arc": "Arco",
   "Crop to selection": "Cortar para a seleção",
   "Codes from a list…": "Códigos de uma lista…",
-  "A text file, one code per line.": "Um ficheiro de texto, um código por linha."
+  "A text file, one code per line.": "Um ficheiro de texto, um código por linha.",
+  "Checkbox": "Caixa de seleção",
+  "Slider": "Controlo deslizante",
+  "Progress bar": "Barra de progresso",
+  "Value": "Valor"
 }

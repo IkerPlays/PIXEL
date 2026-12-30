@@ -98,7 +98,7 @@ impl App {
         let Some(element) = self.design.screens[self.screen].elements.get_mut(index) else {
             return;
         };
-        if element.kind == Kind::Switch {
+        if matches!(element.kind, Kind::Switch | Kind::Checkbox) {
             element.on = !element.on;
         }
         if let Some(to) = element.link {
@@ -268,8 +268,18 @@ impl App {
                 |v| format!("{v:.0}"),
             );
         }
-        if element.kind == Kind::Switch {
+        if matches!(element.kind, Kind::Switch | Kind::Checkbox) {
             widgets::switch(ui, &mut element.on, shell.t("On"));
+        }
+        if matches!(element.kind, Kind::Slider | Kind::Progress) {
+            widgets::slider(
+                ui,
+                &shell.t("Value"),
+                &mut element.value,
+                0.0..=100.0,
+                false,
+                |v| format!("{v:.0}%"),
+            );
         }
         ui.label(shell.t("Opens screen"));
         let none = shell.t("None");

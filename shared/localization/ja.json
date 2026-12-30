@@ -607,5 +607,9 @@
   "Arc": "円弧",
   "Crop to selection": "選択範囲で切り抜く",
   "Codes from a list…": "リストから作成…",
-  "A text file, one code per line.": "テキストファイル、1行に1つ。"
+  "A text file, one code per line.": "テキストファイル、1行に1つ。",
+  "Checkbox": "チェックボックス",
+  "Slider": "スライダー",
+  "Progress bar": "進行状況バー",
+  "Value": "値"
 }
