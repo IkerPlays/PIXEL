@@ -1,5 +1,6 @@
 //! Everything that can be told about one file.
 
+use crate::psd;
 use pixel_core::{Error, Result};
 use pixel_media::{ffmpeg, kind_of, MediaKind};
 use pixel_project::Project;
@@ -12,6 +13,12 @@ use std::path::{Path, PathBuf};
 const PREVIEW: usize = 4096;
 /// Projects above this are not opened to list their contents.
 const MAX_PROJECT: u64 = 512 << 20;
+/// Where the description of a Photoshop file is looked for.
+const MAX_PSD_HEAD: u64 = 32 << 20;
+
+fn channels_text(count: u16, bits: u16) -> String {
+    format!("{count} · {bits} bit")
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Section {
@@ -51,6 +58,7 @@ pub fn sniff(head: &[u8]) -> Option<(&'static str, &'static [&'static str])> {
         () if at(0, b"fLaC") => ("FLAC", &["flac"]),
         () if at(0, b"ID3") => ("MP3", &["mp3"]),
         () if at(0, b"%PDF-") => ("PDF", &["pdf"]),
+        () if at(0, b"8BPS") => ("Photoshop", &["psd", "psb"]),
         () if at(0, b"PK\x03\x04") => (
             "ZIP",
             &[
@@ -221,6 +229,12 @@ pub fn inspect(path: &Path) -> Result<Report> {
             if let Ok((w, h)) = pixel_media::images::dimensions(path) {
                 media.push(("Dimensions".to_owned(), format!("{w} × {h}")));
             }
+            if let Ok((count, bits)) = pixel_media::images::channels(path) {
+                media.push((
+                    "Channels".to_owned(),
+                    channels_text(count.into(), bits.into()),
+                ));
+            }
         }
         MediaKind::Video | MediaKind::Audio => {
             if let Ok(probe) = ffmpeg::probe(path) {
@@ -237,11 +251,36 @@ pub fn inspect(path: &Path) -> Result<Report> {
         }
         _ => {}
     }
+    let mut layers = Vec::new();
+    if found.is_some_and(|(format, _)| format == "Photoshop") {
+        let mut start = Vec::new();
+        std::fs::File::open(path)?
+            .take(MAX_PSD_HEAD)
+            .read_to_end(&mut start)?;
+        if let Some(psd) = psd::read(&start) {
+            media.push((
+                "Dimensions".to_owned(),
+                format!("{} × {}", psd.width, psd.height),
+            ));
+            let text = channels_text(psd.channels, psd.depth);
+            media.push(("Channels".to_owned(), text));
+            layers = psd.layers;
+        }
+    }
     if !media.is_empty() {
         sections.push(Section {
             title: "Media",
             rows: media,
             translated: true,
+        });
+    }
+    if !layers.is_empty() {
+        // The top one first, as editors list them.
+        let rows = layers.into_iter().rev().enumerate();
+        sections.push(Section {
+            title: "Layers",
+            rows: rows.map(|(i, name)| ((i + 1).to_string(), name)).collect(),
+            translated: false,
         });
     }
     let tags = metadata(path);

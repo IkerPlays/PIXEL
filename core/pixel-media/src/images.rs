@@ -52,6 +52,15 @@ pub fn dimensions(path: &Path) -> Result<(u32, u32)> {
     reader.into_dimensions().map_err(err)
 }
 
+/// Channels and bits per channel, read from the header.
+pub fn channels(path: &Path) -> Result<(u8, u8)> {
+    use image::ImageDecoder as _;
+    let reader = image::ImageReader::open(path)?.with_guessed_format()?;
+    let color = reader.into_decoder().map_err(err)?.color_type();
+    let count = color.channel_count();
+    Ok((count, (color.bits_per_pixel() / u16::from(count)) as u8))
+}
+
 /// Downscaled copy that fits in `side` x `side`, keeping the aspect ratio.
 pub fn thumbnail(path: &Path, side: u32) -> Result<Raster> {
     let reader = image::ImageReader::open(path)?.with_guessed_format()?;

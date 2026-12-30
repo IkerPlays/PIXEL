@@ -1,5 +1,6 @@
 //! PIXEL Inspector: what a file is, what is in it and what it says about you.
 
+pub mod psd;
 pub mod report;
 pub mod strip;
 

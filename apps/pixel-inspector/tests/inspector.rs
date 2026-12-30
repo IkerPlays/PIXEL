@@ -106,3 +106,54 @@ fn the_report_arrives_and_lays_out() {
     }
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn photoshop_layers_and_picture_channels_are_listed() {
+    let dir = folder("psd");
+    let mut file = b"8BPS\0\x01\0\0\0\0\0\0".to_vec();
+    file.extend([0, 4, 0, 0, 0, 20, 0, 0, 0, 30, 0, 8, 0, 3]);
+    file.extend([0; 8]); // No colour table and no resources.
+    let mut records = vec![0, 2];
+    for name in ["Back", "Ink"] {
+        records.extend([0; 16]);
+        records.extend([0, 0]);
+        records.extend(b"8BIMnorm\xff\0\0\0");
+        let mut extra = vec![0; 8];
+        extra.push(name.len() as u8);
+        extra.extend(name.bytes());
+        while (extra.len() - 8) % 4 != 0 {
+            extra.push(0);
+        }
+        records.extend((extra.len() as u32).to_be_bytes());
+        records.extend(extra);
+    }
+    file.extend((records.len() as u32 + 4).to_be_bytes());
+    file.extend((records.len() as u32).to_be_bytes());
+    file.extend(records);
+    let path = dir.join("art.psd");
+    std::fs::write(&path, &file).unwrap();
+
+    let report = inspect(&path).unwrap();
+    let text = report.text();
+    assert!(
+        text.contains("30 × 20") && text.contains("4 · 8 bit"),
+        "{text}"
+    );
+    let layers = report
+        .sections
+        .iter()
+        .find(|s| s.title == "Layers")
+        .unwrap();
+    assert_eq!(layers.rows[0].1, "Ink");
+    assert_eq!(layers.rows[1].1, "Back");
+    // A file cut short anywhere is read as far as it goes.
+    for end in 0..file.len() {
+        let _ = pixel_inspector::psd::read(&file[..end]);
+    }
+
+    let picture = dir.join("p.png");
+    let image = pixel_renderer::Raster::filled(3, 2, [1, 2, 3, 255]);
+    pixel_media::images::save_png(&image, &picture).unwrap();
+    assert!(inspect(&picture).unwrap().text().contains("4 · 8 bit"));
+    std::fs::remove_dir_all(dir).unwrap();
+}
