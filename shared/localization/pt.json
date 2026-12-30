@@ -615,5 +615,6 @@
   "Unite": "Unir",
   "Intersect": "Intersetar",
   "Curves become short straight lines.": "As curvas passam a ser pequenos segmentos retos.",
-  "nothing is left of those shapes": "não sobra nada dessas formas"
+  "nothing is left of those shapes": "não sobra nada dessas formas",
+  "Occlusion": "Oclusão"
 }

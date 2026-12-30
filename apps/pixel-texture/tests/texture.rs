@@ -59,7 +59,7 @@ fn maps_and_projects_are_written_and_the_window_draws() {
     let mut app = App::default();
     app.size = 64;
     let files = app.export_maps(&dir.join("rock.png")).unwrap();
-    assert_eq!(files.len(), 4);
+    assert_eq!(files.len(), 5);
     assert!(dir.join("rock_normal.png").is_file());
     app.use_preset("Wood");
     app.commit();
@@ -74,4 +74,17 @@ fn maps_and_projects_are_written_and_the_window_draws() {
         let mut h = Harness::new(App::default(), width, 800.0);
         assert!(h.frame(Vec::new()) > 5);
     }
+}
+
+#[test]
+fn occlusion_darkens_only_the_hollows() {
+    let flat = Material {
+        layers: Vec::new(),
+        ..Material::default()
+    };
+    let map = render(&flat, Map::Occlusion, 32);
+    assert!(map.pixels.iter().all(|&v| v == 255));
+    let bricks = render(&preset("Brick wall"), Map::Occlusion, 64);
+    let shades = bricks.pixels.chunks(4).map(|p| p[0]);
+    assert!(shades.clone().any(|v| v < 220) && shades.clone().any(|v| v == 255));
 }

@@ -27,6 +27,7 @@
 - UI: checkboxes, sliders and progress bars.
 - Comic and Publisher: duplicate and reorder pages.
 - Vector: unite, subtract and intersect shapes.
+- Texture: an ambient occlusion map.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

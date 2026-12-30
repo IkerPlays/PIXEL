@@ -263,14 +263,17 @@ pub enum Map {
     Height,
     Normal,
     Roughness,
+    /// How much light reaches each point: hollows are darker.
+    Occlusion,
 }
 
 impl Map {
-    pub const ALL: [(Map, &'static str, &'static str); 4] = [
+    pub const ALL: [(Map, &'static str, &'static str); 5] = [
         (Map::Color, "Color", "color"),
         (Map::Height, "Height", "height"),
         (Map::Normal, "Normal", "normal"),
         (Map::Roughness, "Roughness", "roughness"),
+        (Map::Occlusion, "Occlusion", "occlusion"),
     ];
 }
 
@@ -288,11 +291,36 @@ fn ramp(colors: &[[u8; 3]], at: f32) -> [u8; 3] {
     })
 }
 
+/// The average height around every pixel, wrapping across the edges.
+fn surroundings(height: &[f32], size: usize, radius: usize) -> Vec<f32> {
+    let pass = |from: &[f32], step: usize, line: usize| {
+        let mut out = vec![0.0; from.len()];
+        let width = (2 * radius + 1) as f32;
+        for row in 0..size {
+            let index = |i: usize| row * line + (i % size) * step;
+            let mut sum: f32 = (0..=2 * radius)
+                .map(|i| from[index(i + size - radius % size)])
+                .sum();
+            for i in 0..size {
+                out[index(i)] = sum / width;
+                sum += from[index(i + radius + 1)] - from[index(i + size - radius % size)];
+            }
+        }
+        out
+    };
+    pass(&pass(height, 1, size), size, 1)
+}
+
 pub fn render(material: &Material, map: Map, size: usize) -> Raster {
     let height = heights(material, size);
     let at = |x: usize, y: usize| height[(y % size) * size + x % size];
     let mut out = Raster::filled(size, size, [0, 0, 0, 255]);
     let gray = |v: f32| [(v.clamp(0.0, 1.0) * 255.0).round() as u8; 3];
+    let around = if map == Map::Occlusion {
+        surroundings(&height, size, (size / 32).max(1))
+    } else {
+        Vec::new()
+    };
     for y in 0..size {
         for x in 0..size {
             let h = at(x, y);
@@ -302,6 +330,11 @@ pub fn render(material: &Material, map: Map, size: usize) -> Raster {
                 Map::Roughness => {
                     let [low, high] = material.roughness;
                     gray(low + (high - low) * h)
+                }
+                // Lower than what surrounds it means less light.
+                Map::Occlusion => {
+                    let below = (around[y * size + x] - h).max(0.0);
+                    gray(1.0 - below * material.relief * 0.6)
                 }
                 Map::Normal => {
                     // Slopes across the edges, so the map tiles too. Scaled to
