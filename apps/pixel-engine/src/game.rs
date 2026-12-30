@@ -18,16 +18,19 @@ pub enum Tile {
     Enemy,
     Start,
     Goal,
+    /// Throws the player about twice as high as a jump.
+    Spring,
 }
 
 impl Tile {
-    pub const ALL: [(Tile, &'static str); 7] = [
+    pub const ALL: [(Tile, &'static str); 8] = [
         (Tile::Wall, "Wall"),
         (Tile::Spike, "Spikes"),
         (Tile::Coin, "Coin"),
         (Tile::Enemy, "Enemy"),
         (Tile::Start, "Start"),
         (Tile::Goal, "Goal"),
+        (Tile::Spring, "Spring"),
         (Tile::Empty, "Eraser"),
     ];
 }
@@ -259,6 +262,10 @@ impl Game {
                     self.coins += 1;
                 }
                 Tile::Goal => self.won = true,
+                Tile::Spring if self.vy >= 0.0 => {
+                    self.vy = -18.0;
+                    self.grounded = false;
+                }
                 Tile::Spike => return self.die(),
                 _ => {}
             }

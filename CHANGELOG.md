@@ -32,6 +32,7 @@
 - Notes: see which notes link to the open one.
 - Audio: record the microphone onto a track.
 - Subtitles: save the video with the subtitles as a selectable track.
+- Engine: springs that throw the player high.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

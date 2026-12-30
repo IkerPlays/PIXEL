@@ -63,6 +63,7 @@ function step() {
     const tx = Math.floor(x + px), ty = Math.floor(y + py), t = tile(tx, ty);
     if (t === "Coin") { tiles[ty * LEVEL.width + tx] = "Empty"; coins += 1; }
     if (t === "Goal") won = true;
+    if (t === "Spring" && vy >= 0) { vy = -18; grounded = false; }
     if (t === "Spike") return die();
   }
   const hit = enemies.findIndex((e) => Math.abs(e.x - x) < BW && Math.abs(e.y - y) < BH);
@@ -84,6 +85,10 @@ function draw() {
       if (t === "Coin") {
         ctx.fillStyle = "#ffd24a"; ctx.beginPath();
         ctx.arc((tx + 0.5) * s, (ty + 0.5) * s, 0.25 * s, 0, 7); ctx.fill();
+      }
+      if (t === "Spring") {
+        box("#ffa53c", tx + 0.1, ty + 0.55, 0.8, 0.14); box("#c9ced9", tx + 0.25, ty + 0.69, 0.5, 0.08);
+        box("#c9ced9", tx + 0.3, ty + 0.81, 0.4, 0.08); box("#6a7390", tx + 0.15, ty + 0.9, 0.7, 0.1);
       }
       if (t === "Spike") {
         ctx.fillStyle = "#e86a6a"; ctx.beginPath(); ctx.moveTo(tx * s, (ty + 1) * s);

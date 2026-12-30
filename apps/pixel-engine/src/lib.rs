@@ -380,6 +380,12 @@ fn draw(
                     let gold = egui::Color32::from_rgb(255, 210, 74);
                     painter.circle_filled(point(0.5, 0.5), 0.25 * s, gold);
                 }
+                Tile::Spring => {
+                    boxed(x + 0.1, y + 0.55, 0.8, 0.14, [255, 165, 60]);
+                    boxed(x + 0.25, y + 0.69, 0.5, 0.08, [201, 206, 217]);
+                    boxed(x + 0.3, y + 0.81, 0.4, 0.08, [201, 206, 217]);
+                    boxed(x + 0.15, y + 0.9, 0.7, 0.1, [106, 115, 144]);
+                }
                 Tile::Spike => {
                     for i in 0..3 {
                         let left = i as f32 / 3.0;

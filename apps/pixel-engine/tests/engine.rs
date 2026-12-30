@@ -158,3 +158,32 @@ fn the_flag_leads_to_the_next_level_and_old_projects_open() {
     assert_eq!(app.levels, [Level::empty("Old")]);
     std::fs::remove_file(path).unwrap();
 }
+
+#[test]
+fn a_spring_throws_higher_than_a_jump() {
+    let top = |level: &Level, input: Input| {
+        let mut game = Game::new(level);
+        play(&mut game, Input::default(), 30);
+        let floor = game.y;
+        let mut highest = floor;
+        for _ in 0..90 {
+            game.step(input);
+            highest = highest.min(game.y);
+        }
+        floor - highest
+    };
+    let flat = Level::empty("t");
+    let jump = Input {
+        jump: true,
+        ..Input::default()
+    };
+    let mut sprung = Level::empty("t");
+    sprung.set(2, 14, Tile::Spring);
+    sprung.set(3, 14, Tile::Start);
+    // Walking left onto the spring.
+    let left = Input {
+        left: true,
+        ..Input::default()
+    };
+    assert!(top(&sprung, left) > top(&flat, jump) + 1.5);
+}

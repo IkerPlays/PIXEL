@@ -2,7 +2,7 @@
 
 Make small platform games.
 
-- Paint a level with walls, spikes, coins, enemies, a start and a goal; play it at once.
+- Paint a level with walls, spikes, coins, springs, enemies, a start and a goal; play it at once.
 - A game can have several levels, played in order.
 - Export it as one HTML file that runs in any browser, with touch buttons on phones.
 
