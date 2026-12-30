@@ -53,6 +53,7 @@
 - Engine: on phones the exported game is bigger and the camera follows the player.
 - Notes: quotes are marked in the exported HTML.
 - CAD: dimensions have arrowheads, on screen and in SVG.
+- Subtitles: files in Windows-1252 or UTF-16 keep their accents, and a line of spaces separates cues.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

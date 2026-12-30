@@ -156,7 +156,7 @@ impl App {
         if std::fs::metadata(path)?.len() > 16 << 20 {
             return Err(Error::msg("the file is too large to be subtitles"));
         }
-        let cues = cues::parse(&String::from_utf8_lossy(&std::fs::read(path)?));
+        let cues = cues::parse(&cues::decode(&std::fs::read(path)?));
         if cues.is_empty() {
             return Err(Error::msg("no subtitles were found in the file"));
         }

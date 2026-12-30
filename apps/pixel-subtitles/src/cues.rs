@@ -41,9 +41,47 @@ pub fn parse_time(text: &str) -> Option<u64> {
     Some(seconds * 1000 + millis)
 }
 
+/// The text of a subtitle file, which is often not UTF-8: files made on
+/// Windows in western languages use its code page 1252, and some use UTF-16.
+pub fn decode(bytes: &[u8]) -> String {
+    let wide = |pair: fn([u8; 2]) -> u16| {
+        let units = bytes[2..].chunks_exact(2).map(|c| pair([c[0], c[1]]));
+        char::decode_utf16(units)
+            .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))
+            .collect()
+    };
+    match bytes {
+        [0xff, 0xfe, ..] => wide(u16::from_le_bytes),
+        [0xfe, 0xff, ..] => wide(u16::from_be_bytes),
+        _ => match std::str::from_utf8(bytes) {
+            Ok(text) => text.to_owned(),
+            Err(_) => bytes.iter().map(|&b| windows_1252(b)).collect(),
+        },
+    }
+}
+
+fn windows_1252(byte: u8) -> char {
+    // Only 0x80..0x9f differ from the first 256 characters of Unicode.
+    const HIGH: [char; 32] = [
+        '€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž',
+        '\u{8f}', '\u{90}', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}',
+        'ž', 'Ÿ',
+    ];
+    match byte {
+        0x80..=0x9f => HIGH[usize::from(byte - 0x80)],
+        _ => char::from(byte),
+    }
+}
+
 /// The cues of an SRT or WebVTT file. Blocks without a time line are skipped.
 pub fn parse(source: &str) -> Vec<Cue> {
-    let source = source.trim_start_matches('\u{feff}').replace('\r', "");
+    // A line with only spaces separates cues as an empty one does.
+    let source: String = source
+        .trim_start_matches('\u{feff}')
+        .lines()
+        .map(|l| if l.trim().is_empty() { "" } else { l })
+        .collect::<Vec<_>>()
+        .join("\n");
     let mut cues = Vec::new();
     for block in source.split("\n\n") {
         let mut lines = block.lines();

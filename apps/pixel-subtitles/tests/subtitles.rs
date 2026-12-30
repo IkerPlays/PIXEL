@@ -120,3 +120,19 @@ fn a_video_gets_a_subtitle_track() {
     }
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn old_encodings_keep_their_letters() {
+    use pixel_subtitles::cues::{decode, parse};
+    let latin = b"1\r\n00:00:01,000 --> 00:00:02,000\r\n\xbfQu\xe9 ni\xf1o? \x93S\xed\x94\r\n   \r\n2\r\n00:00:03,000 --> 00:00:04,000\r\nAdi\xf3s\r\n";
+    let cues = parse(&decode(latin));
+    assert_eq!(cues.len(), 2, "{cues:?}");
+    assert_eq!(cues[0].text, "¿Qué niño? “Sí”");
+    assert_eq!(cues[1].text, "Adiós");
+    let wide: Vec<u8> = [0xff, 0xfe]
+        .into_iter()
+        .chain("eñe".encode_utf16().flat_map(u16::to_le_bytes))
+        .collect();
+    assert_eq!(decode(&wide), "eñe");
+    assert_eq!(decode("ñandú".as_bytes()), "ñandú");
+}
