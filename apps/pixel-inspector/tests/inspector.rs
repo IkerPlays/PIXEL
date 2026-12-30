@@ -55,6 +55,33 @@ fn metadata_goes_and_the_picture_stays() {
     assert_eq!(strip(jpeg).unwrap(), b"\xff\xd8\xff\xda\0\x02data\xff\xd9");
     assert!(strip(b"\xff\xd8\xff\xe1\xff\xff").is_err());
     assert!(strip(b"GIF89a").is_err());
+
+    // And the EXIF and XMP chunks of a WebP, with the flags that announce them.
+    let chunk = |name: &[u8], data: &[u8]| {
+        let mut c = name.to_vec();
+        c.extend_from_slice(&(data.len() as u32).to_le_bytes());
+        c.extend_from_slice(data);
+        c.resize(c.len() + data.len() % 2, 0);
+        c
+    };
+    let webp = |chunks: &[Vec<u8>]| {
+        let body = chunks.concat();
+        let mut file = b"RIFF".to_vec();
+        file.extend_from_slice(&(body.len() as u32 + 4).to_le_bytes());
+        file.extend_from_slice(b"WEBP");
+        file.extend(body);
+        file
+    };
+    let picture = chunk(b"VP8 ", b"pixels!");
+    let tagged = webp(&[
+        chunk(b"VP8X", &[0x0c, 0, 0, 0, 3, 0, 0, 3, 0, 0]),
+        picture.clone(),
+        chunk(b"EXIF", b"where"),
+        chunk(b"XMP ", b"who"),
+    ]);
+    let clean = webp(&[chunk(b"VP8X", &[0, 0, 0, 0, 3, 0, 0, 3, 0, 0]), picture]);
+    assert_eq!(strip(&tagged).unwrap(), clean);
+    assert!(strip(b"RIFF\x20\0\0\0WEBPEXIF\xff\xff\0\0").is_err());
     std::fs::remove_dir_all(dir).unwrap();
 }
 

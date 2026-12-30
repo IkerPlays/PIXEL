@@ -7,7 +7,7 @@ Tells what a file is and what it carries. Nothing leaves the computer.
 - Picture dimensions and preview; duration and size of video and audio (needs FFmpeg).
 - Camera metadata such as date, device and GPS position, and the contents of `.pixel`
   projects.
-- Save a JPEG or PNG copy without metadata, without compressing it again.
+- Save a JPEG, PNG or WebP copy without metadata, without compressing it again.
 
 The cleaned copy keeps only the orientation, so sideways photos still show upright.
 Other formats cannot be cleaned yet.

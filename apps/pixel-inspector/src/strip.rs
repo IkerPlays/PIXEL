@@ -1,5 +1,5 @@
-//! Removes metadata (camera, place, dates, comments) from JPEG and PNG pictures
-//! without compressing them again.
+//! Removes metadata (camera, place, dates, comments) from JPEG, PNG and WebP
+//! pictures without compressing them again.
 
 use pixel_core::{Error, Result};
 
@@ -94,13 +94,63 @@ fn png(bytes: &[u8]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// One WebP chunk: its name, its size and the data, padded to an even length.
+fn webp_chunk(out: &mut Vec<u8>, name: &[u8], data: &[u8]) {
+    out.extend_from_slice(name);
+    out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+    out.extend_from_slice(data);
+    out.resize(out.len() + data.len() % 2, 0);
+}
+
+fn webp(bytes: &[u8]) -> Result<Vec<u8>> {
+    let turn = orientation(bytes);
+    let mut out = b"RIFF\0\0\0\0WEBP".to_vec();
+    let mut at = 12;
+    // Only the extended form, announced by a VP8X chunk, may carry metadata.
+    let mut extended = false;
+    while at < bytes.len() {
+        let header = bytes.get(at..at + 8).ok_or_else(broken)?;
+        let length = u32::from_le_bytes([header[4], header[5], header[6], header[7]]) as usize;
+        let data = bytes
+            .get(at + 8..)
+            .and_then(|rest| rest.get(..length))
+            .ok_or_else(broken)?;
+        match &header[..4] {
+            b"EXIF" | b"XMP " => {}
+            b"VP8X" => {
+                extended = true;
+                let mut data = data.to_vec();
+                let flags = data.first_mut().ok_or_else(broken)?;
+                // Says which metadata chunks follow: EXIF is 8 and XMP is 4.
+                *flags &= !0x0c;
+                if turn.is_some() {
+                    *flags |= 0x08;
+                }
+                webp_chunk(&mut out, b"VP8X", &data);
+            }
+            name => webp_chunk(&mut out, name, data),
+        }
+        at += 8 + length + length % 2;
+    }
+    if let Some(turn) = turn.filter(|_| extended) {
+        webp_chunk(&mut out, b"EXIF", &orientation_only(turn));
+    }
+    let size = (out.len() - 8) as u32;
+    out[4..8].copy_from_slice(&size.to_le_bytes());
+    Ok(out)
+}
+
 /// The same picture without its metadata.
 pub fn strip(bytes: &[u8]) -> Result<Vec<u8>> {
     if bytes.starts_with(b"\xff\xd8") {
         jpeg(bytes)
     } else if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         png(bytes)
+    } else if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
+        webp(bytes)
     } else {
-        Err(Error::msg("only JPEG and PNG pictures can be cleaned"))
+        Err(Error::msg(
+            "only JPEG, PNG and WebP pictures can be cleaned",
+        ))
     }
 }

@@ -50,9 +50,11 @@ impl App {
 
     fn can_clean(&self) -> bool {
         self.report.as_ref().is_some_and(|r| {
-            r.sections
-                .iter()
-                .any(|s| s.rows.iter().any(|(_, v)| v == "JPEG" || v == "PNG"))
+            r.sections.iter().any(|s| {
+                s.rows
+                    .iter()
+                    .any(|(_, v)| v == "JPEG" || v == "PNG" || v == "WebP")
+            })
         })
     }
 
