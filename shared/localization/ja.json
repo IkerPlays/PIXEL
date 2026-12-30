@@ -630,5 +630,6 @@
   "Heard in the exported MP4.": "書き出した MP4 で聞こえます。",
   "Copy shapes": "図形をコピー",
   "that file is already in the project; choose another name": "そのファイルはすでにプロジェクトにあります。別の名前を選んでください",
-  "Selection": "選択範囲"
+  "Selection": "選択範囲",
+  "Draw a letter to see it here.": "文字を描くとここに表示されます。"
 }

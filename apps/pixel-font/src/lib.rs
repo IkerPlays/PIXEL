@@ -554,13 +554,18 @@ impl App {
         }
     }
 
-    fn sample_view(&mut self, ui: &mut egui::Ui) {
+    fn sample_view(&mut self, ui: &mut egui::Ui, shell: &Shell) {
         ui.add(
             egui::TextEdit::singleline(&mut self.sample)
                 .char_limit(60)
                 .background_color(ui.visuals().widgets.inactive.weak_bg_fill)
                 .desired_width(f32::INFINITY),
         );
+        // A font with nothing drawn would only show empty boxes.
+        if self.font.glyphs.values().all(|g| g.contours.is_empty()) {
+            ui.weak(shell.t("Draw a letter to see it here."));
+            return;
+        }
         let dragging = ui.input(|i| i.pointer.any_down());
         let stale = self
             .preview
@@ -613,12 +618,12 @@ impl PixelApp for App {
         false
     }
 
-    fn workspace(&mut self, ui: &mut egui::Ui, _shell: &mut Shell) {
+    fn workspace(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
         egui::Frame::new()
             .inner_margin(egui::Margin::symmetric(12, 8))
             .show(ui, |ui| {
                 self.canvas(ui);
-                self.sample_view(ui);
+                self.sample_view(ui, shell);
             });
     }
 
