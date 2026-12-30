@@ -349,6 +349,13 @@ impl App {
                         .hint_text(shell.t("Device"))
                         .desired_width(f32::INFINITY),
                 );
+                pixel_ui::media::pick_device(
+                    ui,
+                    &shell.t("Devices"),
+                    &shell.t("No devices found"),
+                    capture::DeviceKind::Sound,
+                    &mut self.device,
+                );
             }
         }
         let mut add = None;

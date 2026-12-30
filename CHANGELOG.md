@@ -54,7 +54,7 @@
 - Notes: quotes are marked in the exported HTML.
 - CAD: dimensions have arrowheads, on screen and in SVG.
 - Subtitles, Notes and QR: files in Windows-1252 or UTF-16 are read with their accents. In subtitles a line of spaces separates cues.
-- Recorder and Live: pick cameras and sound devices from a list.
+- Recorder, Live and Audio: pick cameras and sound devices from a list.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 
