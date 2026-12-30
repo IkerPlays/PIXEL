@@ -215,22 +215,27 @@ impl Design {
     }
 }
 
+/// The font's full height over its em square, which is what CSS sizes.
+const EM: f32 = 1.21;
+
 fn draw(out: &mut Raster, element: &Element, scale: f32) {
     let [x, y, w, h] = element.area.map(|v| v * scale);
     let radius = element.radius * scale;
     let size = element.size * scale;
+    // The same size as that many pixels in the exported HTML.
+    let em = size * EM;
     let words = |out: &mut Raster, color, left: Option<f32>| {
-        let left = left.unwrap_or_else(|| x + (w - text_width(&element.text, size) as f32) / 2.0);
+        let left = left.unwrap_or_else(|| x + (w - text_width(&element.text, em) as f32) / 2.0);
         let top = y + (h - size * 1.2) / 2.0;
-        line(out, &element.text, size, left as i64, top as i64, color);
+        line(out, &element.text, em, left as i64, top as i64, color);
     };
     match element.kind {
         Kind::Box => round(out, x, y, w, h, radius, element.color),
         Kind::Text => {
-            let lines = wrap(&element.text, size, w.max(1.0) as usize);
+            let lines = wrap(&element.text, em, w.max(1.0) as usize);
             for (i, text) in lines.iter().enumerate() {
                 let top = y + i as f32 * size * 1.3;
-                line(out, text, size, x as i64, top as i64, element.color);
+                line(out, text, em, x as i64, top as i64, element.color);
             }
         }
         Kind::Button => {
@@ -318,7 +323,7 @@ fn draw(out: &mut Raster, element: &Element, scale: f32) {
             line(
                 out,
                 &element.text,
-                size,
+                em,
                 left as i64,
                 top as i64,
                 [24, 26, 34],
@@ -382,7 +387,8 @@ pub fn html(design: &Design, title: &str) -> String {
     let mut out = format!(
         "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n\
          <meta name=\"viewport\" content=\"width={w}\">\n<title>{}</title>\n<style>\n\
-         body{{margin:0;background:#15161c;font-family:system-ui,sans-serif}}\n\
+         body{{margin:0;background:#15161c;font-family:Inter,system-ui,sans-serif;font-weight:600}}\n\
+         input{{font:inherit}}\n\
          .s{{display:none;position:relative;overflow:hidden;width:{w}px;height:{h}px;margin:auto}}\n\
          .s:target{{display:block}}\n\
          body:not(:has(.s:target)) #s0{{display:block}}\n\

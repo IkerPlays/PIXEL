@@ -47,6 +47,7 @@
 - Inspector: picture channels and bit depth, and the layers of Photoshop files.
 - Comic: balloon text in the PDF can be searched and copied.
 - Comic: balloon tails are outlined like the rest of the balloon.
+- UI: text has the same size and weight in the app, the PNG and the HTML.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 
