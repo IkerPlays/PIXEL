@@ -2,7 +2,7 @@
 
 pub mod drawing;
 
-use drawing::{dimension_line, distance, label, Drawing, Entity, Point, Shape};
+use drawing::{arc_through, dimension_line, distance, label, Drawing, Entity, Point, Shape};
 use pixel_core::{AppInfo, Error, Result};
 use pixel_media::{kind_of, MediaKind};
 use pixel_project::Project;
@@ -29,6 +29,8 @@ pub enum Tool {
     Line,
     Rect,
     Circle,
+    /// Start, a point on the curve, end.
+    Arc,
     Dimension,
 }
 
@@ -92,6 +94,7 @@ impl App {
                 center: c,
                 radius: distance(c, edge),
             }),
+            (Tool::Arc, &[a, b, c]) => arc_through(a, b, c),
             (Tool::Dimension, &[a, b, at]) if a != b => {
                 // The third point says how far to the side the line goes.
                 let length = distance(a, b);
@@ -101,7 +104,10 @@ impl App {
             }
             _ => None,
         };
-        let needed = if self.tool == Tool::Dimension { 3 } else { 2 };
+        let needed = match self.tool {
+            Tool::Arc | Tool::Dimension => 3,
+            _ => 2,
+        };
         if let Some(shape) = shape {
             self.add(shape);
         }
@@ -233,6 +239,7 @@ impl App {
                 (Tool::Line, "Line"),
                 (Tool::Rect, "Rectangle"),
                 (Tool::Circle, "Circle"),
+                (Tool::Arc, "Arc"),
                 (Tool::Dimension, "Dimension"),
             ] {
                 if ui
@@ -311,6 +318,25 @@ impl App {
                 number(ui, "Y", &mut center[1]);
                 number(ui, &shell.t("Radius"), radius);
                 *radius = radius.max(0.01);
+            }
+            Shape::Arc {
+                center,
+                radius,
+                start,
+                sweep,
+            } => {
+                number(ui, "X", &mut center[0]);
+                number(ui, "Y", &mut center[1]);
+                number(ui, &shell.t("Radius"), radius);
+                *radius = radius.max(0.01);
+                for (name, value, range) in
+                    [("Start", start, 0.0..=360.0), ("Angle", sweep, 1.0..=360.0)]
+                {
+                    ui.horizontal(|ui| {
+                        ui.label(shell.t(name));
+                        ui.add(egui::DragValue::new(value).range(range).suffix("°"));
+                    });
+                }
             }
             Shape::Dimension { a, b, offset } => {
                 ui.label(format!("{} mm", label(*a, *b)));
@@ -449,6 +475,9 @@ impl App {
                         center: from,
                         radius: distance(from, snapped),
                     },
+                    (Tool::Arc, &[a, b]) => {
+                        arc_through(a, b, snapped).unwrap_or(Shape::Line { a, b: snapped })
+                    }
                     (Tool::Dimension, &[a, b]) => {
                         let length = distance(a, b).max(f32::EPSILON);
                         let offset = ((b[0] - a[0]) * (snapped[1] - a[1])

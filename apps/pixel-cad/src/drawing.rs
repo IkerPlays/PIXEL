@@ -19,6 +19,13 @@ pub enum Shape {
         center: Point,
         radius: f32,
     },
+    /// Part of a circle: `sweep` degrees counter-clockwise from `start`.
+    Arc {
+        center: Point,
+        radius: f32,
+        start: f32,
+        sweep: f32,
+    },
     /// A measure from `a` to `b`, drawn `offset` to their left.
     Dimension {
         a: Point,
@@ -120,6 +127,18 @@ impl Shape {
                 (0..4).map(|i| (c[i], c[(i + 1) % 4])).collect()
             }
             Shape::Circle { .. } => Vec::new(),
+            Shape::Arc {
+                center,
+                radius,
+                start,
+                sweep,
+            } => {
+                // One straight piece for every 5 degrees.
+                let count = (sweep.abs() / 5.0).ceil().clamp(1.0, 72.0) as usize;
+                let at =
+                    |i: usize| on_circle(center, radius, start + sweep * i as f32 / count as f32);
+                (0..count).map(|i| (at(i), at(i + 1))).collect()
+            }
             Shape::Dimension { a, b, offset } => {
                 let (from, to) = dimension_line(a, b, offset);
                 vec![(a, from), (b, to), (from, to)]
@@ -153,6 +172,16 @@ impl Shape {
                 [c[0], c[1] - r],
             ],
             Shape::Dimension { a, b, .. } => vec![a, b],
+            Shape::Arc {
+                center,
+                radius,
+                start,
+                sweep,
+            } => [0.0, 0.5, 1.0]
+                .map(|part| on_circle(center, radius, start + sweep * part))
+                .into_iter()
+                .chain([center])
+                .collect(),
             _ => self
                 .segments()
                 .iter()
@@ -169,6 +198,17 @@ impl Shape {
             Shape::Circle { center, radius } => Shape::Circle {
                 center: m(center),
                 radius,
+            },
+            Shape::Arc {
+                center,
+                radius,
+                start,
+                sweep,
+            } => Shape::Arc {
+                center: m(center),
+                radius,
+                start,
+                sweep,
             },
             Shape::Dimension { a, b, offset } => Shape::Dimension {
                 a: m(a),
@@ -214,7 +254,14 @@ impl Drawing {
     pub fn bounds(&self) -> [f32; 4] {
         let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
         for (_, entity) in self.visible() {
-            let mut points = entity.shape.snaps();
+            let mut points = match entity.shape {
+                // The whole curve, without its centre.
+                Shape::Arc { .. } => {
+                    let pieces = entity.shape.segments();
+                    pieces.into_iter().flat_map(|(a, b)| [a, b]).collect()
+                }
+                shape => shape.snaps(),
+            };
             if let Shape::Dimension { a, b, offset } = entity.shape {
                 let (from, to) = dimension_line(a, b, offset);
                 points.extend([from, to]);
@@ -259,6 +306,22 @@ impl Drawing {
                         out,
                         "<circle cx=\"{}\" cy=\"{}\" r=\"{radius}\"/>",
                         center[0], -center[1]
+                    );
+                }
+                Shape::Arc {
+                    center,
+                    radius,
+                    start,
+                    sweep,
+                } => {
+                    let from = on_circle(center, radius, start);
+                    let to = on_circle(center, radius, start + sweep);
+                    // With y downwards, counter-clockwise is SVG's negative direction.
+                    let large = u8::from(sweep > 180.0);
+                    let _ = writeln!(
+                        out,
+                        "<path d=\"M {} {} A {radius} {radius} 0 {large} 0 {} {}\"/>",
+                        from[0], -from[1], to[0], -to[1]
                     );
                 }
                 shape => {
@@ -310,6 +373,21 @@ impl Drawing {
                         center[0], center[1]
                     );
                 }
+                Shape::Arc {
+                    center,
+                    radius,
+                    start,
+                    sweep,
+                } => {
+                    let _ = write!(
+                        out,
+                        "0\nARC\n8\n{layer}\n10\n{}\n20\n{}\n40\n{radius}\n50\n{}\n51\n{}\n",
+                        center[0],
+                        center[1],
+                        start.rem_euclid(360.0),
+                        (start + sweep).rem_euclid(360.0)
+                    );
+                }
                 shape => {
                     for (a, b) in shape.segments() {
                         line(&mut out, a, b);
@@ -333,30 +411,56 @@ impl Drawing {
     }
 }
 
-/// Straight pieces along a counter-clockwise arc, one for every 5 degrees.
-fn arc(center: Point, radius: f32, start: f32, sweep: f32) -> Vec<Shape> {
-    let count = (sweep.abs() / 5.0).ceil().clamp(1.0, 72.0) as usize;
-    let at = |i: usize| {
-        let angle = (start + sweep * i as f32 / count as f32).to_radians();
-        [
-            center[0] + radius * angle.cos(),
-            center[1] + radius * angle.sin(),
-        ]
+fn on_circle(center: Point, radius: f32, degrees: f32) -> Point {
+    let angle = degrees.to_radians();
+    [
+        center[0] + radius * angle.cos(),
+        center[1] + radius * angle.sin(),
+    ]
+}
+
+/// An arc from `start`, turning either way: stored counter-clockwise.
+fn arc(center: Point, radius: f32, start: f32, sweep: f32) -> Shape {
+    Shape::Arc {
+        center,
+        radius,
+        start: (start + sweep.min(0.0)).rem_euclid(360.0),
+        sweep: sweep.abs().min(360.0),
+    }
+}
+
+/// The arc that goes from `a` to `c` through `b`; `None` when they are in a line.
+pub fn arc_through(a: Point, b: Point, c: Point) -> Option<Shape> {
+    // The centre, as seen from `a`: equally far from the three points.
+    let (bx, by) = (b[0] - a[0], b[1] - a[1]);
+    let (cx, cy) = (c[0] - a[0], c[1] - a[1]);
+    let area = 2.0 * (bx * cy - by * cx);
+    if area.abs() <= 1e-6 * (bx.hypot(by) * cx.hypot(cy)) {
+        return None;
+    }
+    let (b2, c2) = (bx * bx + by * by, cx * cx + cy * cy);
+    let center = [
+        a[0] + (cy * b2 - by * c2) / area,
+        a[1] + (bx * c2 - cx * b2) / area,
+    ];
+    let angle = |p: Point| (p[1] - center[1]).atan2(p[0] - center[0]).to_degrees();
+    let from = angle(a);
+    let turn = |p: Point| (angle(p) - from).rem_euclid(360.0);
+    let sweep = if turn(b) < turn(c) {
+        turn(c)
+    } else {
+        // `b` lies the other way round.
+        turn(c) - 360.0
     };
-    (0..count)
-        .map(|i| Shape::Line {
-            a: at(i),
-            b: at(i + 1),
-        })
-        .collect()
+    Some(arc(center, distance(a, center), from, sweep))
 }
 
 /// The pieces between two polyline points. A bulge is the tangent of a quarter
 /// of the angle of the arc that joins them; 0 is a straight line.
-fn piece(a: Point, b: Point, bulge: f32) -> Vec<Shape> {
+fn piece(a: Point, b: Point, bulge: f32) -> Shape {
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
     if bulge.abs() < 1e-6 || (dx == 0.0 && dy == 0.0) {
-        return vec![Shape::Line { a, b }];
+        return Shape::Line { a, b };
     }
     // How far the centre lies from the middle of the chord, as a part of it.
     let off = (1.0 - bulge * bulge) / (4.0 * bulge);
@@ -422,7 +526,7 @@ pub fn read_dxf(text: &str) -> (Vec<Shape>, usize) {
             "ARC" => match (point(10, 20), number(40), number(50), number(51)) {
                 (Some(center), Some(radius), Some(start), Some(end)) if radius > 0.0 => {
                     let sweep = (end - start).rem_euclid(360.0);
-                    shapes.extend(arc(center, radius, start, sweep));
+                    shapes.push(arc(center, radius, start, sweep));
                 }
                 _ => skipped += 1,
             },
@@ -448,11 +552,7 @@ pub fn read_dxf(text: &str) -> (Vec<Shape>, usize) {
                 if number(70).is_some_and(|flags| flags as i32 & 1 == 1) {
                     points.extend(points.first().copied());
                 }
-                shapes.extend(
-                    points
-                        .windows(2)
-                        .flat_map(|p| piece(p[0].0, p[1].0, p[0].1)),
-                );
+                shapes.extend(points.windows(2).map(|p| piece(p[0].0, p[1].0, p[0].1)));
             }
             _ => skipped += 1,
         }

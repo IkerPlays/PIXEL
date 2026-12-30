@@ -123,28 +123,61 @@ fn dxf_files_are_read_back() {
 }
 
 #[test]
-fn dxf_arcs_become_straight_pieces() {
+fn dxf_arcs_and_bulges_stay_arcs() {
     use pixel_cad::drawing::read_dxf;
     let entities = |body: &str| format!("0\nSECTION\n2\nENTITIES\n{body}0\nENDSEC\n");
-    let ends = |shapes: &[Shape]| match (shapes.first(), shapes.last()) {
-        (Some(Shape::Line { a, .. }), Some(Shape::Line { b, .. })) => (*a, *b),
-        _ => panic!("not lines"),
-    };
     let near = |p: [f32; 2], q: [f32; 2]| (p[0] - q[0]).hypot(p[1] - q[1]) < 1e-3;
+    let ends = |shape: &Shape| {
+        let pieces = shape.segments();
+        (pieces[0].0, pieces[pieces.len() - 1].1)
+    };
     // A quarter circle from 0 to 90 degrees.
     let (arc, skipped) = read_dxf(&entities("0\nARC\n10\n0\n20\n0\n40\n10\n50\n0\n51\n90\n"));
-    assert_eq!((arc.len(), skipped), (18, 0));
-    let (a, b) = ends(&arc);
+    assert_eq!((arc.len(), skipped), (1, 0));
+    let (a, b) = ends(&arc[0]);
     assert!(near(a, [10.0, 0.0]) && near(b, [0.0, 10.0]));
     // A bulge of 1 is half a circle, counter-clockwise, so it dips below.
     let (half, _) = read_dxf(&entities(
         "0\nLWPOLYLINE\n10\n0\n20\n0\n42\n1\n10\n2\n20\n0\n",
     ));
-    assert_eq!(half.len(), 36);
-    let (a, b) = ends(&half);
+    assert_eq!(half.len(), 1);
+    let (a, b) = ends(&half[0]);
     assert!(near(a, [0.0, 0.0]) && near(b, [2.0, 0.0]));
-    let Shape::Line { b: bottom, .. } = half[17] else {
-        panic!("not a line");
+    assert!(near(half[0].snaps()[1], [1.0, -1.0]), "{:?}", half[0]);
+}
+
+#[test]
+fn arcs_are_drawn_by_three_points_and_exported() {
+    use pixel_cad::drawing::read_dxf;
+    let mut app = App::default();
+    app.tool = Tool::Arc;
+    // Clockwise over the top: stored the other way round, same curve.
+    for p in [[-10.0, 0.0], [0.0, 10.0], [10.0, 0.0]] {
+        app.place(p);
+    }
+    let Some(Shape::Arc {
+        center,
+        radius,
+        start,
+        sweep,
+    }) = app.drawing.entities.first().map(|e| e.shape)
+    else {
+        panic!("no arc");
     };
-    assert!(near(bottom, [1.0, -1.0]), "{bottom:?}");
+    assert!(center[0].abs() < 1e-3 && center[1].abs() < 1e-3);
+    assert!((radius - 10.0).abs() < 1e-3 && start.abs() < 1e-3 && (sweep - 180.0).abs() < 1e-2);
+    let [_, bottom, _, top] = app.drawing.bounds();
+    assert!(
+        bottom.abs() < 1e-3 && (top - 10.0).abs() < 1e-2,
+        "{bottom} {top}"
+    );
+    assert!(app.drawing.svg().contains("A 10 10 0 0 0"));
+    let (read, skipped) = read_dxf(&app.drawing.dxf());
+    assert_eq!((read.len(), skipped), (1, 0));
+    assert!((read[0].distance([0.0, 10.0])).abs() < 0.1);
+    // Three points in a line make nothing.
+    for p in [[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]] {
+        app.place(p);
+    }
+    assert_eq!(app.drawing.entities.len(), 1);
 }
