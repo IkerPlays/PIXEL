@@ -58,3 +58,20 @@ fn projects_round_trip_and_lay_out() {
     assert!(app.code.svg().unwrap().contains("<rect"));
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_list_becomes_a_zip_of_codes() {
+    let dir = std::env::temp_dir().join(format!("pixel-qr-list-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let list = dir.join("list.txt");
+    std::fs::write(&list, "\u{feff}one\r\n\ntwo\n").unwrap();
+    let mut app = pixel_qr::App::default();
+    assert_eq!(app.read_list(&list).unwrap(), 2);
+    app.export_list(&dir.join("out")).unwrap();
+    let bytes = std::fs::read(dir.join("out.zip")).unwrap();
+    let has = |name: &[u8]| bytes.windows(name.len()).any(|w| w == name);
+    assert!(has(b"qr-001.png") && has(b"qr-002.png") && !has(b"qr-003.png"));
+    std::fs::write(&list, "\n \n").unwrap();
+    assert!(app.read_list(&list).is_err());
+    std::fs::remove_dir_all(dir).unwrap();
+}

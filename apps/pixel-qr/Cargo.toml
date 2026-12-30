@@ -20,6 +20,7 @@ pixel-media.workspace = true
 pixel-project.workspace = true
 pixel-renderer.workspace = true
 egui.workspace = true
+zip.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 qrcode = { version = "0.15", default-features = false, features = ["std"] }

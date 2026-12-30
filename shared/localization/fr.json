@@ -605,5 +605,7 @@
   "Computer sound": "Son de l’ordinateur",
   "Countdown": "Compte à rebours",
   "Arc": "Arc",
-  "Crop to selection": "Rogner sur la sélection"
+  "Crop to selection": "Rogner sur la sélection",
+  "Codes from a list…": "Codes depuis une liste…",
+  "A text file, one code per line.": "Un fichier texte, un code par ligne."
 }

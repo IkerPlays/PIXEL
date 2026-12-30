@@ -605,5 +605,7 @@
   "Computer sound": "电脑声音",
   "Countdown": "倒计时",
   "Arc": "圆弧",
-  "Crop to selection": "裁剪到选区"
+  "Crop to selection": "裁剪到选区",
+  "Codes from a list…": "从列表生成…",
+  "A text file, one code per line.": "文本文件，每行一个。"
 }

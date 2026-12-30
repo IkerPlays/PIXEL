@@ -7,6 +7,7 @@ use pixel_core::{AppInfo, Error, Result};
 use pixel_media::{kind_of, MediaKind, IMAGE_EXTENSIONS};
 use pixel_project::Project;
 use pixel_ui::{widgets, Dock, PanelSpec, PixelApp, Shell};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 pub const ICON: &[u8] = include_bytes!("../../../shared/icons/pixel-qr.png");
@@ -18,6 +19,8 @@ pub const INFO: AppInfo = AppInfo {
 };
 
 const ENTRY: &str = "code.json";
+/// The most codes one list makes.
+const MAX_LIST: usize = 500;
 
 #[derive(Default)]
 pub struct App {
@@ -28,6 +31,8 @@ pub struct App {
     pub found: Vec<String>,
     /// The preview and what it was drawn from.
     preview: Option<(Code, Option<egui::TextureHandle>)>,
+    /// The lines of a list, waiting for the place to save their codes.
+    list: Vec<String>,
 }
 
 impl App {
@@ -70,6 +75,49 @@ impl App {
         Ok(())
     }
 
+    /// Takes a text file with what each code says, one per line.
+    pub fn read_list(&mut self, path: &Path) -> Result<usize> {
+        let too_big = std::fs::metadata(path)?.len() > 1 << 20;
+        let text = (!too_big)
+            .then(|| std::fs::read_to_string(path))
+            .transpose()?;
+        let lines: Vec<String> = text
+            .unwrap_or_default()
+            .trim_start_matches('\u{feff}')
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .map(str::to_owned)
+            .collect();
+        if lines.is_empty() || lines.len() > MAX_LIST {
+            return Err(Error::msg(format!(
+                "the list must have between 1 and {MAX_LIST} lines"
+            )));
+        }
+        self.list = lines;
+        Ok(self.list.len())
+    }
+
+    /// Writes a ZIP with one picture per line of the list, all with the current
+    /// kind and look. Each line takes the place of the first field.
+    pub fn export_list(&self, path: &Path) -> Result<()> {
+        let fail = |e: zip::result::ZipError| Error::msg(e.to_string());
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        // PNG is already compressed.
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        for (i, line) in self.list.iter().enumerate() {
+            let mut code = self.code.clone();
+            code.fields[0] = line.clone();
+            let picture = pixel_media::images::encode_png(&code.picture()?)?;
+            zip.start_file(format!("qr-{:03}.png", i + 1), options)
+                .map_err(fail)?;
+            zip.write_all(&picture)?;
+        }
+        let bytes = zip.finish().map_err(fail)?.into_inner();
+        pixel_core::write_atomic(&path.with_extension("zip"), &bytes)
+    }
+
     /// Looks for codes in a picture file.
     pub fn read_picture(&mut self, path: &Path) -> Result<()> {
         let image = pixel_media::images::load(path)?;
@@ -107,6 +155,10 @@ impl App {
             );
         }
         ui.separator();
+        if ui.button(shell.t("Codes from a list…")).clicked() {
+            shell.open("list", "Codes from a list…", &["txt", "csv"]);
+        }
+        ui.weak(shell.t("A text file, one code per line."));
         if ui.button(shell.t("Read a picture…")).clicked() {
             shell.open("read", "Read a picture…", IMAGE_EXTENSIONS);
         }
@@ -289,6 +341,17 @@ impl PixelApp for App {
             "save" => {
                 let result = self.save_project(&path);
                 shell.report(result, "Project saved");
+            }
+            "list" => match self.read_list(&path) {
+                Ok(_) => shell.save("zip", "Codes from a list…", "codes.zip", &["zip"]),
+                Err(e) => shell.error(e),
+            },
+            "zip" => {
+                let result = self.export_list(&path);
+                if result.is_ok() {
+                    shell.exported(&path.with_extension("zip"));
+                }
+                shell.report(result, "Copy exported");
             }
             "read" => {
                 if let Err(e) = self.read_picture(&path) {

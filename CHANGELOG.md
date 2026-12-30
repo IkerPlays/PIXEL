@@ -22,6 +22,7 @@
   its volume.
 - Recorder: countdown before recording, and F9 to start and stop.
 - Code: complete words with Ctrl+Space, duplicate a line with Ctrl+D.
+- QR: many codes at once from a list, saved as a ZIP.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

@@ -2993,6 +2993,7 @@ dependencies = [
  "rqrr",
  "serde",
  "serde_json",
+ "zip",
 ]
 
 [[package]]
