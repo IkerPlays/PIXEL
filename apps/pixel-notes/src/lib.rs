@@ -226,10 +226,27 @@ impl App {
                 .background_color(ui.visuals().widgets.inactive.weak_bg_fill)
                 .desired_width(f32::INFINITY),
         );
+        let mut tags: Vec<String> = self.book.notes.iter().flat_map(|n| n.tags()).collect();
+        tags.sort();
+        tags.dedup();
+        ui.horizontal_wrapped(|ui| {
+            for tag in &tags {
+                let tag = format!("#{tag}");
+                let chosen = self.query == tag;
+                if ui.selectable_label(chosen, &tag).clicked() {
+                    self.query = if chosen { String::new() } else { tag };
+                }
+            }
+        });
         let query = self.query.to_lowercase();
         let mut open = None;
         for (index, note) in self.book.notes.iter().enumerate() {
-            if !query.is_empty() && !note.body.to_lowercase().contains(&query) {
+            // A tag matches whole, so that #art does not bring #article.
+            let matches = match query.strip_prefix('#') {
+                Some(tag) if tags.iter().any(|t| t == tag) => note.tags().iter().any(|t| t == tag),
+                _ => note.body.to_lowercase().contains(&query),
+            };
+            if !matches {
                 continue;
             }
             let title = match note.title() {

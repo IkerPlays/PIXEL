@@ -9,7 +9,7 @@
 - Recovery: search by name, filter by application, and the total size of the history.
 - Subtitles: waveform with the subtitles over it, click to move there.
 - Audio: export to MP3, FLAC and Ogg (desktop, needs FFmpeg).
-- Notes: `[[Title]]` links between notes.
+- Notes: `[[Title]]` links between notes, and `#tags` to filter them.
 - Draw: rectangular selection to limit painting and filling, and to clear an area.
 - 3D: repeat a mesh in a row along an axis.
 - Photo: Auto picks exposure and contrast.

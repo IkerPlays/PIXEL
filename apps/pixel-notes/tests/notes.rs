@@ -18,6 +18,14 @@ fn formatting_wraps_prefixes_and_undoes_itself() {
 }
 
 #[test]
+fn hashtags_are_found_outside_headings_and_code() {
+    let note = pixel_notes::doc::Note {
+        body: "# Title #Work\n`#no` and #año, #12 #work.\n```\n#hidden\n```".into(),
+    };
+    assert_eq!(note.tags(), ["año", "work"]);
+}
+
+#[test]
 fn double_brackets_link_to_notes() {
     let blocks = markdown::parse("see [[Shopping]] and `[[code]]` [[ ]]");
     let Block::Paragraph { spans, .. } = &blocks[0] else {

@@ -17,6 +17,41 @@ pub struct Note {
 }
 
 impl Note {
+    /// The `#words` written in the note, outside code. A heading has a space after
+    /// its `#`, so it is not one.
+    pub fn tags(&self) -> Vec<String> {
+        let mut fenced = false;
+        let mut found = Vec::new();
+        for line in self.body.lines() {
+            if line.trim_start().starts_with("```") {
+                fenced = !fenced;
+                continue;
+            }
+            if fenced {
+                continue;
+            }
+            // Every other piece between backticks is code.
+            for text in line.split('`').step_by(2) {
+                for word in text.split_whitespace() {
+                    let Some(tag) = word.strip_prefix('#') else {
+                        continue;
+                    };
+                    let tag: String = tag
+                        .chars()
+                        .take_while(|c| c.is_alphanumeric() || matches!(c, '-' | '_'))
+                        .collect();
+                    // "#12" is a number, not a tag.
+                    if tag.chars().any(char::is_alphabetic) {
+                        found.push(tag.to_lowercase());
+                    }
+                }
+            }
+        }
+        found.sort();
+        found.dedup();
+        found
+    }
+
     /// The first line with text, without its Markdown marks.
     pub fn title(&self) -> &str {
         self.body
