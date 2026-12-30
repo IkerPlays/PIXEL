@@ -629,5 +629,6 @@
   "Remove sound": "移除声音",
   "Heard in the exported MP4.": "在导出的 MP4 中可以听到。",
   "Copy shapes": "复制形状",
-  "that file is already in the project; choose another name": "该文件已在项目中，请换一个名称"
+  "that file is already in the project; choose another name": "该文件已在项目中，请换一个名称",
+  "Selection": "选区"
 }

@@ -39,6 +39,7 @@
 - Motion: add music or a sound to the MP4.
 - Publisher and Slides: the text of the PDF can be searched and copied.
 - Font: copy the shapes of another letter.
+- Draw: flip what is selected.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

@@ -105,6 +105,16 @@ fn a_selection_limits_painting_and_can_be_emptied() {
         .nudge_selection(&mut app.doc, &mut app.history, [-100_000, 0]);
     assert_eq!(app.editor.selection.unwrap().x0, 0);
 
+    // Flipping twice gives back what there was.
+    let before = app.doc.layers[app.doc.active].raster.clone();
+    for _ in 0..2 {
+        app.editor
+            .flip_selection(&mut app.doc, &mut app.history, true);
+        app.editor
+            .flip_selection(&mut app.doc, &mut app.history, false);
+    }
+    assert!(app.doc.layers[app.doc.active].raster == before);
+
     let kept = app.editor.selection.unwrap();
     app.editor.crop_to_selection(&mut app.doc, &mut app.history);
     assert_eq!(

@@ -264,6 +264,19 @@ impl PixelApp for App {
                     self.editor
                         .crop_to_selection(&mut self.doc, &mut self.history);
                 }
+                if selected {
+                    ui.weak(shell.t("Selection"));
+                    for (label, horizontal) in [("Flip horizontal", true), ("Flip vertical", false)]
+                    {
+                        if ui.button(shell.t(label)).clicked() {
+                            self.editor.flip_selection(
+                                &mut self.doc,
+                                &mut self.history,
+                                horizontal,
+                            );
+                        }
+                    }
+                }
                 if ui.button(shell.t("Resize canvas")).clicked() {
                     self.dialog = Some(CanvasDialog {
                         width: self.doc.width,

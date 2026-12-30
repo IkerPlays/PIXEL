@@ -629,5 +629,6 @@
   "Remove sound": "Sesi kaldır",
   "Heard in the exported MP4.": "Dışa aktarılan MP4’te duyulur.",
   "Copy shapes": "Şekilleri kopyala",
-  "that file is already in the project; choose another name": "bu dosya zaten projede; başka bir ad seçin"
+  "that file is already in the project; choose another name": "bu dosya zaten projede; başka bir ad seçin",
+  "Selection": "Seçim"
 }

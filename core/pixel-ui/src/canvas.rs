@@ -195,6 +195,33 @@ impl CanvasEditor {
         self.invalidate();
     }
 
+    /// Mirrors what the selection holds, on the active layer.
+    pub fn flip_selection(&mut self, doc: &mut Document, history: &mut History, horizontal: bool) {
+        let Some(area) = self.clip(doc) else {
+            return;
+        };
+        self.finish_stroke(history);
+        let (width, height) = (area.width(), area.height());
+        let raster = &mut doc.layers[doc.active].raster;
+        let data = raster.copy_rect(area);
+        let mut turned = data.clone();
+        for (i, pixel) in data.chunks_exact(4).enumerate() {
+            let (mut x, mut y) = (i % width, i / width);
+            if horizontal {
+                x = width - 1 - x;
+            } else {
+                y = height - 1 - y;
+            }
+            turned[(y * width + x) * 4..][..4].copy_from_slice(pixel);
+        }
+        if turned == data {
+            return;
+        }
+        history.snapshot(doc);
+        doc.layers[doc.active].raster.paste_rect(area, &turned);
+        self.invalidate();
+    }
+
     /// Cuts the canvas down to the selection.
     pub fn crop_to_selection(&mut self, doc: &mut Document, history: &mut History) {
         let Some(area) = self.clip(doc) else {
