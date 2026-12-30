@@ -2979,6 +2979,7 @@ dependencies = [
  "pixel-ui",
  "serde",
  "serde_json",
+ "zip",
 ]
 
 [[package]]

@@ -7,8 +7,10 @@ use pixel_core::{AppInfo, Error, Result};
 use pixel_media::{kind_of, MediaKind, IMAGE_EXTENSIONS};
 use pixel_project::{AssetRef, Project};
 use pixel_renderer::Raster;
+use pixel_ui::jobs::Job;
 use pixel_ui::{widgets, Dock, PanelSpec, PixelApp, Shell};
 use serde::{Deserialize, Serialize};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -62,6 +64,8 @@ pub struct App {
     committed: Option<(usize, Settings)>,
     copied: Option<Settings>,
     before: bool,
+    /// The ZIP of every photo being written in the background.
+    exporting: Option<Job<Result<PathBuf>>>,
 }
 
 fn percent(v: f32) -> String {
@@ -152,6 +156,32 @@ impl App {
             .ok_or_else(|| Error::msg("there is no photo"))?;
         let source = pixel_media::images::decode(&photo.original)?;
         Ok(photo.settings.apply(&source))
+    }
+
+    /// Develops every photo and writes them as JPEGs into one ZIP, without
+    /// blocking the window.
+    pub fn export_all(&self, path: &Path) -> Job<Result<PathBuf>> {
+        let photos = self.photos.clone();
+        let path = path.with_extension("zip");
+        Job::spawn(move || {
+            let fail = |e: zip::result::ZipError| Error::msg(e.to_string());
+            let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+            // JPEG is already compressed.
+            let options = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Stored);
+            for (i, photo) in photos.iter().enumerate() {
+                let source = pixel_media::images::decode(&photo.original)?;
+                let image = photo.settings.apply(&source);
+                let stem = Path::new(&photo.name).file_stem().unwrap_or_default();
+                // The number keeps two files of the same name apart.
+                let name = format!("{:03}-{}.jpg", i + 1, stem.to_string_lossy());
+                zip.start_file(name, options).map_err(fail)?;
+                zip.write_all(&pixel_media::images::encode_jpeg(&image, 92)?)?;
+            }
+            let bytes = zip.finish().map_err(fail)?.into_inner();
+            pixel_core::write_atomic(&path, &bytes)?;
+            Ok(path)
+        })
     }
 
     /// What saving under `name` would write.
@@ -496,6 +526,10 @@ impl PixelApp for App {
                     shell.save("png", "Export PNG…", "photo.png", &["png"]);
                     ui.close();
                 }
+                if self.photos.len() > 1 && ui.button(shell.t("Export all…")).clicked() {
+                    shell.save("all", "Export all…", "photos.zip", &["zip"]);
+                    ui.close();
+                }
             });
         });
     }
@@ -514,6 +548,21 @@ impl PixelApp for App {
     }
 
     fn update(&mut self, ctx: &egui::Context, shell: &mut Shell) {
+        match self.exporting.as_ref().map(Job::poll) {
+            Some(None) => ctx.request_repaint_after(std::time::Duration::from_millis(100)),
+            Some(Some(outcome)) => {
+                self.exporting = None;
+                match outcome {
+                    Some(Ok(path)) => {
+                        shell.exported(&path);
+                        shell.info(shell.t("Photos exported"));
+                    }
+                    Some(Err(e)) => shell.error(e),
+                    None => shell.error("the export stopped unexpectedly"),
+                }
+            }
+            None => {}
+        }
         // A slider drag becomes one undo step when it ends.
         if !ctx.input(|i| i.pointer.any_down()) {
             self.commit();
@@ -555,6 +604,7 @@ impl PixelApp for App {
                     shell.error(e);
                 }
             }
+            "all" => self.exporting = Some(self.export_all(&path)),
             "jpg" | "png" => {
                 let path = path.with_extension(tag);
                 let result = self.develop().and_then(|image| {

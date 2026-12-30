@@ -8,6 +8,6 @@ untouched inside the `.pixel` project, and only the settings change.
 - An Auto button that picks exposure and contrast from the picture.
 - Presets, copy and paste settings between photos, undo and a look at the original.
 - Crop to common shapes, rotate and flip.
-- Export JPEG or PNG at full size.
+- Export JPEG or PNG at full size, or every photo at once as JPEGs in a ZIP.
 
 Not there yet: camera RAW files, local brushes, healing and colour management.

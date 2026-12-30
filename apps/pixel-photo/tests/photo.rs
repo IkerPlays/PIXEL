@@ -102,3 +102,25 @@ fn library_round_trips_undoes_and_lays_out() {
     assert!(back.photos.is_empty());
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn every_photo_goes_into_one_zip() {
+    let dir = std::env::temp_dir().join(format!("pixel-photo-all-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let picture = dir.join("same.png");
+    pixel_media::images::save_png(&two_tone(), &picture).unwrap();
+    let mut app = App::default();
+    app.import(&picture).unwrap();
+    app.import(&picture).unwrap();
+    let job = app.export_all(&dir.join("out"));
+    let path = loop {
+        if let Some(done) = job.poll() {
+            break done.unwrap().unwrap();
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    };
+    let bytes = std::fs::read(path).unwrap();
+    let has = |name: &[u8]| bytes.windows(name.len()).any(|w| w == name);
+    assert!(has(b"001-same.jpg") && has(b"002-same.jpg"));
+    std::fs::remove_dir_all(dir).unwrap();
+}
