@@ -96,11 +96,15 @@ pub fn write(doc: &Document) -> String {
         }
         paint(&mut out, "stroke", shape.stroke);
         if shape.stroke.is_some() {
+            let cap = if shape.dash > 0.0 { "butt" } else { "round" };
             let _ = write!(
                 out,
-                " stroke-width=\"{:.2}\" stroke-linejoin=\"round\" stroke-linecap=\"round\"",
+                " stroke-width=\"{:.2}\" stroke-linejoin=\"round\" stroke-linecap=\"{cap}\"",
                 shape.width
             );
+            if shape.dash > 0.0 {
+                let _ = write!(out, " stroke-dasharray=\"{0:.2} {0:.2}\"", shape.dash);
+            }
         }
         if shape.even_odd {
             out.push_str(" fill-rule=\"evenodd\"");
@@ -242,6 +246,11 @@ fn collect(group: &usvg::Group, opacity: f32, shapes: &mut Vec<Shape>) {
                 let scale = path.abs_transform();
                 let scale = (scale.sx * scale.sy - scale.kx * scale.ky).abs().sqrt();
                 shape.width = path.stroke().map_or(4.0, |s| s.width().get() * scale);
+                // Only even dashes are kept, as long as the first one.
+                shape.dash = path
+                    .stroke()
+                    .and_then(|s| s.dasharray()?.first().copied())
+                    .map_or(0.0, |d| d * scale);
                 shape.visible = path.is_visible();
                 shapes.push(shape);
             }

@@ -192,3 +192,26 @@ fn shapes_are_united_cut_and_intersected() {
     assert_eq!(area(Operation::Subtract, &inside), 64.0);
     assert!(apply(Operation::Intersect, &a, &[&square(50.0)]).is_empty());
 }
+
+#[test]
+fn dashed_outlines_are_drawn_and_survive_svg() {
+    use pixel_vector::doc::{rectangle, Document, Shape};
+    use pixel_vector::{render, svg};
+    let mut shape = Shape::new("s", vec![rectangle([10.0, 10.0], [90.0, 90.0])]);
+    shape.fill = None;
+    shape.stroke = Some([0, 0, 0, 255]);
+    let mut doc = Document {
+        width: 100,
+        height: 100,
+        ..Document::default()
+    };
+    doc.shapes = vec![shape];
+    let solid = render::picture(&doc);
+    doc.shapes[0].dash = 10.0;
+    assert_ne!(render::picture(&doc).pixels, solid.pixels);
+    let text = svg::write(&doc);
+    assert!(text.contains("stroke-dasharray=\"10.00 10.00\""));
+    let back = svg::read(text.as_bytes()).unwrap();
+    // The page background comes first.
+    assert!((back.shapes.last().unwrap().dash - 10.0).abs() < 0.01);
+}

@@ -836,6 +836,23 @@ impl App {
                 true,
                 |v| format!("{v:.1} px"),
             );
+            widgets::slider(
+                ui,
+                &shell.t("Dashes"),
+                &mut shape.dash,
+                0.0..=100.0,
+                false,
+                |v| {
+                    if v < 1.0 {
+                        "—".to_owned()
+                    } else {
+                        format!("{v:.0} px")
+                    }
+                },
+            );
+            if shape.dash < 1.0 {
+                shape.dash = 0.0;
+            }
         }
     }
 

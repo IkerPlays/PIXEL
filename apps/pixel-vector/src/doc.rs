@@ -140,6 +140,9 @@ pub struct Shape {
     pub gradient: Option<Gradient>,
     pub stroke: Option<[u8; 4]>,
     pub width: f32,
+    /// Length of the dashes of the outline, and of the gaps; 0 is a solid line.
+    #[serde(default)]
+    pub dash: f32,
     /// Overlapping parts cancel out, as some SVG files ask.
     #[serde(default)]
     pub even_odd: bool,
@@ -158,6 +161,7 @@ impl Shape {
             gradient: None,
             stroke: None,
             width: 4.0,
+            dash: 0.0,
             even_odd: false,
             visible: true,
             group: 0,

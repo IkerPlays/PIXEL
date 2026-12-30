@@ -78,6 +78,12 @@ pub fn frame(doc: &Document, width: u32, height: u32, scale: f32, offset: [f32; 
                 line_join: LineJoin::Round,
                 ..Stroke::default()
             };
+            let mut stroke = stroke;
+            if shape.dash > 0.0 {
+                // Round ends would close the gaps.
+                stroke.line_cap = LineCap::Butt;
+                stroke.dash = tiny_skia::StrokeDash::new(vec![shape.dash; 2], 0.0);
+            }
             map.stroke_path(&path, &paint(color), &stroke, transform, None);
         }
     }
