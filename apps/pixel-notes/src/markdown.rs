@@ -348,7 +348,8 @@ pub fn page(book: &Notebook, title: &str, source: &str) -> String {
         "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<title>{title}</title>\n\
          <style>body{{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:40px auto;\
          padding:0 16px}}img{{max-width:100%}}pre{{background:#f2f2f4;padding:12px;overflow:auto}}\
-         td,th{{border:1px solid #ccc;padding:4px 10px}}table{{border-collapse:collapse}}</style>\n\
+         td,th{{border:1px solid #ccc;padding:4px 10px}}table{{border-collapse:collapse}}\
+         blockquote{{margin:16px 0;padding:0 0 0 14px;border-left:3px solid #c4c8d6;color:#555}}</style>\n\
          </head>\n<body>\n{body}</body>\n</html>\n"
     )
 }
