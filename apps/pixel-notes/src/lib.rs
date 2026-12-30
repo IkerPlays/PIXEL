@@ -427,7 +427,14 @@ impl PixelApp for App {
             if mode == Mode::Split && shell.compact() {
                 continue;
             }
-            ui.selectable_value(&mut self.mode, mode, shell.t(label));
+            // Split shows as writing where there is no room for two columns.
+            let shown = match self.mode {
+                Mode::Split if shell.compact() => Mode::Write,
+                chosen => chosen,
+            };
+            if ui.selectable_label(shown == mode, shell.t(label)).clicked() {
+                self.mode = mode;
+            }
         }
         ui.separator();
         let label = if self.confirm_delete {
@@ -479,7 +486,8 @@ impl PixelApp for App {
 
     fn workspace(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
         // The toolbar floats over the top; text must start below it.
-        ui.add_space(64.0);
+        // On a narrow screen it takes two rows.
+        ui.add_space(if shell.compact() { 108.0 } else { 64.0 });
         let mode = match self.mode {
             Mode::Split if shell.compact() || ui.available_width() < 560.0 => Mode::Write,
             mode => mode,

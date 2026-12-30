@@ -294,7 +294,7 @@ impl PixelApp for App {
         ui.vertical_centered(|ui| {
             ui.horizontal_wrapped(|ui| {
                 // Centre the row of buttons by hand.
-                ui.add_space((ui.available_width() - 520.0).max(0.0) / 2.0);
+                ui.add_space(((ui.available_width() - 520.0) / 2.0).max(12.0));
                 for (map, name, _) in Map::ALL {
                     ui.selectable_value(&mut self.map, map, shell.t(name));
                 }
