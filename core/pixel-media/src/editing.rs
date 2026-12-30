@@ -244,10 +244,9 @@ impl Session {
                     .count();
                 let new = Track::new(format!("Video {n}"), TrackKind::Video);
                 s.timeline.tracks.insert(above, new);
-                if s.track >= above {
-                    s.track += 1;
-                }
             }
+            // The panel shows the track of the chosen clip.
+            s.track = above;
             s.timeline.tracks[above].clips.push(incoming);
             s.selected = Some((above, s.timeline.tracks[above].clips.len() - 1));
         });
