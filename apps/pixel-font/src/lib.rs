@@ -368,7 +368,7 @@ impl App {
                 egui::TextEdit::singleline(&mut self.next)
                     .char_limit(1)
                     .background_color(ui.visuals().widgets.inactive.weak_bg_fill)
-                    .desired_width(24.0),
+                    .desired_width(32.0),
             );
             let Some(next) = self.next.chars().next() else {
                 return;
@@ -415,13 +415,20 @@ impl App {
         }
         // The letter from the system font, faintly, to trace over.
         if self.glyph().is_none_or(|g| g.contours.is_empty()) {
-            painter.text(
-                to_screen(width / 2.0, 0.0),
-                egui::Align2::CENTER_BOTTOM,
-                self.current,
-                egui::FontId::proportional(f32::from(CAP_HEIGHT) * scale * 1.3),
-                weak,
-            );
+            // Capitals of the system font are about 0.72 of its size.
+            let size = f32::from(CAP_HEIGHT) * scale / 0.72;
+            let font = egui::FontId::proportional(size);
+            let guide = painter.layout_no_wrap(self.current.to_string(), font, weak);
+            // Placed by its baseline, not by the box of the text.
+            let baseline = guide
+                .rows
+                .first()
+                .and_then(|row| row.row.glyphs.first().map(|g| row.pos.y + g.pos.y));
+            if let Some(baseline) = baseline {
+                let at = to_screen(width / 2.0, 0.0);
+                let corner = egui::pos2(at.x - guide.size().x / 2.0, at.y - baseline);
+                painter.galley(corner, guide, weak);
+            }
         }
 
         let snap = |v: f32| {
