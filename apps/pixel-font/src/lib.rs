@@ -34,6 +34,8 @@ pub struct App {
     dragging: bool,
     pub sample: String,
     new_char: String,
+    /// The letter after the current one, for the kerning slider.
+    pub next: String,
     preview: Option<(Font, String, egui::TextureHandle)>,
     project_path: Option<PathBuf>,
     undo: Vec<Font>,
@@ -53,6 +55,7 @@ impl Default for App {
             dragging: false,
             sample: "Hola ABC abc 123".into(),
             new_char: String::new(),
+            next: "V".into(),
             preview: None,
             project_path: None,
             undo: Vec::new(),
@@ -71,8 +74,13 @@ pub fn specimen(font: &Font, sample: &str, size: f32) -> Raster {
     };
     let scaled = face.as_scaled(size);
     let mut x = 16.0;
+    let mut before = None;
     for c in sample.chars() {
         let mut glyph = scaled.scaled_glyph(c);
+        if let Some(before) = before {
+            x += scaled.kern(before, glyph.id);
+        }
+        before = Some(glyph.id);
         glyph.position = ab_glyph::point(x, scaled.ascent() + size * 0.15);
         x += scaled.h_advance(glyph.id);
         let Some(outline) = scaled.outline_glyph(glyph) else {
@@ -330,6 +338,8 @@ impl App {
             self.glyph_mut().width = width.round() as u16;
         }
         ui.separator();
+        self.kerning_row(ui, shell);
+        ui.separator();
         ui.weak(shell.t("Click to add points; press Enter to close the shape."));
         ui.horizontal_wrapped(|ui| {
             if ui.button(shell.t("Close shape")).clicked() {
@@ -345,6 +355,30 @@ impl App {
                 self.glyph_mut().contours.clear();
                 self.drawing = None;
                 self.selected = None;
+            }
+        });
+    }
+
+    /// Space between the current letter and the one typed in the box.
+    fn kerning_row(&mut self, ui: &mut egui::Ui, shell: &Shell) {
+        ui.horizontal(|ui| {
+            ui.label(shell.t("Kerning"));
+            ui.monospace(self.current.to_string());
+            ui.add(
+                egui::TextEdit::singleline(&mut self.next)
+                    .char_limit(1)
+                    .background_color(ui.visuals().widgets.inactive.weak_bg_fill)
+                    .desired_width(24.0),
+            );
+            let Some(next) = self.next.chars().next() else {
+                return;
+            };
+            let mut value = self.font.kern(self.current, next);
+            let drag = egui::DragValue::new(&mut value)
+                .range(-500..=500)
+                .speed(2.0);
+            if ui.add(drag).changed() {
+                self.font.set_kern(self.current, next, value);
             }
         });
     }

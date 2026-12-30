@@ -44,6 +44,22 @@ fn the_exported_file_is_a_readable_font_with_holes() {
 
 /// Sizes the format fixes; readers stricter than ours reject anything else.
 #[test]
+fn kerning_pairs_reach_the_exported_file() {
+    let mut font = ring();
+    let letter = *font.glyphs.keys().find(|c| **c != ' ').unwrap();
+    font.set_kern(letter, letter, -120);
+    font.set_kern(letter, '?', 50);
+    let data = truetype::write(&font);
+    let face = FontRef::try_from_slice(&data).unwrap();
+    let id = face.glyph_id(letter);
+    assert_eq!(face.kern_unscaled(id, id), -120.0);
+    assert_eq!(face.kern_unscaled(id, face.glyph_id(' ')), 0.0);
+    font.set_kern(letter, letter, 0);
+    assert_eq!(font.kern(letter, letter), 0);
+    assert!(font.valid());
+}
+
+#[test]
 fn tables_have_their_fixed_sizes() {
     let data = truetype::write(&ring());
     let count = usize::from(u16::from_be_bytes([data[4], data[5]]));

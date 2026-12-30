@@ -13,6 +13,7 @@
 - Draw: rectangular selection to limit painting and filling, and to clear an area.
 - 3D: repeat a mesh in a row along an axis.
 - Photo: Auto picks exposure and contrast.
+- Font: kerning pairs, kept in the exported TTF.
 - CAD: import lines, circles, arcs and polylines from DXF.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

@@ -147,6 +147,48 @@ fn checksum(data: &[u8]) -> u32 {
     })
 }
 
+/// The `kern` table, empty when no pair has both its letters in the font.
+fn kerning(font: &Font, chars: &[char]) -> Vec<u8> {
+    // Glyph 0 is the missing one, so the letters start at 1.
+    let index = |c: char| chars.binary_search(&c).ok().map(|i| i as u16 + 1);
+    let mut pairs: Vec<(u16, u16, i16)> = font
+        .kerning
+        .iter()
+        .filter_map(|(pair, value)| {
+            let mut letters = pair.chars();
+            let (left, right) = (letters.next()?, letters.next()?);
+            Some((index(left)?, index(right)?, *value))
+        })
+        .collect();
+    if pairs.is_empty() {
+        return Vec::new();
+    }
+    pairs.sort_unstable();
+    let count = pairs.len() as u16;
+    let power = 15 - count.leading_zeros() as u16;
+    let range = 6 << power;
+    let mut out = Vec::new();
+    // Table version and number of subtables; then one horizontal list of pairs.
+    let header = [
+        0,
+        1,
+        0,
+        14 + 6 * count,
+        1,
+        count,
+        range,
+        power,
+        6 * count - range,
+    ];
+    header.into_iter().for_each(|v| put16(&mut out, v));
+    for (left, right, value) in pairs {
+        put16(&mut out, left);
+        put16(&mut out, right);
+        put_i16(&mut out, value);
+    }
+    out
+}
+
 /// The bytes of a `.ttf` file.
 pub fn write(font: &Font) -> Vec<u8> {
     let chars: Vec<char> = font
@@ -274,7 +316,7 @@ pub fn write(font: &Font) -> Vec<u8> {
     post.extend_from_slice(&[0; 20]);
 
     // The directory is sorted by tag.
-    let tables: [(&[u8; 4], Vec<u8>); 10] = [
+    let mut tables: Vec<(&[u8; 4], Vec<u8>)> = vec![
         (b"OS/2", os2),
         (b"cmap", cmap(&chars)),
         (b"glyf", glyf),
@@ -286,9 +328,16 @@ pub fn write(font: &Font) -> Vec<u8> {
         (b"name", names(&font.family)),
         (b"post", post),
     ];
+    let kern = kerning(font, &chars);
+    if !kern.is_empty() {
+        // After "hmtx" and before "loca".
+        tables.insert(6, (b"kern", kern));
+    }
     let mut out = Vec::new();
     put32(&mut out, 0x0001_0000);
-    for v in [10, 128, 3, 32] {
+    // Between 8 and 15 tables, so the search fields only differ in the last one.
+    let number = tables.len() as u16;
+    for v in [number, 128, 3, number * 16 - 128] {
         put16(&mut out, v);
     }
     let mut offset = 12 + 16 * tables.len();

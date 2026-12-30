@@ -43,7 +43,14 @@ impl Default for Glyph {
 pub struct Font {
     pub family: String,
     pub glyphs: BTreeMap<char, Glyph>,
+    /// Extra space between two letters, by the pair written together ("AV"), in
+    /// font units. Negative brings them closer.
+    #[serde(default)]
+    pub kerning: BTreeMap<String, i16>,
 }
+
+/// The most pairs one font keeps.
+pub const MAX_PAIRS: usize = 4000;
 
 /// The characters offered for a new font.
 pub const BASIC: &str =
@@ -62,6 +69,7 @@ impl Default for Font {
         Self {
             family: "My Font".into(),
             glyphs,
+            kerning: BTreeMap::new(),
         }
     }
 }
@@ -157,8 +165,25 @@ pub fn oriented(contours: &[Contour]) -> Vec<Contour> {
 }
 
 impl Font {
+    pub fn kern(&self, left: char, right: char) -> i16 {
+        let pair: String = [left, right].iter().collect();
+        self.kerning.get(&pair).copied().unwrap_or(0)
+    }
+
+    /// Sets the space of a pair; zero forgets it.
+    pub fn set_kern(&mut self, left: char, right: char, value: i16) {
+        let pair: String = [left, right].iter().collect();
+        if value == 0 {
+            self.kerning.remove(&pair);
+        } else if self.kerning.len() < MAX_PAIRS || self.kerning.contains_key(&pair) {
+            self.kerning.insert(pair, value.clamp(-LIMIT, LIMIT));
+        }
+    }
+
     pub fn valid(&self) -> bool {
-        self.glyphs.len() <= 4000
+        self.kerning.len() <= MAX_PAIRS
+            && self.kerning.keys().all(|k| k.chars().count() == 2)
+            && self.glyphs.len() <= 4000
             && self.glyphs.iter().all(|(c, g)| {
                 u32::from(*c) < 0xFFFF
                     && g.width <= 4000
