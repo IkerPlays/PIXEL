@@ -628,5 +628,6 @@
   "Add sound…": "Ajouter un son…",
   "Remove sound": "Retirer le son",
   "Heard in the exported MP4.": "Audible dans le MP4 exporté.",
-  "Copy shapes": "Copier les formes"
+  "Copy shapes": "Copier les formes",
+  "that file is already in the project; choose another name": "ce fichier est déjà dans le projet ; choisissez un autre nom"
 }

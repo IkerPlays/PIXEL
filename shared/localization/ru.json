@@ -628,5 +628,6 @@
   "Add sound…": "Добавить звук…",
   "Remove sound": "Убрать звук",
   "Heard in the exported MP4.": "Слышен в экспортированном MP4.",
-  "Copy shapes": "Копировать контуры"
+  "Copy shapes": "Копировать контуры",
+  "that file is already in the project; choose another name": "этот файл уже есть в проекте; выберите другое имя"
 }

@@ -125,6 +125,12 @@ impl App {
             device => device,
         };
         let path = path.with_extension("wav");
+        // Recording over a sound in use would change the tracks that play it.
+        if self.sources.iter().any(|s| s.path == path) {
+            return Err(Error::msg(
+                "that file is already in the project; choose another name",
+            ));
+        }
         self.recording = Some((capture::record_sound(device, &path)?, path));
         Ok(())
     }

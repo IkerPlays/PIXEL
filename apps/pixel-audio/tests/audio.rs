@@ -111,3 +111,12 @@ fn narrow_screens_lay_out() {
         assert!(h.frame(Vec::new()) > 10);
     }
 }
+
+#[test]
+fn a_sound_in_use_is_not_recorded_over() {
+    let mut app = pixel_audio::App::default();
+    let file = std::env::temp_dir().join("pixel-audio-in-use.wav");
+    app.import(file.clone());
+    assert!(app.record(&file).is_err());
+    assert!(!app.recording());
+}
