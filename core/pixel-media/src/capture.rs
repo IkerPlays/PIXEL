@@ -39,6 +39,16 @@ impl System {
         }
     }
 
+    /// The usual name of the device that hears what the computer plays. Windows needs
+    /// "Stereo Mix" turned on, and macOS a virtual device such as BlackHole.
+    pub fn default_desktop(self) -> &'static str {
+        match self {
+            System::Linux => "@DEFAULT_MONITOR@",
+            System::Windows => "Stereo Mix",
+            System::Mac => "1",
+        }
+    }
+
     pub fn default_camera(self) -> &'static str {
         match self {
             System::Linux => "/dev/video0",
@@ -75,10 +85,16 @@ pub enum Corner {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Settings {
     pub video: Video,
     /// A microphone or other sound device; empty records no sound.
     pub audio: String,
+    /// Percent of the loudness of `audio`, 0 to 200.
+    pub volume: u32,
+    /// A second sound device, mixed with the first: what the computer plays.
+    pub desktop: String,
+    pub desktop_volume: u32,
     /// A picture laid over a corner; empty for none.
     pub overlay: String,
     pub corner: Corner,
@@ -94,6 +110,9 @@ impl Default for Settings {
         Self {
             video: Video::Screen,
             audio: String::new(),
+            volume: 100,
+            desktop: String::new(),
+            desktop_volume: 100,
             overlay: String::new(),
             corner: Corner::TopRight,
             fps: 30,
@@ -123,6 +142,36 @@ pub fn stream_url(server: &str, key: &str) -> Result<String> {
         return Err(Error::msg("enter the stream key"));
     }
     Ok(format!("{server}/{key}"))
+}
+
+impl Settings {
+    /// The sound devices to record, with their volume.
+    fn sounds(&self) -> Vec<(&str, u32)> {
+        [
+            (self.audio.trim(), self.volume),
+            (self.desktop.trim(), self.desktop_volume),
+        ]
+        .into_iter()
+        .filter(|(device, _)| !device.is_empty())
+        .collect()
+    }
+}
+
+/// Sets the volume of each sound input and mixes them into `[a]`.
+fn sound_filter(sounds: &[(&str, u32)]) -> String {
+    let one = |input: usize, volume: u32, out: &str| {
+        let gain = f64::from(volume.min(200)) / 100.0;
+        format!("[{input}:a]volume={gain:.2}[{out}]")
+    };
+    match sounds {
+        [(_, volume)] => one(1, *volume, "a"),
+        [(_, first), (_, second)] => format!(
+            "{};{};[a1][a2]amix=inputs=2:duration=longest:normalize=0[a]",
+            one(1, *first, "a1"),
+            one(2, *second, "a2")
+        ),
+        _ => String::new(),
+    }
 }
 
 fn inputs(system: System, s: &Settings, display: &str) -> Vec<String> {
@@ -204,8 +253,7 @@ fn inputs(system: System, s: &Settings, display: &str) -> Vec<String> {
             add(&["-f", "avfoundation", "-framerate", &fps, "-i", &device]);
         }
     }
-    let audio = s.audio.trim();
-    if !audio.is_empty() {
+    for (audio, _) in s.sounds() {
         add(&["-thread_queue_size", "512"]);
         match system {
             _ if s.video == Video::Test && audio == "tone" => {
@@ -245,7 +293,8 @@ pub fn args(
         .map(Into::into)
         .collect();
     let height = s.height.clamp(120, 2160) & !1;
-    let has_audio = !s.audio.trim().is_empty();
+    let sounds = s.sounds();
+    let has_audio = !sounds.is_empty();
     let mut filter = format!("[0:v]scale=-2:{height}[v]");
     if !s.overlay.is_empty() {
         out.push("-i".into());
@@ -259,7 +308,8 @@ pub fn args(
             Corner::BottomLeft => (x, bottom),
             Corner::BottomRight => (right, bottom),
         };
-        let index = if has_audio { 2 } else { 1 };
+        // The picture comes after the screen and every sound.
+        let index = 1 + sounds.len();
         filter = format!(
             "[0:v]scale=-2:{height}[base];[{index}:v]scale=-2:{}[over];\
              [base][over]overlay={x}:{y}[v]",
@@ -271,6 +321,10 @@ pub fn args(
         filter = format!("{filter};[v]split[v0][p0];[p0]fps=2,scale=-2:360[p]");
     }
     let main = if preview.is_some() { "[v0]" } else { "[v]" };
+    // A single picture has no sound to connect the filter to.
+    if has_audio && !matches!(output, Output::Picture(_)) {
+        filter = format!("{filter};{}", sound_filter(&sounds));
+    }
     let mut add = |parts: &[&str]| out.extend(parts.iter().map(OsString::from));
     add(&["-filter_complex", &filter, "-map", main]);
     if let Output::Picture(path) = output {
@@ -287,7 +341,7 @@ pub fn args(
         add(&["-preset", "veryfast"]);
     }
     if has_audio {
-        add(&["-map", "1:a", "-c:a", "aac", "-b:a", "160k", "-ar", "48000"]);
+        add(&["-map", "[a]", "-c:a", "aac", "-b:a", "160k", "-ar", "48000"]);
     }
     match output {
         Output::File(path) => out.push(crate::ffmpeg::arg_path(path)),
@@ -537,6 +591,16 @@ mod tests {
         assert!(linux.contains("-i ./-logo.png"), "{linux}");
         let windows = text(args(System::Windows, &s, &file, "libx264", "", None).unwrap());
         assert!(windows.contains("gdigrab") && windows.contains("audio=Mic"));
+        // Two sounds are mixed, and the picture moves one input along.
+        s.desktop = "Mon".into();
+        s.volume = 50;
+        let both = text(args(System::Linux, &s, &file, "libx264", ":1", None).unwrap());
+        assert!(both.contains("-f pulse -i Mon"), "{both}");
+        assert!(both.contains("[1:a]volume=0.50[a1];[2:a]volume=1.00[a2];[a1][a2]amix"));
+        assert!(both.contains("[3:v]scale=-2:120[over]") && both.contains("-map [a]"));
+        let picture = Output::Picture("p.png".into());
+        let still = text(args(System::Linux, &s, &picture, "libx264", ":1", None).unwrap());
+        assert!(!still.contains("volume"), "{still}");
         s.video = Video::Region {
             x: 1,
             y: 2,

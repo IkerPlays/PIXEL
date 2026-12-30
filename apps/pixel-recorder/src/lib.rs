@@ -23,6 +23,15 @@ pub struct Scene {
     pub settings: Settings,
 }
 
+/// The name of a sound device and how loud it is recorded.
+fn device_ui(ui: &mut egui::Ui, shell: &Shell, device: &mut String, volume: &mut u32) {
+    ui.add(egui::TextEdit::singleline(device).desired_width(f32::INFINITY));
+    ui.horizontal(|ui| {
+        ui.label(shell.t("Volume"));
+        ui.add(egui::DragValue::new(volume).range(0..=200).suffix("%"));
+    });
+}
+
 /// The saved part of the application: named source setups.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Scenes {
@@ -138,7 +147,19 @@ impl Scenes {
             };
         }
         if sound {
-            ui.add(egui::TextEdit::singleline(&mut s.audio).desired_width(f32::INFINITY));
+            device_ui(ui, shell, &mut s.audio, &mut s.volume);
+        }
+        let mut computer = !s.desktop.is_empty();
+        widgets::switch(ui, &mut computer, shell.t("Computer sound"));
+        if computer != !s.desktop.is_empty() {
+            s.desktop = if computer {
+                system.default_desktop().into()
+            } else {
+                String::new()
+            };
+        }
+        if computer {
+            device_ui(ui, shell, &mut s.desktop, &mut s.desktop_volume);
         }
         ui.separator();
         ui.label(shell.t("Overlay picture"));

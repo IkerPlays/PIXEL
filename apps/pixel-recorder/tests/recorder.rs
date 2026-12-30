@@ -43,6 +43,8 @@ fn a_recording_is_a_playable_video() {
     let s = app.scenes.current_mut();
     s.video = Video::Test;
     s.audio = "tone".into();
+    s.desktop = "tone".into();
+    s.desktop_volume = 40;
     s.overlay = logo.to_string_lossy().into_owned();
     s.height = 240;
     app.record(&dir.join("out")).unwrap();
