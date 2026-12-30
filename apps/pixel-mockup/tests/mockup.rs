@@ -69,3 +69,22 @@ fn projects_round_trip_and_the_window_draws() {
         assert!(h.frame(Vec::new()) > 5);
     }
 }
+
+#[test]
+fn components_are_restacked_and_centred() {
+    let mut app = App::default();
+    app.design.screens[0].elements.clear();
+    app.add(Kind::Box, "a");
+    app.add(Kind::Button, "b");
+    app.restack(true);
+    assert_eq!(app.selected, Some(1));
+    app.restack(false);
+    assert_eq!(app.selected, Some(0));
+    assert_eq!(app.design.screens[0].elements[0].kind, Kind::Button);
+    app.restack(false);
+    assert_eq!(app.selected, Some(0));
+    app.design.screens[0].elements[0].area[0] = 0.0;
+    app.centre();
+    let element = &app.design.screens[0].elements[0];
+    assert_eq!(element.area[0] * 2.0 + element.area[2], 390.0);
+}

@@ -84,6 +84,28 @@ impl App {
         self.selected = Some(elements.len() - 1);
     }
 
+    /// Draws the chosen component one place later (in front) or earlier.
+    pub fn restack(&mut self, forward: bool) {
+        let elements = &mut self.design.screens[self.screen].elements;
+        let Some(i) = self.selected.filter(|&i| i < elements.len()) else {
+            return;
+        };
+        let to = if forward { i + 1 } else { i.wrapping_sub(1) };
+        if to < elements.len() {
+            elements.swap(i, to);
+            self.selected = Some(to);
+        }
+    }
+
+    /// Puts the chosen component in the middle of the screen, side to side.
+    pub fn centre(&mut self) {
+        let (width, _) = self.design.device.size();
+        let elements = &mut self.design.screens[self.screen].elements;
+        if let Some(element) = self.selected.and_then(|i| elements.get_mut(i)) {
+            element.area[0] = ((width as f32 - element.area[2]) / 2.0).round();
+        }
+    }
+
     pub fn remove(&mut self) {
         if let Some(i) = self.selected.take() {
             let elements = &mut self.design.screens[self.screen].elements;
@@ -292,6 +314,17 @@ impl App {
                     ui.selectable_value(&mut element.link, Some(i), name);
                 }
             });
+        ui.horizontal_wrapped(|ui| {
+            if ui.button(shell.t("Centre")).clicked() {
+                self.centre();
+            }
+            if ui.button(shell.t("Move up")).clicked() {
+                self.restack(true);
+            }
+            if ui.button(shell.t("Move down")).clicked() {
+                self.restack(false);
+            }
+        });
         ui.horizontal_wrapped(|ui| {
             if ui.button(shell.t("Duplicate")).clicked() {
                 self.duplicate();
