@@ -62,6 +62,8 @@ pub struct App {
     pub tool: Tool,
     pub selected: Option<usize>,
     pub face_mode: bool,
+    /// Copies the "Repeat" buttons make, the original included.
+    pub copies: usize,
     pub face: Option<usize>,
     /// Posing the skeleton instead of the whole object.
     pub bone_mode: bool,
@@ -97,6 +99,7 @@ impl App {
             camera: Camera::default(),
             tool: Tool::Orbit,
             face_mode: false,
+            copies: 3,
             face: None,
             bone_mode: false,
             bone: None,
@@ -231,6 +234,15 @@ impl App {
         self.face = None;
         if let Some(o) = self.object() {
             o.mesh.subdivide();
+        }
+    }
+
+    /// Repeats the selected mesh in a row along `axis`.
+    pub fn repeat(&mut self, axis: usize) {
+        self.face = None;
+        let count = self.copies;
+        if let Some(o) = self.object() {
+            o.mesh.repeat(axis, count);
         }
     }
 
@@ -473,6 +485,15 @@ impl App {
             if ui.button(shell.t("Mirror copy")).clicked() {
                 self.mirror_copy();
             }
+            ui.horizontal(|ui| {
+                ui.label(shell.t("Repeat"));
+                ui.add(egui::DragValue::new(&mut self.copies).range(2..=20));
+                for (axis, name) in ["X", "Y", "Z"].into_iter().enumerate() {
+                    if ui.button(name).clicked() {
+                        self.repeat(axis);
+                    }
+                }
+            });
         }
         let time = self.time;
         if let Some(o) = self.object() {

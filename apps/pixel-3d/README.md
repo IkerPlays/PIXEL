@@ -1,7 +1,7 @@
 # PIXEL 3D
 
 A small 3D modeller: add primitives, move, rotate and scale them, edit their faces
-(extrude, inset, delete, subdivide), give them a colour, light the scene, render an
+(extrude, inset, delete, subdivide), repeat them in a row, mirror them, give them a colour, light the scene, render an
 image and exchange models as OBJ or STL.
 
 Controls: drag to orbit, two fingers or right drag to pan, pinch or wheel to zoom,

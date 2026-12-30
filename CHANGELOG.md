@@ -11,6 +11,7 @@
 - Audio: export to MP3, FLAC and Ogg (desktop, needs FFmpeg).
 - Notes: `[[Title]]` links between notes.
 - Draw: rectangular selection to limit painting and filling, and to clear an area.
+- 3D: repeat a mesh in a row along an axis.
 - CAD: import lines, circles, arcs and polylines from DXF.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

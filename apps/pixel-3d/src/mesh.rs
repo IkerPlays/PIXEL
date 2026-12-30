@@ -243,6 +243,41 @@ impl Mesh {
         true
     }
 
+    /// Puts `count` copies of the mesh in a row along `axis`, the first one being the
+    /// original, each a little apart from the one before.
+    pub fn repeat(&mut self, axis: usize, count: usize) -> bool {
+        let fits = self
+            .faces
+            .len()
+            .checked_mul(count)
+            .is_some_and(|n| n <= MAX_FACES);
+        if axis > 2 || count < 2 || self.vertices.is_empty() || !fits {
+            return false;
+        }
+        let (low, high) = self
+            .vertices
+            .iter()
+            .fold((f32::MAX, f32::MIN), |(l, h), v| {
+                (l.min(v[axis]), h.max(v[axis]))
+            });
+        // A flat mesh has no size along its normal: space it by a unit then.
+        let size = if high - low > 1e-4 { high - low } else { 1.0 };
+        let vertices = self.vertices.clone();
+        let faces = self.faces.clone();
+        for copy in 1..count {
+            let first = self.vertices.len() as u32;
+            let shift = size * 1.1 * copy as f32;
+            self.vertices.extend(vertices.iter().map(|v| {
+                let mut v = *v;
+                v[axis] += shift;
+                v
+            }));
+            self.faces
+                .extend(faces.iter().map(|f| f.iter().map(|i| i + first).collect()));
+        }
+        true
+    }
+
     /// Splits every face into quads around its centre.
     pub fn subdivide(&mut self) -> bool {
         let pieces: usize = self.faces.iter().map(Vec::len).sum();
@@ -312,5 +347,15 @@ mod tests {
         assert!(mesh.subdivide());
         assert_eq!((mesh.faces.len(), mesh.vertices.len()), (24, 26));
         assert!(mesh.valid());
+    }
+
+    #[test]
+    fn repeating_keeps_copies_apart() {
+        let mut mesh = cube();
+        assert!(mesh.repeat(0, 3) && mesh.valid());
+        assert_eq!((mesh.faces.len(), mesh.vertices.len()), (18, 24));
+        let right = mesh.vertices.iter().map(|v| v[0]).fold(f32::MIN, f32::max);
+        assert!((right - 5.4).abs() < 1e-4, "{right}");
+        assert!(!mesh.repeat(3, 2) && !mesh.repeat(0, 1) && !mesh.repeat(0, MAX_FACES));
     }
 }
