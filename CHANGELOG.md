@@ -10,7 +10,8 @@
 - Subtitles: waveform with the subtitles over it, click to move there.
 - Audio: export to MP3, FLAC and Ogg (desktop, needs FFmpeg).
 - Notes: `[[Title]]` links between notes, and `#tags` to filter them.
-- Draw: rectangular selection to limit painting and filling, and to clear an area.
+- Draw: rectangular selection to limit painting and filling, to clear or move an
+  area, and to crop the canvas.
 - 3D: repeat a mesh in a row along an axis.
 - Photo: Auto picks exposure and contrast.
 - Font: kerning pairs, kept in the exported TTF.

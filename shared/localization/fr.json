@@ -604,5 +604,6 @@
   "A line with --- starts the second column": "Une ligne avec --- commence la deuxième colonne",
   "Computer sound": "Son de l’ordinateur",
   "Countdown": "Compte à rebours",
-  "Arc": "Arc"
+  "Arc": "Arc",
+  "Crop to selection": "Rogner sur la sélection"
 }

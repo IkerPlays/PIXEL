@@ -604,5 +604,6 @@
   "A line with --- starts the second column": "--- 줄부터 둘째 단입니다",
   "Computer sound": "컴퓨터 소리",
   "Countdown": "카운트다운",
-  "Arc": "호"
+  "Arc": "호",
+  "Crop to selection": "선택 영역으로 자르기"
 }

@@ -88,4 +88,29 @@ fn a_selection_limits_painting_and_can_be_emptied() {
     assert_eq!(dark_pixels(app), 0);
     app.editor.undo(&mut app.doc, &mut app.history);
     assert_eq!(dark_pixels(app), painted);
+
+    // Moving takes the paint and the selection along.
+    app.editor
+        .nudge_selection(&mut app.doc, &mut app.history, [0, 100]);
+    let moved = app.editor.selection.unwrap();
+    assert_eq!((moved.x0, moved.y0), (area.x0, area.y0 + 100));
+    assert_eq!(dark_pixels(app), painted);
+    assert!(
+        app.doc
+            .flatten()
+            .pixel(moved.x0 + 2, moved.y0 + moved.height() / 2)[0]
+            < 128
+    );
+    app.editor
+        .nudge_selection(&mut app.doc, &mut app.history, [-100_000, 0]);
+    assert_eq!(app.editor.selection.unwrap().x0, 0);
+
+    let kept = app.editor.selection.unwrap();
+    app.editor.crop_to_selection(&mut app.doc, &mut app.history);
+    assert_eq!(
+        (app.doc.width, app.doc.height),
+        (kept.width(), kept.height())
+    );
+    app.editor.undo(&mut app.doc, &mut app.history);
+    assert_eq!((app.doc.width, app.doc.height), (1280, 800));
 }

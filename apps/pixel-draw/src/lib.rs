@@ -256,6 +256,14 @@ impl PixelApp for App {
                         }
                     }
                 });
+                let selected = self.editor.selection.is_some();
+                if ui
+                    .add_enabled(selected, egui::Button::new(shell.t("Crop to selection")))
+                    .clicked()
+                {
+                    self.editor
+                        .crop_to_selection(&mut self.doc, &mut self.history);
+                }
                 if ui.button(shell.t("Resize canvas")).clicked() {
                     self.dialog = Some(CanvasDialog {
                         width: self.doc.width,

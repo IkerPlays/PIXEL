@@ -604,5 +604,6 @@
   "A line with --- starts the second column": "Eine Zeile mit --- beginnt die zweite Spalte",
   "Computer sound": "Computerton",
   "Countdown": "Countdown",
-  "Arc": "Bogen"
+  "Arc": "Bogen",
+  "Crop to selection": "Auf Auswahl zuschneiden"
 }

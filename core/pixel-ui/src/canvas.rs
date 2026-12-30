@@ -156,6 +156,58 @@ impl CanvasEditor {
         }
     }
 
+    /// Moves the selected pixels of the active layer, and the selection with them,
+    /// as far as the edge of the canvas. What they leave behind is empty.
+    pub fn nudge_selection(&mut self, doc: &mut Document, history: &mut History, by: [isize; 2]) {
+        let Some(area) = self.clip(doc) else {
+            return;
+        };
+        self.finish_stroke(history);
+        let x0 = area
+            .x0
+            .saturating_add_signed(by[0])
+            .min(doc.width - area.width());
+        let y0 = area
+            .y0
+            .saturating_add_signed(by[1])
+            .min(doc.height - area.height());
+        let to = pixel_renderer::Rect {
+            x0,
+            y0,
+            x1: x0 + area.width(),
+            y1: y0 + area.height(),
+        };
+        if to == area {
+            return;
+        }
+        history.snapshot(doc);
+        let raster = &mut doc.layers[doc.active].raster;
+        let data = raster.copy_rect(area);
+        raster.paste_rect(area, &vec![0; data.len()]);
+        // Empty pixels of the moved part leave what was already there.
+        for (i, pixel) in data.chunks_exact(4).enumerate() {
+            if pixel[3] > 0 {
+                let (x, y) = (to.x0 + i % to.width(), to.y0 + i / to.width());
+                raster.set_pixel(x, y, [pixel[0], pixel[1], pixel[2], pixel[3]]);
+            }
+        }
+        self.selection = Some(to);
+        self.invalidate();
+    }
+
+    /// Cuts the canvas down to the selection.
+    pub fn crop_to_selection(&mut self, doc: &mut Document, history: &mut History) {
+        let Some(area) = self.clip(doc) else {
+            return;
+        };
+        self.finish_stroke(history);
+        history.snapshot(doc);
+        doc.crop(area);
+        self.selection = None;
+        self.invalidate();
+        self.fit();
+    }
+
     /// Ends a stroke in progress, keeping what was drawn.
     pub fn finish_stroke(&mut self, history: &mut History) {
         if let Some(stroke) = self.stroke.take() {
@@ -598,6 +650,16 @@ impl CanvasEditor {
         }
         if shell.shortcut(ctx, "edit.deselect", "Escape") {
             self.selection = None;
+        }
+        for (id, key, by) in [
+            ("edit.nudge.left", "ArrowLeft", [-1, 0]),
+            ("edit.nudge.right", "ArrowRight", [1, 0]),
+            ("edit.nudge.up", "ArrowUp", [0, -1]),
+            ("edit.nudge.down", "ArrowDown", [0, 1]),
+        ] {
+            if self.selection.is_some() && shell.shortcut(ctx, id, key) {
+                self.nudge_selection(doc, history, by);
+            }
         }
         if shell.shortcut(ctx, "edit.clear", "Delete")
             || shell.shortcut(ctx, "edit.clear.alt", "Backspace")

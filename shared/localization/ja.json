@@ -604,5 +604,6 @@
   "A line with --- starts the second column": "--- の行から2段目になります",
   "Computer sound": "コンピューターの音",
   "Countdown": "カウントダウン",
-  "Arc": "円弧"
+  "Arc": "円弧",
+  "Crop to selection": "選択範囲で切り抜く"
 }

@@ -159,6 +159,22 @@ impl Document {
         }
     }
 
+    /// Keeps only `area`, which must lie inside the canvas, in every layer.
+    pub fn crop(&mut self, area: Rect) {
+        let inside = area.x1 <= self.width && area.y1 <= self.height;
+        if !inside || area.x0 >= area.x1 || area.y0 >= area.y1 {
+            return;
+        }
+        for layer in &mut self.layers {
+            let data = layer.raster.copy_rect(area);
+            if let Some(raster) = Raster::from_rgba(area.width(), area.height(), data) {
+                layer.raster = raster;
+            }
+        }
+        self.width = area.width();
+        self.height = area.height();
+    }
+
     pub fn resize(&mut self, width: usize, height: usize) {
         let size = Raster::new(width, height);
         self.width = size.width;

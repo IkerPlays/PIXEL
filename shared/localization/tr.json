@@ -604,5 +604,6 @@
   "A line with --- starts the second column": "--- içeren satır ikinci sütunu başlatır",
   "Computer sound": "Bilgisayar sesi",
   "Countdown": "Geri sayım",
-  "Arc": "Yay"
+  "Arc": "Yay",
+  "Crop to selection": "Seçime göre kırp"
 }
