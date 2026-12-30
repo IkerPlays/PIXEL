@@ -254,6 +254,17 @@ impl App {
         }
     }
 
+    /// Chooses exposure and contrast for the current photo.
+    pub fn auto_adjust(&mut self) -> Result<()> {
+        let photo = self
+            .photos
+            .get_mut(self.current)
+            .ok_or_else(|| Error::msg("there is no photo"))?;
+        let source = pixel_media::images::decode(&photo.original)?;
+        photo.settings = photo.settings.auto(&source);
+        Ok(())
+    }
+
     fn adjustments(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
         let copied = self.copied;
         let histogram = self.view.as_ref().map(|v| v.histogram);
@@ -262,6 +273,7 @@ impl App {
             return;
         };
         let s = &mut photo.settings;
+        let mut auto = false;
         if let Some(bins) = histogram {
             let size = egui::vec2(ui.available_width(), 56.0);
             let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
@@ -285,6 +297,7 @@ impl App {
             }
         });
         ui.horizontal_wrapped(|ui| {
+            auto = ui.button(shell.t("Auto")).clicked();
             if ui.button(shell.t("Reset")).clicked() {
                 *s = Settings::default();
             }
@@ -297,6 +310,12 @@ impl App {
         });
         if copy {
             self.copied = Some(*s);
+        }
+        if auto {
+            if let Err(e) = self.auto_adjust() {
+                shell.error(e);
+            }
+            return;
         }
         ui.separator();
         widgets::slider(

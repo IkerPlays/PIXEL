@@ -156,6 +156,45 @@ impl Settings {
         out
     }
 
+    /// The same settings with exposure and contrast chosen so that the picture, as
+    /// cropped, goes from nearly black to nearly white.
+    pub fn auto(&self, source: &Raster) -> Settings {
+        let image = self.geometry(source);
+        let mut bins = [0usize; 256];
+        for p in image.pixels.chunks_exact(4).filter(|p| p[3] > 0) {
+            let luma = (u32::from(p[0]) * 77 + u32::from(p[1]) * 150 + u32::from(p[2]) * 29) >> 8;
+            bins[luma.min(255) as usize] += 1;
+        }
+        // The level below which `part` of the pixels fall; a few specks are ignored.
+        let total: usize = bins.iter().sum();
+        let level = |part: f32| {
+            let wanted = (total as f32 * part) as usize;
+            let mut seen = 0;
+            let found = bins.iter().position(|&n| {
+                seen += n;
+                seen > wanted
+            });
+            found.unwrap_or(255) as f32 / 255.0
+        };
+        let (low, high) = (level(0.005), level(0.995));
+        // A picture of a single tone has nothing to stretch.
+        if total == 0 || high - low < 0.02 {
+            return *self;
+        }
+        let slope = (0.96 * (high + low) / (high - low)).clamp(0.85, 1.6);
+        // The middle tone stays in the middle, also when the contrast hits its limit.
+        let gain = 1.0 / (high + low);
+        Settings {
+            exposure: gain.log2().clamp(-1.5, 1.5),
+            contrast: if slope > 1.0 {
+                slope - 1.0
+            } else {
+                (slope - 1.0) / 0.6
+            },
+            ..*self
+        }
+    }
+
     /// The developed picture.
     pub fn apply(&self, source: &Raster) -> Raster {
         let mut out = self.geometry(source);

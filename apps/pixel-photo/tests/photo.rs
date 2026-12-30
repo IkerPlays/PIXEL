@@ -14,6 +14,22 @@ fn two_tone() -> Raster {
 }
 
 #[test]
+fn auto_stretches_a_dull_picture_and_leaves_a_flat_one() {
+    let mut dull = Raster::filled(20, 10, [70, 70, 70, 255]);
+    for y in 0..10 {
+        for x in 10..20 {
+            dull.set_pixel(x, y, [150, 150, 150, 255]);
+        }
+    }
+    let settings = Settings::default().auto(&dull);
+    let out = settings.apply(&dull);
+    let (low, high) = (out.pixel(0, 0)[0], out.pixel(19, 0)[0]);
+    assert!(low < 70 && high > 190, "{low} {high} {settings:?}");
+    let flat = Raster::filled(8, 8, [90, 90, 90, 255]);
+    assert_eq!(Settings::default().auto(&flat), Settings::default());
+}
+
+#[test]
 fn neutral_settings_change_nothing_and_sliders_do() {
     let source = two_tone();
     assert_eq!(Settings::default().apply(&source).pixels, source.pixels);
