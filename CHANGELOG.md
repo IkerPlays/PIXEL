@@ -50,6 +50,7 @@
 - UI: text has the same size and weight in the app, the PNG and the HTML.
 - Slides: long titles and text get smaller instead of being cut, and negative chart values are drawn.
 - Publisher: text carried to the next frame flows again at its width.
+- Engine: on phones the exported game is bigger and the camera follows the player.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

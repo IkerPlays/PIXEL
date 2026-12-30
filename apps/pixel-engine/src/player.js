@@ -13,8 +13,7 @@ function tile(tx, ty) {
 }
 function reset() {
   LEVEL = LEVELS[number];
-  canvas.width = LEVEL.width * 32; canvas.height = LEVEL.height * 32;
-  canvas.style.width = `min(100vw, ${canvas.width}px)`;
+  size();
   tiles = LEVEL.tiles.slice();
   enemies = [];
   let start = 0;
@@ -27,6 +26,13 @@ function reset() {
   y = Math.floor(start / LEVEL.width) + 1 - BH;
   vy = 0; grounded = false; coins = 0; won = false;
 }
+// A narrow screen shows part of the level, and the camera follows.
+function size() {
+  const view = innerWidth < 700 ? Math.min(LEVEL.width, 14) : LEVEL.width;
+  canvas.width = view * 32; canvas.height = LEVEL.height * 32;
+  canvas.style.width = `min(100vw, ${LEVEL.width * 32}px)`;
+}
+addEventListener("resize", size);
 function die() { deaths += 1; reset(); }
 // The flag leads to the next level; coins of finished levels are kept.
 function advance() {
@@ -74,7 +80,9 @@ function step() {
   if (y > LEVEL.height + 1) die();
 }
 function draw() {
-  const s = canvas.width / LEVEL.width;
+  const s = 32, view = canvas.width / s;
+  const camera = Math.max(0, Math.min(x + BW / 2 - view / 2, LEVEL.width - view));
+  ctx.setTransform(1, 0, 0, 1, -Math.round(camera * s), 0);
   const box = (color, bx, by, bw, bh) => { ctx.fillStyle = color; ctx.fillRect(bx * s, by * s, bw * s, bh * s); };
   box("#1a1f33", 0, 0, LEVEL.width, LEVEL.height);
   for (let ty = 0; ty < LEVEL.height; ty++) {
@@ -104,6 +112,7 @@ function draw() {
   };
   for (const e of enemies) creature("#c2569b", e.x, e.y);
   creature("#4aa8ff", x, y);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = "#fff"; ctx.font = `${0.7 * s}px system-ui, sans-serif`;
   const at = LEVELS.length > 1 ? `   ${number + 1}/${LEVELS.length}` : "";
   ctx.fillText(`● ${banked + coins}   ✕ ${deaths}${at}`, 0.4 * s, 0.9 * s);
