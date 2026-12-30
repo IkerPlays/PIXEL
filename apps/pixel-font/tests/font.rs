@@ -116,3 +116,21 @@ fn drawing_undo_projects_and_layout() {
         assert!(h.frame(Vec::new()) > 5);
     }
 }
+
+#[test]
+fn shapes_are_copied_between_letters() {
+    let mut app = App::default();
+    app.select('A');
+    let glyph = app.font.glyphs.entry('A').or_default();
+    glyph.width = 700;
+    glyph.contours = vec![vec![Point {
+        x: 1,
+        y: 2,
+        on: true,
+    }]];
+    app.select('Á');
+    assert!(app.copy_shapes('A'));
+    assert_eq!(app.font.glyphs[&'Á'], app.font.glyphs[&'A']);
+    assert!(!app.copy_shapes('Á'));
+    assert!(!app.copy_shapes('Z'));
+}

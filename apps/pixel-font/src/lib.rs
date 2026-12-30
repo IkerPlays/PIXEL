@@ -36,6 +36,8 @@ pub struct App {
     new_char: String,
     /// The letter after the current one, for the kerning slider.
     pub next: String,
+    /// The letter whose shapes can be copied into the current one.
+    pub source: String,
     preview: Option<(Font, String, egui::TextureHandle)>,
     project_path: Option<PathBuf>,
     undo: Vec<Font>,
@@ -56,6 +58,7 @@ impl Default for App {
             sample: "Hola ABC abc 123".into(),
             new_char: String::new(),
             next: "V".into(),
+            source: String::new(),
             preview: None,
             project_path: None,
             undo: Vec::new(),
@@ -113,6 +116,28 @@ impl App {
 
     fn glyph_mut(&mut self) -> &mut Glyph {
         self.font.glyphs.entry(self.current).or_default()
+    }
+
+    /// Adds the shapes of another letter to the current one, and takes its
+    /// width if this one is still empty. Accented letters start this way.
+    pub fn copy_shapes(&mut self, from: char) -> bool {
+        let Some(source) = self
+            .font
+            .glyphs
+            .get(&from)
+            .filter(|g| from != self.current && !g.contours.is_empty())
+            .cloned()
+        else {
+            return false;
+        };
+        let glyph = self.glyph_mut();
+        if glyph.contours.is_empty() {
+            glyph.width = source.width;
+        }
+        glyph.contours.extend(source.contours);
+        self.drawing = None;
+        self.selected = None;
+        true
     }
 
     pub fn select(&mut self, c: char) {
@@ -351,6 +376,29 @@ impl App {
             if ui.button(shell.t("Delete point")).clicked() {
                 self.delete_point();
             }
+            ui.horizontal(|ui| {
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.source)
+                        .background_color(ui.visuals().widgets.inactive.weak_bg_fill)
+                        .char_limit(1)
+                        .desired_width(32.0),
+                );
+                let from = self.source.chars().next();
+                let ready = from.is_some_and(|c| {
+                    c != self.current
+                        && self
+                            .font
+                            .glyphs
+                            .get(&c)
+                            .is_some_and(|g| !g.contours.is_empty())
+                });
+                let button = egui::Button::new(shell.t("Copy shapes"));
+                if ui.add_enabled(ready, button).clicked() {
+                    if let Some(from) = from {
+                        self.copy_shapes(from);
+                    }
+                }
+            });
             if ui.button(shell.t("Clear letter")).clicked() {
                 self.glyph_mut().contours.clear();
                 self.drawing = None;

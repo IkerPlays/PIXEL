@@ -38,6 +38,7 @@
 - Code: move lines with Alt+Up and Alt+Down.
 - Motion: add music or a sound to the MP4.
 - Publisher and Slides: the text of the PDF can be searched and copied.
+- Font: copy the shapes of another letter.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 
