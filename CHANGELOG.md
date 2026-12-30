@@ -52,6 +52,7 @@
 - Publisher: text carried to the next frame flows again at its width.
 - Engine: on phones the exported game is bigger and the camera follows the player.
 - Notes: quotes are marked in the exported HTML.
+- CAD: dimensions have arrowheads, on screen and in SVG.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

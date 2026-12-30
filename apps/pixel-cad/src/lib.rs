@@ -2,7 +2,9 @@
 
 pub mod drawing;
 
-use drawing::{arc_through, dimension_line, distance, label, Drawing, Entity, Point, Shape};
+use drawing::{
+    arc_through, arrows, dimension_line, distance, label, Drawing, Entity, Point, Shape,
+};
 use pixel_core::{AppInfo, Error, Result};
 use pixel_media::{kind_of, MediaKind};
 use pixel_project::Project;
@@ -446,6 +448,13 @@ impl App {
             }
             if let Shape::Dimension { a, b, offset } = *shape {
                 let (from, to) = dimension_line(a, b, offset);
+                for head in arrows(from, to, 10.0 / zoom) {
+                    painter.add(egui::Shape::convex_polygon(
+                        head.map(screen).to_vec(),
+                        color,
+                        egui::Stroke::NONE,
+                    ));
+                }
                 let at = screen([(from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0]);
                 // Beside a steep line, above a flat one.
                 let (shift, align) = if (b[1] - a[1]).abs() > (b[0] - a[0]).abs() {

@@ -100,6 +100,24 @@ pub fn dimension_line(a: Point, b: Point, offset: f32) -> (Point, Point) {
     ([a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]])
 }
 
+/// The two arrowheads of a dimension line from `from` to `to`: tip first,
+/// `length` long, smaller on short lines.
+pub fn arrows(from: Point, to: Point, length: f32) -> [[Point; 3]; 2] {
+    let total = distance(from, to).max(f32::EPSILON);
+    let length = length.min(total / 3.0);
+    let (ux, uy) = ((to[0] - from[0]) / total, (to[1] - from[1]) / total);
+    let head = |tip: Point, way: f32| {
+        let back = [tip[0] + ux * length * way, tip[1] + uy * length * way];
+        let (nx, ny) = (-uy * length / 5.0, ux * length / 5.0);
+        [
+            tip,
+            [back[0] + nx, back[1] + ny],
+            [back[0] - nx, back[1] - ny],
+        ]
+    };
+    [head(from, 1.0), head(to, -1.0)]
+}
+
 pub fn label(a: Point, b: Point) -> String {
     let value = format!("{:.2}", distance(a, b));
     value.trim_end_matches('0').trim_end_matches('.').to_owned()
@@ -388,6 +406,13 @@ impl Drawing {
                     }
                     if let Shape::Dimension { a, b, offset } = shape {
                         let (from, to) = dimension_line(a, b, offset);
+                        for [p, q, r] in arrows(from, to, 3.0) {
+                            let _ = writeln!(
+                                out,
+                                "<path d=\"M {} {} L {} {} L {} {} Z\" fill=\"#000\" stroke=\"none\"/>",
+                                p[0], -p[1], q[0], -q[1], r[0], -r[1]
+                            );
+                        }
                         let (x, y) = ((from[0] + to[0]) / 2.0, -(from[1] + to[1]) / 2.0);
                         let _ = writeln!(
                             out,
