@@ -98,6 +98,14 @@ pub struct Settings {
     /// A picture laid over a corner; empty for none.
     pub overlay: String,
     pub corner: Corner,
+    /// Flips the picture left to right, as a camera looks in a mirror.
+    pub mirror: bool,
+    /// Added light, -100 to 100.
+    pub brightness: i32,
+    /// Percent, 0 to 200.
+    pub contrast: u32,
+    /// Percent of the colour strength, 0 to 200.
+    pub saturation: u32,
     pub fps: u32,
     /// Output height in pixels; the width follows the source.
     pub height: u32,
@@ -115,6 +123,10 @@ impl Default for Settings {
             desktop_volume: 100,
             overlay: String::new(),
             corner: Corner::TopRight,
+            mirror: false,
+            brightness: 0,
+            contrast: 100,
+            saturation: 100,
             fps: 30,
             height: 720,
             bitrate: 4500,
@@ -172,6 +184,28 @@ fn sound_filter(sounds: &[(&str, u32)]) -> String {
         ),
         _ => String::new(),
     }
+}
+
+/// The filters of the video source, each followed by a comma. They are all in
+/// the LGPL builds of FFmpeg.
+fn picture_filters(s: &Settings) -> String {
+    let mut out = String::new();
+    if s.mirror {
+        out.push_str("hflip,");
+    }
+    let (light, contrast) = (s.brightness.clamp(-100, 100), s.contrast.min(200));
+    if light != 0 || contrast != 100 {
+        let gain = f64::from(contrast) / 100.0;
+        let add = f64::from(light) * 1.28;
+        out.push_str(&format!(
+            "lutyuv=y='clip((val-128)*{gain:.2}+128+({add:.0}),0,255)',"
+        ));
+    }
+    let saturation = s.saturation.min(200);
+    if saturation != 100 {
+        out.push_str(&format!("hue=s={:.2},", f64::from(saturation) / 100.0));
+    }
+    out
 }
 
 fn inputs(system: System, s: &Settings, display: &str) -> Vec<String> {
@@ -295,7 +329,8 @@ pub fn args(
     let height = s.height.clamp(120, 2160) & !1;
     let sounds = s.sounds();
     let has_audio = !sounds.is_empty();
-    let mut filter = format!("[0:v]scale=-2:{height}[v]");
+    let looks = picture_filters(s);
+    let mut filter = format!("[0:v]{looks}scale=-2:{height}[v]");
     if !s.overlay.is_empty() {
         out.push("-i".into());
         out.push(crate::ffmpeg::arg_path(Path::new(&s.overlay)));
@@ -311,7 +346,7 @@ pub fn args(
         // The picture comes after the screen and every sound.
         let index = 1 + sounds.len();
         filter = format!(
-            "[0:v]scale=-2:{height}[base];[{index}:v]scale=-2:{}[over];\
+            "[0:v]{looks}scale=-2:{height}[base];[{index}:v]scale=-2:{}[over];\
              [base][over]overlay={x}:{y}[v]",
             height / 6
         );
@@ -573,6 +608,19 @@ mod tests {
             .map(|a| a.to_string_lossy())
             .collect::<Vec<_>>()
             .join(" ")
+    }
+
+    #[test]
+    fn picture_filters_only_when_changed() {
+        let mut s = Settings::default();
+        assert_eq!(picture_filters(&s), "");
+        s.mirror = true;
+        s.brightness = 25;
+        s.saturation = 0;
+        assert_eq!(
+            picture_filters(&s),
+            "hflip,lutyuv=y='clip((val-128)*1.00+128+(32),0,255)',hue=s=0.00,"
+        );
     }
 
     #[test]

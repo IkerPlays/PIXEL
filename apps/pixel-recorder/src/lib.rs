@@ -162,6 +162,35 @@ impl Scenes {
             device_ui(ui, shell, &mut s.desktop, &mut s.desktop_volume);
         }
         ui.separator();
+        ui.label(shell.t("Filters"));
+        widgets::switch(ui, &mut s.mirror, shell.t("Mirror"));
+        let mut light = s.brightness as f32;
+        let percent = |v: f32| format!("{v:.0}%");
+        widgets::slider(
+            ui,
+            &shell.t("Brightness"),
+            &mut light,
+            -100.0..=100.0,
+            false,
+            |v| format!("{v:.0}"),
+        );
+        s.brightness = light.round() as i32;
+        for (label, value) in [
+            ("Contrast", &mut s.contrast),
+            ("Saturation", &mut s.saturation),
+        ] {
+            let mut number = *value as f32;
+            widgets::slider(
+                ui,
+                &shell.t(label),
+                &mut number,
+                0.0..=200.0,
+                false,
+                percent,
+            );
+            *value = number.round() as u32;
+        }
+        ui.separator();
         ui.label(shell.t("Overlay picture"));
         let mut wanted = false;
         ui.horizontal_wrapped(|ui| {

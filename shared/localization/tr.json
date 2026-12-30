@@ -616,5 +616,6 @@
   "Intersect": "Kesiştir",
   "Curves become short straight lines.": "Eğriler kısa düz çizgilere dönüşür.",
   "nothing is left of those shapes": "bu şekillerden geriye bir şey kalmıyor",
-  "Occlusion": "Kapanma"
+  "Occlusion": "Kapanma",
+  "Mirror": "Aynala"
 }

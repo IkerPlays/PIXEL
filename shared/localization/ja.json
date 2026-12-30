@@ -616,5 +616,6 @@
   "Intersect": "交差",
   "Curves become short straight lines.": "曲線は短い直線になります。",
   "nothing is left of those shapes": "図形に何も残りません",
-  "Occlusion": "遮蔽"
+  "Occlusion": "遮蔽",
+  "Mirror": "左右反転"
 }
