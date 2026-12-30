@@ -479,6 +479,32 @@ pub fn start(settings: &Settings, output: &Output) -> Result<Session> {
         Output::Stream(url) => url.rsplit('/').next().unwrap_or(url).to_owned(),
         _ => String::new(),
     };
+    run(args, preview, secret)
+}
+
+/// The arguments that record only a sound device into `path`.
+fn sound_args(system: System, device: &str, path: &Path) -> Vec<OsString> {
+    let (format, input) = match system {
+        System::Linux => ("pulse", device.to_owned()),
+        System::Windows => ("dshow", format!("audio={device}")),
+        System::Mac => ("avfoundation", format!("none:{device}")),
+    };
+    let mut out: Vec<OsString> = ["-thread_queue_size", "512", "-f", format, "-i", &input]
+        .iter()
+        .map(Into::into)
+        .collect();
+    out.push(crate::ffmpeg::arg_path(path));
+    out
+}
+
+/// Records a microphone or other sound device into a sound file.
+pub fn record_sound(device: &str, path: &Path) -> Result<Session> {
+    let system =
+        System::current().ok_or_else(|| Error::msg("recording is not available on this system"))?;
+    run(sound_args(system, device, path), None, String::new())
+}
+
+fn run(args: Vec<OsString>, preview: Option<PathBuf>, secret: String) -> Result<Session> {
     let mut cmd = crate::ffmpeg::command("ffmpeg");
     cmd.args([
         "-hide_banner",
@@ -620,6 +646,15 @@ mod tests {
         assert_eq!(
             picture_filters(&s),
             "hflip,lutyuv=y='clip((val-128)*1.00+128+(32),0,255)',hue=s=0.00,"
+        );
+    }
+
+    #[test]
+    fn sound_only_arguments() {
+        let file = Path::new("-a.wav");
+        assert_eq!(
+            text(sound_args(System::Windows, "Mic", file)),
+            "-thread_queue_size 512 -f dshow -i audio=Mic ./-a.wav"
         );
     }
 

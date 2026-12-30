@@ -1,6 +1,7 @@
 //! PIXEL Audio: multitrack audio editing.
 
 use pixel_core::{timecode, AppInfo, Error, Result};
+use pixel_media::capture;
 use pixel_media::editing::Session;
 use pixel_media::timeline::{self, Source, Timeline, Track, TrackKind};
 use pixel_media::{audio, audio::AudioBuffer, ffmpeg};
@@ -38,6 +39,10 @@ pub struct App {
     loading: Vec<Loading>,
     exporting: Option<Job<Result<PathBuf>>>,
     project_path: Option<PathBuf>,
+    /// The microphone being recorded and the file it goes to.
+    recording: Option<(capture::Session, PathBuf)>,
+    /// The device to record from; empty means the usual microphone.
+    pub device: String,
 }
 
 impl Deref for App {
@@ -72,6 +77,8 @@ impl Default for App {
             loading: Vec::new(),
             exporting: None,
             project_path: None,
+            recording: None,
+            device: String::new(),
         }
     }
 }
@@ -105,8 +112,40 @@ impl App {
         });
     }
 
+    pub fn recording(&self) -> bool {
+        self.recording.is_some()
+    }
+
+    /// Records the microphone into a WAV file until [`Self::stop_recording`].
+    pub fn record(&mut self, path: &Path) -> Result<()> {
+        let system = capture::System::current()
+            .ok_or_else(|| Error::msg("recording is not available on this system"))?;
+        let device = match self.device.trim() {
+            "" => system.default_microphone(),
+            device => device,
+        };
+        let path = path.with_extension("wav");
+        self.recording = Some((capture::record_sound(device, &path)?, path));
+        Ok(())
+    }
+
+    pub fn stop_recording(&mut self) {
+        if let Some((capture, _)) = &mut self.recording {
+            capture.stop();
+        }
+    }
+
     /// Takes in the files that finished decoding and the finished export.
     pub fn poll(&mut self, shell: &mut Shell) {
+        // A finished recording goes onto the current track like any import.
+        if let Some(outcome) = self.recording.as_mut().and_then(|(c, _)| c.poll()) {
+            let path = self.recording.take().map(|(_, path)| path);
+            match (outcome, path) {
+                (Ok(()), Some(path)) => self.import(path),
+                (Err(e), _) => shell.error(e),
+                _ => {}
+            }
+        }
         let mut i = 0;
         while i < self.loading.len() {
             let Some(outcome) = self.loading[i].job.poll() else {
@@ -288,6 +327,24 @@ impl App {
         if widgets::primary_button(ui, &shell.t("Import audio…")).clicked() {
             shell.open_many("import", "Import audio…", AUDIO_EXTENSIONS);
         }
+        if capture::System::current().is_some() {
+            if let Some((capture, _)) = &self.recording {
+                let time = timecode(capture.stats().seconds);
+                ui.colored_label(ui.visuals().error_fg_color, format!("● {time}"));
+                if ui.button(shell.t("Stop recording")).clicked() {
+                    self.stop_recording();
+                }
+            } else {
+                if ui.button(shell.t("Record microphone…")).clicked() {
+                    shell.save("record", "Record microphone…", "recording.wav", &["wav"]);
+                }
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.device)
+                        .hint_text(shell.t("Device"))
+                        .desired_width(f32::INFINITY),
+                );
+            }
+        }
         let mut add = None;
         for (i, source) in self.session.sources.iter().enumerate() {
             ui.horizontal(|ui| {
@@ -446,7 +503,7 @@ impl PixelApp for App {
         if self.tick() {
             ctx.request_repaint();
         }
-        if self.busy() {
+        if self.busy() || self.recording() {
             ctx.request_repaint_after(std::time::Duration::from_millis(100));
         }
         if shell.shortcut(ctx, "transport.play", "Space") {
@@ -491,6 +548,11 @@ impl PixelApp for App {
             }
             "import" => self.import(path),
             "export" => self.export(&path, shell),
+            "record" => {
+                if let Err(e) = self.record(&path) {
+                    shell.error(e);
+                }
+            }
             _ => {}
         }
     }
