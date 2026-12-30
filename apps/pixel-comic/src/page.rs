@@ -152,13 +152,36 @@ fn shapes(balloon: &Balloon, grow: f32) -> Vec<Vec<(f32, f32)>> {
     }
 }
 
+/// A line from `a` to `b` reaching `half` to each side, as a polygon.
+fn thick(a: (f32, f32), b: (f32, f32), half: f32) -> [(f32, f32); 4] {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let length = dx.hypot(dy).max(f32::EPSILON);
+    let (nx, ny) = (-dy / length * half, dx / length * half);
+    [
+        (a.0 + nx, a.1 + ny),
+        (b.0 + nx, b.1 + ny),
+        (b.0 - nx, b.1 - ny),
+        (a.0 - nx, a.1 - ny),
+    ]
+}
+
 fn balloon(out: &mut Raster, balloon: &Balloon) {
     // Ink drawn slightly larger, then paper over it, leaves an even outline
     // around the body and tail together.
     for shape in shapes(balloon, 4.0) {
         polygon(out, &shape, INK);
     }
-    for shape in shapes(balloon, 0.0) {
+    let paper = shapes(balloon, 0.0);
+    // Growing the body does not widen the sides of a tail, so they are inked
+    // apart; the paper then covers their inner half.
+    if matches!(balloon.kind, Kind::Speech | Kind::Shout) {
+        if let Some(tail) = paper.get(1) {
+            for side in tail.windows(2) {
+                polygon(out, &thick(side[0], side[1], 4.0), INK);
+            }
+        }
+    }
+    for shape in paper {
         polygon(out, &shape, [255; 3]);
     }
     let size = balloon.size.clamp(8.0, 120.0);

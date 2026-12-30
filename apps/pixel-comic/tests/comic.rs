@@ -100,3 +100,18 @@ fn balloon_words_can_be_searched_in_the_pdf() {
         .to_lowercase()
         .contains("<486f6c61>"));
 }
+
+#[test]
+fn a_tail_is_outlined_all_the_way() {
+    let mut app = App::default();
+    app.add_balloon(Kind::Speech, String::new());
+    let b = &mut app.pages[0].balloons[0];
+    b.area = [100.0, 100.0, 200.0, 120.0];
+    b.tail = [200.0, 500.0];
+    let picture = app.render(0);
+    // Halfway down the tail there is ink on both of its sides.
+    let row = 380 * picture.width;
+    let dark = |x: usize| picture.pixels[(row + x) * 4] < 60;
+    assert!((150..200).filter(|&x| dark(x)).count() >= 3);
+    assert!((201..250).filter(|&x| dark(x)).count() >= 3);
+}
