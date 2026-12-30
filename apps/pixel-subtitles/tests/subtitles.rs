@@ -123,7 +123,8 @@ fn a_video_gets_a_subtitle_track() {
 
 #[test]
 fn old_encodings_keep_their_letters() {
-    use pixel_subtitles::cues::{decode, parse};
+    use pixel_core::decode_text as decode;
+    use pixel_subtitles::cues::parse;
     let latin = b"1\r\n00:00:01,000 --> 00:00:02,000\r\n\xbfQu\xe9 ni\xf1o? \x93S\xed\x94\r\n   \r\n2\r\n00:00:03,000 --> 00:00:04,000\r\nAdi\xf3s\r\n";
     let cues = parse(&decode(latin));
     assert_eq!(cues.len(), 2, "{cues:?}");

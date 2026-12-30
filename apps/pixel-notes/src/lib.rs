@@ -172,7 +172,7 @@ impl App {
         if std::fs::metadata(path)?.len() > MAX_ATTACHMENT {
             return Err(Error::msg("the file is too large to import"));
         }
-        let text = std::fs::read_to_string(path)?;
+        let text = pixel_core::decode_text(&std::fs::read(path)?);
         self.new_note(text.replace("\r\n", "\n"));
         Ok(())
     }

@@ -78,10 +78,9 @@ impl App {
     /// Takes a text file with what each code says, one per line.
     pub fn read_list(&mut self, path: &Path) -> Result<usize> {
         let too_big = std::fs::metadata(path)?.len() > 1 << 20;
-        let text = (!too_big)
-            .then(|| std::fs::read_to_string(path))
-            .transpose()?;
+        let text = (!too_big).then(|| std::fs::read(path)).transpose()?;
         let lines: Vec<String> = text
+            .map(|bytes| pixel_core::decode_text(&bytes))
             .unwrap_or_default()
             .trim_start_matches('\u{feff}')
             .lines()
