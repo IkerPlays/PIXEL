@@ -20,6 +20,7 @@
 - Recorder and Live: record the computer's sound along with the microphone, each with
   its volume.
 - Recorder: countdown before recording, and F9 to start and stop.
+- Code: complete words with Ctrl+Space, duplicate a line with Ctrl+D.
 - CAD: import lines, circles, arcs and polylines from DXF.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

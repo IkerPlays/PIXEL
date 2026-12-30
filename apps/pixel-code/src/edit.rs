@@ -1,5 +1,7 @@
 //! Text operations of the editor, apart from the interface.
 
+use std::collections::HashMap;
+
 /// The character position where line `line` (from zero) starts.
 pub fn line_start(text: &str, line: usize) -> usize {
     text.split('\n')
@@ -69,4 +71,50 @@ pub fn toggle_comment(text: &str, from: usize, to: usize, mark: &str) -> String 
         })
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// The word of the file that best finishes the one ending at character `cursor`:
+/// the most used one, and the nearest among equals. Returns only what is missing.
+pub fn completion(text: &str, cursor: usize) -> Option<String> {
+    let part = |c: char| c.is_alphanumeric() || c == '_';
+    let chars: Vec<char> = text.chars().collect();
+    let cursor = cursor.min(chars.len());
+    // In the middle of a word there is nothing to finish.
+    if chars.get(cursor).is_some_and(|&c| part(c)) {
+        return None;
+    }
+    let start = chars[..cursor]
+        .iter()
+        .rposition(|&c| !part(c))
+        .map_or(0, |i| i + 1);
+    let typed: String = chars[start..cursor].iter().collect();
+    if typed.is_empty() {
+        return None;
+    }
+    // How often each longer word appears, and how close it gets.
+    let mut found: HashMap<String, (usize, usize)> = HashMap::new();
+    let mut at = 0;
+    for piece in chars.split(|&c| !part(c)) {
+        let word: String = piece.iter().collect();
+        if at != start && word.len() > typed.len() && word.starts_with(&typed) {
+            let entry = found.entry(word).or_insert((0, usize::MAX));
+            entry.0 += 1;
+            entry.1 = entry.1.min(at.abs_diff(start));
+        }
+        at += piece.len() + 1;
+    }
+    let (word, _) = found
+        .into_iter()
+        .max_by(|a, b| a.1 .0.cmp(&b.1 .0).then(b.1 .1.cmp(&a.1 .1)))?;
+    Some(word[typed.len()..].to_owned())
+}
+
+/// Copies the line holding character `cursor` below itself. Returns the text and
+/// where the cursor goes: the same column of the copy.
+pub fn duplicate_line(text: &str, cursor: usize) -> (String, usize) {
+    let number = text.chars().take(cursor).filter(|&c| c == '\n').count();
+    let mut lines: Vec<&str> = text.split('\n').collect();
+    let line = lines[number];
+    lines.insert(number, line);
+    (lines.join("\n"), cursor + line.chars().count() + 1)
 }

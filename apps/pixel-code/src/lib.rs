@@ -248,6 +248,30 @@ impl App {
         }
     }
 
+    /// Finishes the word at `cursor` with one from the file. Returns where the
+    /// cursor ends up.
+    pub fn complete(&mut self, cursor: usize) -> Option<usize> {
+        let file = self.file_mut()?;
+        let rest = edit::completion(&file.text, cursor)?;
+        let byte = file
+            .text
+            .char_indices()
+            .nth(cursor)
+            .map_or(file.text.len(), |c| c.0);
+        file.text.insert_str(byte, &rest);
+        file.changed = true;
+        Some(cursor + rest.chars().count())
+    }
+
+    /// Copies the line at `cursor` below itself and moves to the copy.
+    pub fn duplicate_line(&mut self, cursor: usize) -> Option<usize> {
+        let file = self.file_mut()?;
+        let (text, cursor) = edit::duplicate_line(&file.text, cursor);
+        file.text = text;
+        file.changed = true;
+        Some(cursor)
+    }
+
     pub fn go_to_line(&mut self, line: usize) {
         if let Some(file) = self.file() {
             let start = edit::line_start(&file.text, line);
@@ -557,13 +581,33 @@ impl PixelApp for App {
         // Read directly: general shortcuts stay out of text fields, and the
         // editor is where one types.
         let id = egui::Id::unique(("pixel-code", self.active));
-        if ctx.memory(|m| m.has_focus(id))
-            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Slash))
-        {
-            let range = egui::TextEdit::load_state(ctx, id).and_then(|s| s.cursor.char_range());
-            if let Some(range) = range {
-                self.toggle_comment(range.primary.index.0, range.secondary.index.0);
-            }
+        if !ctx.memory(|m| m.has_focus(id)) {
+            return;
+        }
+        let Some(mut state) = egui::TextEdit::load_state(ctx, id) else {
+            return;
+        };
+        let Some(range) = state.cursor.char_range() else {
+            return;
+        };
+        let at = range.primary.index.0;
+        let pressed = |modifiers, key| ctx.input_mut(|i| i.consume_key(modifiers, key));
+        if pressed(egui::Modifiers::COMMAND, egui::Key::Slash) {
+            self.toggle_comment(at, range.secondary.index.0);
+            return;
+        }
+        // Ctrl on every system: the Mac keeps Cmd+Space for itself.
+        let moved = if pressed(egui::Modifiers::CTRL, egui::Key::Space) {
+            self.complete(at)
+        } else if pressed(egui::Modifiers::COMMAND, egui::Key::D) {
+            self.duplicate_line(at)
+        } else {
+            None
+        };
+        if let Some(cursor) = moved {
+            let cursor = CCursorRange::one(CCursor::new(cursor));
+            state.cursor.set_char_range(Some(cursor));
+            state.store(ctx, id);
         }
     }
 

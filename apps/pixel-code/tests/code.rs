@@ -156,3 +156,20 @@ fn comments_toggle_over_the_selected_lines() {
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "// x");
     std::fs::remove_file(path).unwrap();
 }
+
+#[test]
+fn words_are_completed_and_lines_duplicated() {
+    use pixel_code::edit::{completion, duplicate_line};
+    let text = "value values value va";
+    assert_eq!(completion(text, text.len()).as_deref(), Some("lue"));
+    // Equally used: the nearest wins.
+    assert_eq!(completion("año añadir añ", 13).as_deref(), Some("adir"));
+    for (text, at) in [("abc", 1), ("abc ", 4), ("zz a", 4)] {
+        assert_eq!(completion(text, at), None, "{text}");
+    }
+    assert_eq!(
+        duplicate_line("a\nbc\nd", 3),
+        ("a\nbc\nbc\nd".to_owned(), 6)
+    );
+    assert_eq!(duplicate_line("", 0), ("\n".to_owned(), 1));
+}
