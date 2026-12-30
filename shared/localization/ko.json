@@ -634,5 +634,7 @@
   "Draw a letter to see it here.": "글자를 그리면 여기에 보입니다.",
   "Dashes": "점선",
   "Dissolve with previous": "이전 클립과 디졸브",
-  "Channels": "채널"
+  "Channels": "채널",
+  "Devices": "장치",
+  "No devices found": "장치를 찾을 수 없습니다"
 }

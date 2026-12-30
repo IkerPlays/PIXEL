@@ -1,5 +1,6 @@
 //! Screen, camera and microphone capture with FFmpeg, to a file or an RTMP server.
 
+use crate::ffmpeg;
 use pixel_core::{Error, Result};
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
@@ -56,6 +57,148 @@ impl System {
             System::Mac => "0",
         }
     }
+}
+
+/// A camera or a sound source this computer has.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Device {
+    /// What to give FFmpeg.
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeviceKind {
+    Camera,
+    Sound,
+}
+
+/// The devices found now; empty if they cannot be listed.
+pub fn devices(system: System, kind: DeviceKind) -> Vec<Device> {
+    // FFmpeg and pactl answer on different streams and FFmpeg always "fails".
+    let listing = |mut command: std::process::Command, error: bool| {
+        command.output().map_or_else(
+            |_| String::new(),
+            |o| String::from_utf8_lossy(if error { &o.stderr } else { &o.stdout }).into_owned(),
+        )
+    };
+    match system {
+        System::Linux if kind == DeviceKind::Camera => cameras_of(Path::new("/dev")),
+        System::Linux => {
+            let mut command = std::process::Command::new("pactl");
+            command
+                .args(["list", "short", "sources"])
+                .env("LC_ALL", "C");
+            pulse_sources(&listing(command, false))
+        }
+        System::Windows => {
+            let mut command = ffmpeg::command("ffmpeg");
+            command.args([
+                "-hide_banner",
+                "-list_devices",
+                "true",
+                "-f",
+                "dshow",
+                "-i",
+                "dummy",
+            ]);
+            dshow_devices(&listing(command, true), kind)
+        }
+        System::Mac => {
+            let mut command = ffmpeg::command("ffmpeg");
+            command.args(["-hide_banner", "-f", "avfoundation"]);
+            command.args(["-list_devices", "true", "-i", ""]);
+            avfoundation_devices(&listing(command, true), kind)
+        }
+    }
+}
+
+fn cameras_of(dev: &Path) -> Vec<Device> {
+    let mut found: Vec<Device> = std::fs::read_dir(dev)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| {
+            let file = entry.file_name().into_string().ok()?;
+            file.strip_prefix("video")?.parse::<u32>().ok()?;
+            let label = format!("/sys/class/video4linux/{file}/name");
+            let id = entry.path().to_string_lossy().into_owned();
+            let name =
+                std::fs::read_to_string(label).map_or_else(|_| id.clone(), |n| n.trim().to_owned());
+            Some(Device { id, name })
+        })
+        .collect();
+    found.sort_by(|a, b| a.id.len().cmp(&b.id.len()).then_with(|| a.id.cmp(&b.id)));
+    found
+}
+
+fn pulse_sources(text: &str) -> Vec<Device> {
+    text.lines()
+        .filter_map(|line| line.split('\t').nth(1))
+        .map(|id| Device {
+            id: id.to_owned(),
+            name: id.to_owned(),
+        })
+        .collect()
+}
+
+/// Both the lines that end in `(video)` and the older titled sections.
+fn dshow_devices(text: &str, kind: DeviceKind) -> Vec<Device> {
+    let mut section = None;
+    let mut found = Vec::new();
+    for line in text.lines() {
+        if line.contains("DirectShow video devices") {
+            section = Some(DeviceKind::Camera);
+        } else if line.contains("DirectShow audio devices") {
+            section = Some(DeviceKind::Sound);
+        }
+        if line.contains("Alternative name") {
+            continue;
+        }
+        let mut quoted = line.split('"');
+        let (Some(_), Some(name), Some(after)) = (quoted.next(), quoted.next(), quoted.next())
+        else {
+            continue;
+        };
+        let this = if after.contains("(video)") {
+            Some(DeviceKind::Camera)
+        } else if after.contains("(audio)") {
+            Some(DeviceKind::Sound)
+        } else {
+            section
+        };
+        if this == Some(kind) {
+            found.push(Device {
+                id: name.to_owned(),
+                name: name.to_owned(),
+            });
+        }
+    }
+    found
+}
+
+fn avfoundation_devices(text: &str, kind: DeviceKind) -> Vec<Device> {
+    let mut section = None;
+    let mut found = Vec::new();
+    for line in text.lines() {
+        if line.contains("AVFoundation video devices") {
+            section = Some(DeviceKind::Camera);
+        } else if line.contains("AVFoundation audio devices") {
+            section = Some(DeviceKind::Sound);
+        } else if section == Some(kind) {
+            // `[AVFoundation indev @ 0x1] [0] FaceTime HD Camera`
+            let entry = line
+                .rsplit_once("] [")
+                .and_then(|(_, rest)| rest.split_once("] "));
+            if let Some((id, name)) = entry {
+                found.push(Device {
+                    id: id.to_owned(),
+                    name: name.to_owned(),
+                });
+            }
+        }
+    }
+    found
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -712,5 +855,28 @@ mod tests {
             stats.read(line);
         }
         assert_eq!((stats.frames, stats.seconds, stats.dropped), (90, 3.0, 2));
+    }
+
+    #[test]
+    fn device_lists_are_read() {
+        let windows = "[dshow @ 1] DirectShow video devices\n[dshow @ 1]  \"Cam\"\n\
+            [dshow @ 1]     Alternative name \"@device_x\"\n[dshow @ 1] DirectShow audio devices\n\
+            [dshow @ 1]  \"Mic\"\n";
+        assert_eq!(dshow_devices(windows, DeviceKind::Camera)[0].id, "Cam");
+        assert_eq!(dshow_devices(windows, DeviceKind::Sound).len(), 1);
+        let newer = "[in#0 @ 1] \"Cam 2\" (video)\n[in#0 @ 1] \"Stereo Mix\" (audio)\n";
+        assert_eq!(dshow_devices(newer, DeviceKind::Sound)[0].id, "Stereo Mix");
+        let mac = "[AVFoundation indev @ 1] AVFoundation video devices:\n\
+            [AVFoundation indev @ 1] [0] FaceTime HD Camera\n\
+            [AVFoundation indev @ 1] AVFoundation audio devices:\n\
+            [AVFoundation indev @ 1] [1] BlackHole 2ch\n";
+        let sound = avfoundation_devices(mac, DeviceKind::Sound);
+        assert_eq!(
+            (sound[0].id.as_str(), sound[0].name.as_str()),
+            ("1", "BlackHole 2ch")
+        );
+        assert_eq!(avfoundation_devices(mac, DeviceKind::Camera).len(), 1);
+        let pulse = "0\talsa_output.monitor\tmodule\ts16le\tIDLE\n1\tmic\tmodule\n";
+        assert_eq!(pulse_sources(pulse)[1].id, "mic");
     }
 }

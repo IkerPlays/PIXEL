@@ -634,5 +634,7 @@
   "Draw a letter to see it here.": "文字を描くとここに表示されます。",
   "Dashes": "破線",
   "Dissolve with previous": "前のクリップとディゾルブ",
-  "Channels": "チャンネル"
+  "Channels": "チャンネル",
+  "Devices": "デバイス",
+  "No devices found": "デバイスが見つかりません"
 }

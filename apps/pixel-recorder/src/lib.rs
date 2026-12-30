@@ -1,7 +1,9 @@
 //! PIXEL Recorder: screen and camera recording. PIXEL Live shares its scenes.
 
 use pixel_core::{AppInfo, Error, Result};
-use pixel_media::capture::{self, Corner, Output, Session, Settings, System, Video};
+use pixel_media::capture::{
+    self, Corner, Device, DeviceKind, Output, Session, Settings, System, Video,
+};
 use pixel_media::{kind_of, MediaKind, IMAGE_EXTENSIONS};
 use pixel_project::Project;
 use pixel_renderer::Raster;
@@ -23,9 +25,37 @@ pub struct Scene {
     pub settings: Settings,
 }
 
+/// A menu of the devices this computer has; they are looked for when asked.
+fn pick_device(ui: &mut egui::Ui, shell: &Shell, kind: DeviceKind, device: &mut String) {
+    let Some(system) = System::current() else {
+        return;
+    };
+    let id = egui::Id::unique(("devices", kind == DeviceKind::Camera));
+    let menu = ui.menu_button(shell.t("Devices"), |ui| {
+        let found: Vec<Device> = ui.data_mut(|d| {
+            d.get_temp_mut_or_insert_with(id, || capture::devices(system, kind))
+                .clone()
+        });
+        if found.is_empty() {
+            ui.weak(shell.t("No devices found"));
+        }
+        for one in found {
+            if ui.selectable_label(*device == one.id, one.name).clicked() {
+                *device = one.id;
+                ui.close();
+            }
+        }
+    });
+    // Looked for again each time the menu is opened.
+    if menu.response.clicked() {
+        ui.data_mut(|d| d.remove::<Vec<Device>>(id));
+    }
+}
+
 /// The name of a sound device and how loud it is recorded.
 fn device_ui(ui: &mut egui::Ui, shell: &Shell, device: &mut String, volume: &mut u32) {
     ui.add(egui::TextEdit::singleline(device).desired_width(f32::INFINITY));
+    pick_device(ui, shell, DeviceKind::Sound, device);
     ui.horizontal(|ui| {
         ui.label(shell.t("Volume"));
         ui.add(egui::DragValue::new(volume).range(0..=200).suffix("%"));
@@ -134,6 +164,7 @@ impl Scenes {
             }
             Video::Camera(name) => {
                 ui.add(egui::TextEdit::singleline(name).desired_width(f32::INFINITY));
+                pick_device(ui, shell, DeviceKind::Camera, name);
             }
             _ => {}
         }

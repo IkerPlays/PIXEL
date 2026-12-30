@@ -634,5 +634,7 @@
   "Draw a letter to see it here.": "Нарисуйте букву, чтобы увидеть её здесь.",
   "Dashes": "Штрихи",
   "Dissolve with previous": "Наплыв с предыдущим",
-  "Channels": "Каналы"
+  "Channels": "Каналы",
+  "Devices": "Устройства",
+  "No devices found": "Устройства не найдены"
 }

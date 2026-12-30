@@ -634,5 +634,7 @@
   "Draw a letter to see it here.": "画一个字母即可在此预览。",
   "Dashes": "虚线",
   "Dissolve with previous": "与前一段叠化",
-  "Channels": "通道"
+  "Channels": "通道",
+  "Devices": "设备",
+  "No devices found": "未找到设备"
 }

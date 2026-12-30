@@ -634,5 +634,7 @@
   "Draw a letter to see it here.": "Dibuja una letra para verla aquí.",
   "Dashes": "Guiones",
   "Dissolve with previous": "Encadenar con el anterior",
-  "Channels": "Canales"
+  "Channels": "Canales",
+  "Devices": "Dispositivos",
+  "No devices found": "No se han encontrado dispositivos"
 }

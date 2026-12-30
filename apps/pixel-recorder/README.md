@@ -9,9 +9,8 @@ Needs FFmpeg installed. Works on Linux (X11; Wayland shows only X11 windows), Wi
 macOS (allow screen recording in System Settings). Not on Android or iOS. Only Linux is
 tested so far.
 
-Device names are typed by hand; list them with
-`ffmpeg -list_devices true -f dshow -i dummy` (Windows) or
-`ffmpeg -f avfoundation -list_devices true -i ""` (macOS).
+Cameras and sound devices are picked from the "Devices" menu, or typed. On Linux the list of
+sound sources needs `pactl`. Listing on Windows and macOS has not been tried on a real machine.
 
 Limits compared with OBS Studio: one video source and one overlay per scene, scenes cannot
 be switched while recording, a preview of only two pictures a second, only basic picture filters and no configurable hotkeys, and the mixer is just a volume per source, set before starting. The

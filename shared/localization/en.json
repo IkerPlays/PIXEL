@@ -634,5 +634,7 @@
   "Draw a letter to see it here.": "Draw a letter to see it here.",
   "Dashes": "Dashes",
   "Dissolve with previous": "Dissolve with previous",
-  "Channels": "Channels"
+  "Channels": "Channels",
+  "Devices": "Devices",
+  "No devices found": "No devices found"
 }
