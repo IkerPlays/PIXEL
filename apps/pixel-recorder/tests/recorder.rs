@@ -71,3 +71,16 @@ fn a_recording_is_a_playable_video() {
     assert!(probe.duration > 1.0, "{}", probe.duration);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_countdown_delays_the_recording() {
+    if pixel_media::capture::System::current().is_none() {
+        return;
+    }
+    let mut app = App::default();
+    app.countdown = 5;
+    app.record_soon(std::path::Path::new("never-written"))
+        .unwrap();
+    assert!(app.monitor.session.is_none());
+    assert_eq!(app.waiting(), Some(5));
+}

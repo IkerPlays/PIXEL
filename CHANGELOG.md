@@ -19,6 +19,7 @@
 - Inspector: remove metadata from WebP pictures too.
 - Recorder and Live: record the computer's sound along with the microphone, each with
   its volume.
+- Recorder: countdown before recording, and F9 to start and stop.
 - CAD: import lines, circles, arcs and polylines from DXF.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

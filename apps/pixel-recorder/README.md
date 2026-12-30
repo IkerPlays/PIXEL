@@ -1,7 +1,8 @@
 # PIXEL Recorder
 
 Record the screen, a region, a camera or a test pattern, with the microphone and the computer's own sound mixed, each with its volume, and a picture overlay,
-to MKV or MP4. Scenes keep source setups.
+to MKV or MP4. Scenes keep source setups. A countdown can delay the start, and `F9`
+starts or stops while the window has the focus.
 
 Needs FFmpeg installed. Works on Linux (X11; Wayland shows only X11 windows), Windows and
 macOS (allow screen recording in System Settings). Not on Android or iOS. Only Linux is

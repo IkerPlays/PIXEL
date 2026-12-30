@@ -333,6 +333,10 @@ pub struct App {
     saved: Scenes,
     pub monitor: Monitor,
     recording: Option<PathBuf>,
+    /// Seconds to wait before recording starts.
+    pub countdown: u32,
+    /// A recording that is waiting for its countdown.
+    pending: Option<(std::time::Instant, PathBuf)>,
     project_path: Option<PathBuf>,
 }
 
@@ -378,6 +382,32 @@ impl App {
         Ok(())
     }
 
+    /// Records into `path`, after the countdown if there is one.
+    pub fn record_soon(&mut self, path: &Path) -> Result<()> {
+        if self.countdown == 0 {
+            return self.record(path);
+        }
+        self.pending = Some((std::time::Instant::now(), path.to_path_buf()));
+        Ok(())
+    }
+
+    /// Seconds left of the countdown, when one is running.
+    pub fn waiting(&self) -> Option<u64> {
+        let (since, _) = self.pending.as_ref()?;
+        let left = std::time::Duration::from_secs(u64::from(self.countdown))
+            .saturating_sub(since.elapsed());
+        Some(left.as_secs_f64().ceil() as u64)
+    }
+
+    /// What the F9 key does: stop, give up on a countdown, or ask where to record.
+    fn toggle(&mut self, shell: &mut Shell) {
+        if let Some(session) = &mut self.monitor.session {
+            session.stop();
+        } else if self.pending.take().is_none() && System::current().is_some() {
+            shell.save("record", "Record…", "recording.mkv", &["mkv", "mp4"]);
+        }
+    }
+
     fn save(&mut self, shell: &mut Shell, ask: bool) {
         match self.project_path.clone() {
             Some(path) if !ask => {
@@ -394,6 +424,13 @@ impl App {
                 ui.visuals().warn_fg_color,
                 shell.t("Screen capture is not available on this system."),
             );
+            return;
+        }
+        if let Some(left) = self.waiting() {
+            ui.label(egui::RichText::new(left.to_string()).size(48.0));
+            if ui.button(shell.t("Cancel")).clicked() {
+                self.pending = None;
+            }
             return;
         }
         match &mut self.monitor.session {
@@ -414,6 +451,13 @@ impl App {
                     }
                 }
                 ui.separator();
+                ui.label(shell.t("Countdown"));
+                ui.horizontal(|ui| {
+                    for seconds in [0, 3, 5, 10] {
+                        ui.selectable_value(&mut self.countdown, seconds, format!("{seconds} s"));
+                    }
+                });
+                ui.weak("F9");
                 self.scenes.quality_ui(ui, shell);
             }
         }
@@ -447,7 +491,7 @@ impl PixelApp for App {
             return self.controls(ui, shell);
         }
         // Sources cannot change under a running capture.
-        let free = self.monitor.session.is_none();
+        let free = self.monitor.session.is_none() && self.pending.is_none();
         ui.add_enabled_ui(free, |ui| {
             if self.scenes.ui(ui, shell) {
                 shell.open("overlay", "Choose picture…", IMAGE_EXTENSIONS);
@@ -490,6 +534,18 @@ impl PixelApp for App {
             }
             shell.report(result, "Recording saved");
         }
+        if shell.shortcut(ctx, "record.toggle", "F9") {
+            self.toggle(shell);
+        }
+        if self.waiting() == Some(0) {
+            if let Some((_, path)) = self.pending.take() {
+                if let Err(e) = self.record(&path) {
+                    shell.error(e);
+                }
+            }
+        } else if self.pending.is_some() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        }
         if shell.shortcut(ctx, "file.save", "Ctrl+S") {
             self.save(shell, false);
         }
@@ -521,7 +577,7 @@ impl PixelApp for App {
                 self.scenes.current_mut().overlay = path.to_string_lossy().into_owned();
             }
             "record" => {
-                if let Err(e) = self.record(&path) {
+                if let Err(e) = self.record_soon(&path) {
                     shell.error(e);
                 }
             }
