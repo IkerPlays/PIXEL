@@ -3,7 +3,9 @@
 use pixel_core::{unique_path, write_atomic, Error, Result};
 use pixel_media::{kind_of, MediaKind};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
+use std::fs::File;
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
 const INDEX: &str = ".pixel-assets.json";
@@ -182,6 +184,51 @@ impl Library {
         let key = self.key(path);
         self.rekey(&key, None);
         self.save()
+    }
+}
+
+/// The files among `items` whose content is also in another of them.
+pub fn duplicates(items: &[Item]) -> HashSet<PathBuf> {
+    let mut sizes: BTreeMap<u64, Vec<&Path>> = BTreeMap::new();
+    for item in items.iter().filter(|i| !i.folder && i.size > 0) {
+        sizes.entry(item.size).or_default().push(&item.path);
+    }
+    let mut found = HashSet::new();
+    for paths in sizes.into_values().filter(|p| p.len() > 1) {
+        // One file of each different content, against which the rest are compared.
+        let mut firsts: Vec<&Path> = Vec::new();
+        for path in paths {
+            match firsts.iter().find(|first| same_content(first, path)) {
+                Some(first) => {
+                    found.insert(first.to_path_buf());
+                    found.insert(path.to_path_buf());
+                }
+                None => firsts.push(path),
+            }
+        }
+    }
+    found
+}
+
+/// Compares two files piece by piece; a file that cannot be read matches nothing.
+fn same_content(a: &Path, b: &Path) -> bool {
+    let (Ok(a), Ok(b)) = (File::open(a), File::open(b)) else {
+        return false;
+    };
+    let (mut a, mut b) = (BufReader::new(a), BufReader::new(b));
+    loop {
+        let (Ok(left), Ok(right)) = (a.fill_buf(), b.fill_buf()) else {
+            return false;
+        };
+        let length = left.len().min(right.len());
+        if length == 0 {
+            return left.len() == right.len();
+        }
+        if left[..length] != right[..length] {
+            return false;
+        }
+        a.consume(length);
+        b.consume(length);
     }
 }
 

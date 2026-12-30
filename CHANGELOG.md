@@ -14,6 +14,7 @@
 - 3D: repeat a mesh in a row along an axis.
 - Photo: Auto picks exposure and contrast.
 - Font: kerning pairs, kept in the exported TTF.
+- Assets: find repeated files.
 - CAD: import lines, circles, arcs and polylines from DXF.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

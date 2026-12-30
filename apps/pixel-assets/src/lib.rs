@@ -11,7 +11,7 @@ use pixel_renderer::Raster;
 use pixel_ui::icons::{icon_button, Icon};
 use pixel_ui::jobs::Job;
 use pixel_ui::{widgets, Dock, PanelSpec, PixelApp, Shell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub const ICON: &[u8] = include_bytes!("../../../shared/icons/pixel-assets.png");
@@ -32,6 +32,8 @@ pub enum Filter {
     Kind(MediaKind),
     Favorites,
     Tag(String),
+    /// Files whose content is in the library more than once.
+    Duplicates,
 }
 
 /// The order of what is shown. Folders always come first.
@@ -68,6 +70,9 @@ pub struct App {
     confirm_delete: Option<PathBuf>,
     thumbs: HashMap<PathBuf, Thumb>,
     preview: Option<(Job<Result<audio::AudioBuffer>>, PathBuf)>,
+    /// The files that have a twin, from the last search for them.
+    duplicates: HashSet<PathBuf>,
+    searching: Option<Job<HashSet<PathBuf>>>,
     playing: Option<(Transport, f64)>,
 }
 
@@ -94,6 +99,8 @@ impl App {
             confirm_delete: None,
             thumbs: HashMap::new(),
             preview: None,
+            duplicates: HashSet::new(),
+            searching: None,
             playing: None,
         }
     }
@@ -118,6 +125,7 @@ impl App {
                     Filter::Kind(k) => !item.folder && item.kind == *k,
                     Filter::Favorites => meta.favorite,
                     Filter::Tag(t) => meta.tags.contains(t),
+                    Filter::Duplicates => self.duplicates.contains(&item.path),
                 };
                 let matches_query = query.is_empty()
                     || item.name.to_lowercase().contains(&query)
@@ -130,7 +138,13 @@ impl App {
                 .path
                 .extension()
                 .map(|e| e.to_string_lossy().to_lowercase());
-            let group = match self.sort {
+            // Twins stay side by side.
+            let sort = if self.filter == Filter::Duplicates {
+                Sort::Size
+            } else {
+                self.sort
+            };
+            let group = match sort {
                 Sort::Name => (0, None),
                 Sort::Size => (u64::MAX - item.size, None),
                 Sort::Type => (0, kind),
@@ -138,6 +152,17 @@ impl App {
             (!item.folder, group, item.name.to_lowercase())
         });
         items
+    }
+
+    /// Looks for repeated files in the background and shows them.
+    pub fn find_duplicates(&mut self) {
+        self.filter = Filter::Duplicates;
+        let items = self.library.list(&self.library.root, true);
+        self.searching = Some(Job::spawn(move || library::duplicates(&items)));
+    }
+
+    pub fn searching(&self) -> bool {
+        self.searching.is_some()
     }
 
     pub fn select(&mut self, path: &Path) {
@@ -365,6 +390,7 @@ impl App {
             (Filter::Kind(MediaKind::Video), shell.t("Video")),
             (Filter::Kind(MediaKind::Project), shell.t("Projects")),
             (Filter::Favorites, shell.t("Favorites")),
+            (Filter::Duplicates, shell.t("Duplicates")),
         ];
         choices.extend(
             self.library
@@ -379,7 +405,11 @@ impl App {
                 ui.spacing().interact_size.y,
             ));
             if ui.add(button).clicked() {
-                self.filter = filter;
+                if filter == Filter::Duplicates {
+                    self.find_duplicates();
+                } else {
+                    self.filter = filter;
+                }
             }
         }
     }
@@ -480,6 +510,13 @@ impl PixelApp for App {
     }
 
     fn update(&mut self, ctx: &egui::Context, shell: &mut Shell) {
+        if let Some(found) = self.searching.as_ref().and_then(Job::poll) {
+            self.searching = None;
+            self.duplicates = found.unwrap_or_default();
+        }
+        if self.searching.is_some() {
+            ctx.request_repaint();
+        }
         self.poll_audio(ctx, shell);
         self.dialogs(ctx, shell);
     }

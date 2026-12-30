@@ -29,6 +29,29 @@ fn import_browse_and_filter() {
 }
 
 #[test]
+fn repeated_files_are_found_by_content() {
+    let dir = std::env::temp_dir().join(format!("pixel-assets-dup-{}", std::process::id()));
+    let library = dir.join("library");
+    std::fs::create_dir_all(library.join("sub")).unwrap();
+    std::fs::write(library.join("a.bin"), b"same").unwrap();
+    std::fs::write(library.join("sub/b.bin"), b"same").unwrap();
+    std::fs::write(library.join("c.bin"), b"diff").unwrap();
+    std::fs::write(library.join("d.bin"), b"longer").unwrap();
+    let mut h = Harness::new(App::at(library), 1280.0, 800.0);
+    h.host.app.find_duplicates();
+    for _ in 0..200 {
+        h.frame(Vec::new());
+        if !h.host.app.searching() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let names: Vec<String> = h.host.app.visible().into_iter().map(|i| i.name).collect();
+    assert_eq!(names, ["a.bin", "b.bin"]);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn sorting_keeps_folders_first() {
     let dir = std::env::temp_dir().join(format!("pixel-assets-sort-{}", std::process::id()));
     let library = dir.join("library");
