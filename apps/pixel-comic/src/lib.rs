@@ -223,6 +223,7 @@ impl App {
                     jpeg: pixel_media::images::encode_jpeg(&self.render(i), 90)?,
                     pixels: (WIDTH, HEIGHT),
                     points: (480.0, 720.0),
+                    text: Vec::new(),
                 })
             })
             .collect::<Result<Vec<_>>>()?;

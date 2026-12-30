@@ -156,6 +156,7 @@ impl App {
                     jpeg: pixel_media::images::encode_jpeg(&self.render(i), 90)?,
                     pixels: (deck::WIDTH, deck::HEIGHT),
                     points: (960.0, 540.0),
+                    text: Vec::new(),
                 })
             })
             .collect::<Result<Vec<_>>>()?;

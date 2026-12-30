@@ -1,5 +1,6 @@
 //! Pages with frames, and how text runs through them.
 
+use pixel_media::pdf;
 use pixel_renderer::compose::{fill, line, place, wrap};
 use pixel_renderer::{text_width, Raster};
 use serde::{Deserialize, Serialize};
@@ -213,6 +214,25 @@ pub fn flow(publication: &Publication) -> Flow {
         }
     }
     out
+}
+
+/// The text of one page where it is drawn, for the PDF.
+pub fn text_lines(publication: &Publication, index: usize, flow: &Flow) -> Vec<pdf::Line> {
+    let (_, height) = publication.paper.points();
+    let Some(page) = publication.pages.get(index) else {
+        return Vec::new();
+    };
+    (0..page.frames.len())
+        .filter_map(|i| flow.lines.get(&(index, i)))
+        .flatten()
+        .map(|set| pdf::Line {
+            text: set.text.clone(),
+            x: set.x,
+            y: height - set.y - set.size * 0.95,
+            size: set.size,
+            width: text_width(&set.text, set.size * 10.0) as f32 / 10.0,
+        })
+        .collect()
 }
 
 /// One page at `scale` pixels per point.

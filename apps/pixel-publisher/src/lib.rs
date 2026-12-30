@@ -201,6 +201,7 @@ impl App {
                     jpeg: pixel_media::images::encode_jpeg(&image, 90)?,
                     pixels: (image.width, image.height),
                     points,
+                    text: layout::text_lines(&self.publication, i, &flow),
                 })
             })
             .collect::<Result<Vec<_>>>()?;
