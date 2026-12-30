@@ -2,7 +2,7 @@
 //! PIXEL Audio and PIXEL Video are built on it.
 
 use crate::playback::Transport;
-use crate::timeline::{Source, Timeline};
+use crate::timeline::{Source, Timeline, Track, TrackKind};
 
 const UNDO_LIMIT: usize = 100;
 
@@ -183,6 +183,76 @@ impl Session {
         }
     }
 
+    /// The video clip that ends where the selected one begins.
+    pub fn before_selected(&self) -> Option<(usize, usize)> {
+        let (track, clip) = self.selected?;
+        let start = self.timeline.tracks.get(track)?.clips.get(clip)?.start;
+        let videos = self.timeline.tracks.iter().enumerate();
+        videos
+            .filter(|(_, t)| t.kind == TrackKind::Video)
+            .flat_map(|(t, track)| track.clips.iter().enumerate().map(move |c| (t, c)))
+            .find(|(_, (_, c))| (c.end() - start).abs() < 0.05)
+            .map(|(t, (c, _))| (t, c))
+    }
+
+    /// Cross dissolve: the selected video clip starts `seconds` earlier, over
+    /// the one before it, and the later video clips move along.
+    pub fn dissolve(&mut self, seconds: f64) {
+        let (Some((track, clip)), Some((from_track, from))) =
+            (self.selected, self.before_selected())
+        else {
+            return;
+        };
+        self.edit(|s| {
+            let mut incoming = s.timeline.tracks[track].clips[clip];
+            let outgoing = s.timeline.tracks[from_track].clips[from];
+            let overlap = seconds
+                .min(incoming.length() / 2.0)
+                .min(outgoing.length() / 2.0);
+            let old = incoming.start;
+            let videos = s.timeline.tracks.iter_mut();
+            // Titles stay where they are.
+            for t in videos.filter(|t| t.kind == TrackKind::Video && !t.name.starts_with("Titles"))
+            {
+                for c in t.clips.iter_mut().filter(|c| c.start >= old - 0.001) {
+                    c.start -= overlap;
+                }
+            }
+            incoming.start = old - overlap;
+            // Later tracks cover earlier ones, so whichever is on top fades.
+            if from_track > track {
+                s.timeline.tracks[from_track].clips[from].fade_out = overlap;
+                s.timeline.tracks[track].clips[clip] = incoming;
+                return;
+            }
+            incoming.fade_in = overlap;
+            s.timeline.tracks[track].clips.remove(clip);
+            let above = from_track + 1;
+            let free = s.timeline.tracks.get(above).is_some_and(|t| {
+                t.kind == TrackKind::Video
+                    && !t.name.starts_with("Titles")
+                    && t.clips
+                        .iter()
+                        .all(|c| c.end() <= incoming.start || c.start >= incoming.end())
+            });
+            if !free {
+                let n = 1 + s
+                    .timeline
+                    .tracks
+                    .iter()
+                    .filter(|t| t.name.starts_with("Video"))
+                    .count();
+                let new = Track::new(format!("Video {n}"), TrackKind::Video);
+                s.timeline.tracks.insert(above, new);
+                if s.track >= above {
+                    s.track += 1;
+                }
+            }
+            s.timeline.tracks[above].clips.push(incoming);
+            s.selected = Some((above, s.timeline.tracks[above].clips.len() - 1));
+        });
+    }
+
     pub fn duplicate(&mut self) {
         if let Some((track, clip)) = self.selected {
             self.edit(|s| {
@@ -196,5 +266,37 @@ impl Session {
                 }
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_dissolve_overlaps_two_clips_and_moves_the_rest() {
+        let mut timeline = Timeline::default();
+        timeline
+            .tracks
+            .push(Track::new("Video 1", TrackKind::Video));
+        for source in 0..3 {
+            timeline.append(0, source, 4.0);
+        }
+        let mut s = Session::new(timeline);
+        s.selected = Some((0, 1));
+        s.dissolve(1.0);
+        assert_eq!(s.timeline.tracks.len(), 2);
+        let incoming = s.timeline.tracks[1].clips[0];
+        assert_eq!((incoming.start, incoming.fade_in), (3.0, 1.0));
+        assert_eq!(s.timeline.tracks[0].clips[1].start, 7.0);
+        // The next one goes back under it, so the upper clip fades out.
+        s.selected = Some((0, 1));
+        s.dissolve(1.0);
+        assert_eq!(s.timeline.tracks[0].clips[1].start, 6.0);
+        assert_eq!(s.timeline.tracks[1].clips[0].fade_out, 1.0);
+        assert_eq!(s.timeline.duration(), 10.0);
+        s.undo();
+        s.undo();
+        assert_eq!(s.timeline.duration(), 12.0);
     }
 }

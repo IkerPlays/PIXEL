@@ -43,6 +43,7 @@
 - Phones: the Notes toolbar no longer covers the text, and the Texture tabs keep a margin.
 - Vector: dashed outlines.
 - UI: centre components and change their order.
+- Video: cross dissolve between two clips.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

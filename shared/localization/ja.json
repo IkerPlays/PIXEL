@@ -632,5 +632,6 @@
   "that file is already in the project; choose another name": "そのファイルはすでにプロジェクトにあります。別の名前を選んでください",
   "Selection": "選択範囲",
   "Draw a letter to see it here.": "文字を描くとここに表示されます。",
-  "Dashes": "破線"
+  "Dashes": "破線",
+  "Dissolve with previous": "前のクリップとディゾルブ"
 }

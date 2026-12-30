@@ -632,5 +632,6 @@
   "that file is already in the project; choose another name": "该文件已在项目中，请换一个名称",
   "Selection": "选区",
   "Draw a letter to see it here.": "画一个字母即可在此预览。",
-  "Dashes": "虚线"
+  "Dashes": "虚线",
+  "Dissolve with previous": "与前一段叠化"
 }

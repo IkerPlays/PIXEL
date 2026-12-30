@@ -96,3 +96,50 @@ fn import_edit_and_export() {
     assert_eq!(other.host.app.timeline, h.host.app.timeline);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_dissolve_mixes_both_pictures_in_the_exported_video() {
+    if !ffmpeg::available() {
+        eprintln!("FFmpeg is not installed: skipped");
+        return;
+    }
+    let dir = std::env::temp_dir().join(format!("pixel-dissolve-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut h = Harness::new(App::default(), 1280.0, 800.0);
+    for (name, color) in [
+        ("red.png", [255, 0, 0, 255]),
+        ("blue.png", [0, 0, 255, 255]),
+    ] {
+        let image = pixel_renderer::Raster::filled(64, 36, color);
+        pixel_media::images::save_png(&image, &dir.join(name)).unwrap();
+        h.host.app.file_dropped(dir.join(name), &mut h.host.shell);
+        wait(&mut h);
+    }
+    let app = &mut h.host.app;
+    app.selected = Some((0, 1));
+    app.dissolve(2.0);
+    app.settings.width = 160;
+    app.settings.height = 90;
+    let start = app.timeline.tracks[1].clips[0].start;
+    app.file_chosen("export", dir.join("out"), &mut h.host.shell);
+    wait(&mut h);
+    let frame = dir.join("frame.png");
+    ffmpeg::run_job(&[
+        "-ss".into(),
+        format!("{:.2}", start + 1.0).into(),
+        "-i".into(),
+        dir.join("out.mp4").into_os_string(),
+        "-frames:v".into(),
+        "1".into(),
+        frame.clone().into_os_string(),
+    ])
+    .unwrap();
+    let pixel = pixel_media::images::load(&frame).unwrap();
+    let middle = (45 * 160 + 80) * 4;
+    let [red, blue] = [pixel.pixels[middle], pixel.pixels[middle + 2]];
+    assert!(
+        (80..180).contains(&red) && (80..180).contains(&blue),
+        "{red} {blue}"
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}

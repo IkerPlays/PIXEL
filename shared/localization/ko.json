@@ -632,5 +632,6 @@
   "that file is already in the project; choose another name": "이미 프로젝트에 있는 파일입니다. 다른 이름을 선택하세요",
   "Selection": "선택 영역",
   "Draw a letter to see it here.": "글자를 그리면 여기에 보입니다.",
-  "Dashes": "점선"
+  "Dashes": "점선",
+  "Dissolve with previous": "이전 클립과 디졸브"
 }

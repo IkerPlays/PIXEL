@@ -11,6 +11,8 @@ Titles over the picture, brightness, contrast and saturation per clip, clip volu
 normalize, and track balance. Clip speed from a quarter to four times (the pitch of the
 sound follows it).
 
-Not yet available: transitions between clips (there are fades), and effects.
+"Dissolve with previous" cross-fades the chosen clip with the one before it.
+
+Not yet available: other transitions (wipes, slides), and effects.
 
 Run with `cargo run --release -p pixel-video`.

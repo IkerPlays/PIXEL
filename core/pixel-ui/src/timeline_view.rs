@@ -81,6 +81,11 @@ impl TimelineView {
         let before = session.timeline.clone();
         let mut speed = None;
         let mut close_gap = false;
+        let mut dissolve = false;
+        let joins = session.before_selected().is_some()
+            && session.selected.is_some_and(|(t, _)| {
+                session.timeline.tracks.get(t).map(|t| t.kind) == Some(TrackKind::Video)
+            });
         let clip = session
             .selected
             .and_then(|(t, c)| session.timeline.tracks.get_mut(t)?.clips.get_mut(c));
@@ -151,6 +156,9 @@ impl TimelineView {
                 }
             }
             close_gap = ui.button(shell.t("Delete and close gap")).clicked();
+            if joins {
+                dissolve = ui.button(shell.t("Dissolve with previous")).clicked();
+            }
             let longest = clip.length().min(10.0) as f32;
             for (label, value) in [
                 ("Fade in", &mut clip.fade_in),
@@ -172,6 +180,10 @@ impl TimelineView {
         }
         if close_gap {
             session.ripple_delete();
+            return;
+        }
+        if dissolve {
+            session.dissolve(1.0);
             return;
         }
         // Applied to the whole track, so that the following clips move along.
