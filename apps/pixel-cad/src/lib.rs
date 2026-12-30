@@ -122,6 +122,19 @@ impl App {
         }
     }
 
+    /// Adds a copy of the chosen shape a little to the side and chooses it.
+    pub fn duplicate(&mut self) {
+        let Some(&entity) = self.selected.and_then(|i| self.drawing.entities.get(i)) else {
+            return;
+        };
+        let by = if self.grid > 0.0 { self.grid } else { 5.0 };
+        self.drawing.entities.push(Entity {
+            shape: entity.shape.moved([by, -by]),
+            ..entity
+        });
+        self.selected = Some(self.drawing.entities.len() - 1);
+    }
+
     pub fn remove(&mut self) {
         if let Some(i) = self.selected.take() {
             if i < self.drawing.entities.len() {
@@ -348,8 +361,27 @@ impl App {
                 ui.selectable_value(&mut entity.layer, i, name);
             }
         });
-        if ui.button(shell.t("Delete")).clicked() {
-            self.remove();
+        let middle = entity.shape.middle();
+        ui.horizontal_wrapped(|ui| {
+            if ui.button(shell.t("Rotate")).clicked() {
+                entity.shape = entity.shape.turned(middle);
+            }
+            if ui.button(shell.t("Flip horizontal")).clicked() {
+                entity.shape = entity.shape.mirrored(middle, true);
+            }
+            if ui.button(shell.t("Flip vertical")).clicked() {
+                entity.shape = entity.shape.mirrored(middle, false);
+            }
+        });
+        let mut copy = false;
+        ui.horizontal_wrapped(|ui| {
+            copy = ui.button(shell.t("Duplicate")).clicked();
+            if ui.button(shell.t("Delete")).clicked() {
+                self.remove();
+            }
+        });
+        if copy {
+            self.duplicate();
         }
     }
 

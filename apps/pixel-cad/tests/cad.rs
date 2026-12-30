@@ -181,3 +181,44 @@ fn arcs_are_drawn_by_three_points_and_exported() {
     }
     assert_eq!(app.drawing.entities.len(), 1);
 }
+
+#[test]
+fn shapes_turn_mirror_and_duplicate() {
+    let ends = |s: Shape| {
+        let lines = s.segments();
+        let (first, last) = (lines[0].0, lines[lines.len() - 1].1);
+        [first, last].map(|p| [p[0].round(), p[1].round()])
+    };
+    let arc = Shape::Arc {
+        center: [0.0, 0.0],
+        radius: 10.0,
+        start: 0.0,
+        sweep: 90.0,
+    };
+    assert_eq!(ends(arc.turned([0.0, 0.0])), [[0.0, 10.0], [-10.0, 0.0]]);
+    assert_eq!(
+        ends(arc.mirrored([0.0, 0.0], true)),
+        [[0.0, 10.0], [-10.0, 0.0]]
+    );
+    assert_eq!(
+        ends(arc.mirrored([0.0, 0.0], false)),
+        [[0.0, -10.0], [10.0, 0.0]]
+    );
+    let line = Shape::Line {
+        a: [0.0, 0.0],
+        b: [4.0, 0.0],
+    };
+    assert_eq!(
+        line.turned(line.middle()),
+        Shape::Line {
+            a: [2.0, -2.0],
+            b: [2.0, 2.0]
+        }
+    );
+    let mut app = App::default();
+    app.add(line);
+    app.selected = Some(0);
+    app.duplicate();
+    assert_eq!(app.selected, Some(1));
+    assert_ne!(app.drawing.entities[1].shape, line);
+}

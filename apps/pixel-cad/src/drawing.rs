@@ -190,6 +190,64 @@ impl Shape {
         }
     }
 
+    /// The point a shape turns and mirrors around.
+    pub fn middle(&self) -> Point {
+        match *self {
+            Shape::Line { a, b } | Shape::Rect { a, b } | Shape::Dimension { a, b, .. } => {
+                [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]
+            }
+            Shape::Circle { center, .. } | Shape::Arc { center, .. } => center,
+        }
+    }
+
+    /// A quarter turn counter-clockwise around `about`.
+    pub fn turned(&self, about: Point) -> Shape {
+        let turn = |p: Point| [about[0] - (p[1] - about[1]), about[1] + (p[0] - about[0])];
+        let mut shape = *self;
+        match &mut shape {
+            Shape::Line { a, b } | Shape::Rect { a, b } | Shape::Dimension { a, b, .. } => {
+                (*a, *b) = (turn(*a), turn(*b));
+            }
+            Shape::Circle { center, .. } => *center = turn(*center),
+            Shape::Arc { center, start, .. } => {
+                *center = turn(*center);
+                *start = (*start + 90.0).rem_euclid(360.0);
+            }
+        }
+        shape
+    }
+
+    /// Its reflection through `about`: left to right, or top to bottom.
+    pub fn mirrored(&self, about: Point, left_to_right: bool) -> Shape {
+        let axis = usize::from(!left_to_right);
+        let flip = |mut p: Point| {
+            p[axis] = 2.0 * about[axis] - p[axis];
+            p
+        };
+        let mut shape = *self;
+        match &mut shape {
+            Shape::Line { a, b } | Shape::Rect { a, b } => (*a, *b) = (flip(*a), flip(*b)),
+            Shape::Dimension { a, b, offset } => {
+                (*a, *b) = (flip(*a), flip(*b));
+                *offset = -*offset;
+            }
+            Shape::Circle { center, .. } => *center = flip(*center),
+            Shape::Arc {
+                center,
+                start,
+                sweep,
+                ..
+            } => {
+                *center = flip(*center);
+                // The end becomes the start, as arcs always run the same way.
+                let end = *start + *sweep;
+                let base = if left_to_right { 180.0 } else { 0.0 };
+                *start = (base - end).rem_euclid(360.0);
+            }
+        }
+        shape
+    }
+
     pub fn moved(&self, by: Point) -> Shape {
         let m = |p: Point| [p[0] + by[0], p[1] + by[1]];
         match *self {
