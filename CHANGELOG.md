@@ -48,6 +48,7 @@
 - Comic: balloon text in the PDF can be searched and copied.
 - Comic: balloon tails are outlined like the rest of the balloon.
 - UI: text has the same size and weight in the app, the PNG and the HTML.
+- Slides: long titles and text get smaller instead of being cut, and negative chart values are drawn.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

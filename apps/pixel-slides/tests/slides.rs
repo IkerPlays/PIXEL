@@ -92,3 +92,26 @@ fn the_pdf_knows_where_the_text_is() {
     // Inside the page, the title above the text.
     assert!(text[0].y > text[1].y && text[1].y > 0.0 && text[0].y < 540.0);
 }
+
+#[test]
+fn long_text_shrinks_instead_of_losing_words() {
+    use pixel_slides::deck::{draw, Layout, Slide, Theme};
+    let title = "palabra ".repeat(12) + "final";
+    let body = (1..=14)
+        .map(|i| format!("- punto{i}\n"))
+        .collect::<String>();
+    for layout in [Layout::Title, Layout::Content] {
+        let slide = Slide {
+            layout,
+            title: title.clone(),
+            body: body.clone(),
+            ..Slide::default()
+        };
+        let (_, lines) = draw(&slide, Theme::Night, None, 1);
+        let seen: String = lines.iter().map(|l| format!("{} ", l.text)).collect();
+        assert!(seen.contains("final"), "{layout:?}: {seen}");
+        if layout == Layout::Content {
+            assert!(seen.contains("punto14"), "{seen}");
+        }
+    }
+}

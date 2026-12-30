@@ -146,6 +146,22 @@ pub fn columns(body: &str) -> [String; 2] {
     }
 }
 
+/// The size, from `size` down to `smallest`, at which `parts` of text, each
+/// with its own width, all fit in `height`.
+fn fit(parts: &[(&str, usize)], size: f32, smallest: f32, height: usize) -> f32 {
+    let mut size = size;
+    loop {
+        let lines: usize = parts
+            .iter()
+            .map(|(text, width)| wrap(text, size, *width).len())
+            .sum();
+        if size <= smallest || lines * ((size * 1.35) as usize) <= height {
+            return size;
+        }
+        size = (size * 0.92).max(smallest);
+    }
+}
+
 fn body_text(
     out: &mut Raster,
     body: &str,
@@ -155,19 +171,30 @@ fn body_text(
     seen: &mut Vec<pdf::Line>,
 ) {
     let mut y = 210;
+    // Long text gets smaller instead of losing its end.
+    let parts: Vec<_> = body
+        .lines()
+        .map(|line| match line.strip_prefix("- ") {
+            Some(rest) => (rest, width - 40),
+            None => (line, width),
+        })
+        .collect();
+    let size = fit(&parts, 36.0, 20.0, 690 - y);
     for line in body.lines() {
         let (content, bullet) = match line.strip_prefix("- ") {
             Some(rest) => (rest, true),
             None => (line, false),
         };
         let x = if bullet { left + 40 } else { left };
-        if bullet && y + 50 <= 690 {
-            fill(out, left as i64 + 6, y as i64 + 16, 12, 12, colors[3]);
+        if bullet && y + (size * 1.35) as usize <= 690 {
+            let dot = (size / 3.0) as i64;
+            let down = (size * 0.45) as i64;
+            fill(out, left as i64 + 6, y as i64 + down, dot, dot, colors[3]);
         }
         y = paragraph(
             out,
             content,
-            36.0,
+            size,
             x,
             y,
             width - (x - left),
@@ -184,20 +211,25 @@ fn chart(out: &mut Raster, body: &str, colors: [[u8; 3]; 4]) {
     if values.is_empty() {
         return;
     }
-    let top = values
-        .iter()
-        .map(|v| v.1.abs())
-        .fold(f32::MIN_POSITIVE, f32::max);
-    let (left, base, height) = (90, 620, 370.0);
+    let most = values.iter().map(|v| v.1).fold(0.0, f32::max);
+    let least = values.iter().map(|v| v.1).fold(0.0, f32::min);
+    let range = (most - least).max(f32::MIN_POSITIVE);
+    let left = 90;
+    // Numbers under the negative bars need room above the labels.
+    let floor = 620;
+    let deepest = if least < 0.0 { 585.0 } else { 620.0 };
+    let height = deepest - 250.0;
+    let base = (250.0 + most / range * height) as usize;
     let step = 1100 / values.len();
     for (i, (label, value)) in values.iter().enumerate() {
-        let bar = (value.max(0.0) / top * height) as usize;
+        let bar = (value.abs() / range * height) as usize;
+        let above = if *value < 0.0 { 0 } else { bar };
         let x = left + i * step + step / 6;
         let width = step * 2 / 3;
         fill(
             out,
             x as i64,
-            (base - bar) as i64,
+            (base - above) as i64,
             width as i64,
             bar as i64,
             colors[3],
@@ -212,15 +244,22 @@ fn chart(out: &mut Raster, body: &str, colors: [[u8; 3]; 4]) {
             &number,
             26.0,
             at as i64,
-            (base - bar) as i64 - 36,
+            if *value < 0.0 {
+                (base + bar) as i64 + 6
+            } else {
+                (base - bar) as i64 - 36
+            },
             colors[2],
         );
         let mut label = label.clone();
-        while !label.is_empty() && text_width(&label, 24.0) > step {
-            label.pop();
+        if text_width(&label, 24.0) > step {
+            while !label.is_empty() && text_width(&format!("{label}…"), 24.0) > step {
+                label.pop();
+            }
+            label.push('…');
         }
         let at = centre(&label, 24.0);
-        line(out, &label, 24.0, at as i64, base as i64 + 14, colors[2]);
+        line(out, &label, 24.0, at as i64, floor + 14, colors[2]);
     }
     fill(out, left as i64, base as i64, 1100, 3, colors[2]);
 }
@@ -251,10 +290,11 @@ pub fn draw(
         fill(&mut out, 0, y as i64, WIDTH as i64, 1, row);
     }
     if slide.layout == Layout::Title {
+        let size = fit(&[(&slide.title, 1100)], 76.0, 32.0, 300);
         let y = paragraph(
             &mut out,
             &slide.title,
-            76.0,
+            size,
             90,
             220,
             1100,
@@ -264,10 +304,12 @@ pub fn draw(
             &mut seen,
         );
         fill(&mut out, 560, y as i64 + 18, 160, 8, accent);
+        let parts: Vec<_> = slide.body.lines().map(|l| (l, 1100)).collect();
+        let size = fit(&parts, 34.0, 20.0, 690usize.saturating_sub(y + 54));
         paragraph(
             &mut out,
             &slide.body,
-            34.0,
+            size,
             90,
             y + 54,
             1100,
@@ -278,12 +320,16 @@ pub fn draw(
         );
         return (out, seen);
     }
+    // Up to two lines, between the top of the slide and the accent.
+    let size = fit(&[(&slide.title, 1100)], 52.0, 30.0, 110);
+    let lines = wrap(&slide.title, size, 1100).len();
+    let height = lines * (size * 1.35) as usize;
     paragraph(
         &mut out,
         &slide.title,
-        52.0,
+        size,
         90,
-        70,
+        150usize.saturating_sub(height).clamp(36, 70),
         1100,
         160,
         ink,
