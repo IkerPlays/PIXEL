@@ -67,3 +67,25 @@ fn pictures_layouts_projects_and_archives() {
         assert!(h.frame(Vec::new()) > 5);
     }
 }
+
+#[test]
+fn pages_are_duplicated_and_reordered() {
+    let mut app = App::default();
+    let total = app.pages.len();
+    let first = app.pages[0].clone();
+    app.go(0);
+    app.duplicate_page();
+    assert_eq!((app.pages.len(), app.page), (total + 1, 1));
+    assert_eq!(app.pages[1], first);
+    app.go(0);
+    app.add_page();
+    let new = app.pages[1].clone();
+    app.move_page(false);
+    assert_eq!(app.page, 0);
+    assert_eq!(app.pages[0], new);
+    app.move_page(false);
+    assert_eq!(app.page, 0);
+    app.go(usize::MAX);
+    app.move_page(true);
+    assert_eq!(app.page + 1, app.pages.len());
+}

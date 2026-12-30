@@ -110,6 +110,26 @@ impl App {
         self.go(self.page + 1);
     }
 
+    /// Puts a copy of the current page after it and opens the copy.
+    pub fn duplicate_page(&mut self) {
+        let page = self.publication.pages[self.page].clone();
+        self.publication.pages.insert(self.page + 1, page);
+        self.go(self.page + 1);
+    }
+
+    /// Moves the current page one place towards the start or the end.
+    pub fn move_page(&mut self, later: bool) {
+        let to = if later {
+            self.page + 1
+        } else {
+            self.page.wrapping_sub(1)
+        };
+        if to < self.publication.pages.len() {
+            self.publication.pages.swap(self.page, to);
+            self.go(to);
+        }
+    }
+
     pub fn remove_page(&mut self) {
         if self.publication.pages.len() > 1 {
             self.publication.pages.remove(self.page);
@@ -263,6 +283,15 @@ impl App {
             }
             if ui.button(shell.t("Delete")).clicked() {
                 self.remove_page();
+            }
+            if ui.button(shell.t("Duplicate")).clicked() {
+                self.duplicate_page();
+            }
+            if ui.button(shell.t("Earlier")).clicked() {
+                self.move_page(false);
+            }
+            if ui.button(shell.t("Later")).clicked() {
+                self.move_page(true);
             }
         });
         ui.horizontal_wrapped(|ui| {

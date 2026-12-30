@@ -2,6 +2,7 @@
 
 Comic pages with panels and balloons.
 
+- Pages can be duplicated and reordered.
 - Six panel layouts; move and resize any panel.
 - Pictures fill their panel, with zoom and position.
 - Speech, thought, shout and caption balloons; drag the dot to aim the tail.
