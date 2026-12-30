@@ -45,6 +45,7 @@
 - UI: centre components and change their order.
 - Video: cross dissolve between two clips.
 - Inspector: picture channels and bit depth, and the layers of Photoshop files.
+- Comic: balloon text in the PDF can be searched and copied.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

@@ -89,3 +89,14 @@ fn pages_are_duplicated_and_reordered() {
     app.move_page(true);
     assert_eq!(app.page + 1, app.pages.len());
 }
+
+#[test]
+fn balloon_words_can_be_searched_in_the_pdf() {
+    let mut app = App::default();
+    app.add_balloon(Kind::Speech, "Hola".into());
+    let pdf = app.export_pdf().unwrap();
+    // "Hola" as the invisible layer writes it.
+    assert!(String::from_utf8_lossy(&pdf)
+        .to_lowercase()
+        .contains("<486f6c61>"));
+}

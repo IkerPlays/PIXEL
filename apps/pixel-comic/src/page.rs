@@ -1,5 +1,6 @@
 //! Comic pages: panels with pictures and balloons with words.
 
+use pixel_media::pdf;
 use pixel_renderer::compose::{ellipse, fill, frame, line, place, polygon, wrap};
 use pixel_renderer::{text_width, Raster};
 use serde::{Deserialize, Serialize};
@@ -160,6 +161,14 @@ fn balloon(out: &mut Raster, balloon: &Balloon) {
     for shape in shapes(balloon, 0.0) {
         polygon(out, &shape, [255; 3]);
     }
+    let size = balloon.size.clamp(8.0, 120.0);
+    for (text, left, top) in set_text(balloon) {
+        line(out, &text, size, left as i64, top as i64, INK);
+    }
+}
+
+/// Each line of a balloon with where it starts, from the top left of the page.
+fn set_text(balloon: &Balloon) -> Vec<(String, f32, f32)> {
     let [x, y, w, h] = balloon.area;
     let size = balloon.size.clamp(8.0, 120.0);
     let inner = if balloon.kind == Kind::Caption {
@@ -169,12 +178,35 @@ fn balloon(out: &mut Raster, balloon: &Balloon) {
     };
     let lines = wrap(&balloon.text, size, inner.max(1.0) as usize);
     let step = size * 1.25;
-    let mut top = y + (h - step * lines.len() as f32) / 2.0;
-    for text in lines {
-        let left = x + (w - text_width(&text, size) as f32) / 2.0;
-        line(out, &text, size, left as i64, top as i64, INK);
-        top += step;
-    }
+    let top = y + (h - step * lines.len() as f32) / 2.0;
+    lines
+        .into_iter()
+        .enumerate()
+        .map(|(i, text)| {
+            let left = x + (w - text_width(&text, size) as f32) / 2.0;
+            (text, left, top + step * i as f32)
+        })
+        .collect()
+}
+
+/// The words of a page where they are drawn, for a PDF `points` tall.
+pub fn text_lines(page: &Page, points: f32) -> Vec<pdf::Line> {
+    let scale = points / HEIGHT as f32;
+    let balloons = page.balloons.iter();
+    balloons
+        .flat_map(|b| {
+            let size = b.size.clamp(8.0, 120.0);
+            set_text(b)
+                .into_iter()
+                .map(move |(text, left, top)| pdf::Line {
+                    x: left * scale,
+                    y: points - (top + size * 0.95) * scale,
+                    size: size * scale,
+                    width: text_width(&text, size) as f32 * scale,
+                    text,
+                })
+        })
+        .collect()
 }
 
 pub fn render(page: &Page, pictures: &BTreeMap<String, Raster>) -> Raster {
