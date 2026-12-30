@@ -92,3 +92,26 @@ fn pages_are_duplicated_and_reordered() {
     app.move_page(true);
     assert_eq!(app.page + 1, app.publication.pages.len());
 }
+
+#[test]
+fn carried_text_flows_at_the_width_of_the_next_frame() {
+    let mut book = template("Book");
+    let mut narrow = Frame::text([40.0, 40.0, 80.0, 40.0], "", 10.0);
+    let mut wide = Frame::text([40.0, 100.0, 300.0, 400.0], "", 10.0);
+    if let Content::Text { text, .. } = &mut narrow.content {
+        *text = "one two three four five six seven eight nine ten eleven twelve \
+                 thirteen fourteen fifteen sixteen seventeen\nlast"
+            .into();
+    }
+    if let Content::Text { continues, .. } = &mut wide.content {
+        *continues = true;
+    }
+    book.pages.truncate(1);
+    book.pages[0].frames = vec![narrow, wide];
+    let result = flow(&book);
+    let rest = &result.lines[&(0, 1)];
+    // The rest of the first paragraph on one wide line, then the second one.
+    assert_eq!(rest.len(), 2, "{rest:?}");
+    assert!(rest[0].text.ends_with("seventeen"));
+    assert_eq!(rest[1].text, "last");
+}

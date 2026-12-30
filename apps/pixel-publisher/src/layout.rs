@@ -171,17 +171,22 @@ pub fn flow(publication: &Publication) -> Flow {
         let step = size * 1.35;
         let rows = (h / step).floor().max(0.0) as usize;
         // Measured at ten times the size, for precision with whole pixels.
-        let mut lines = if source.is_empty() {
-            Vec::new()
-        } else {
-            wrap(&source, size * 10.0, (column * 10.0).max(1.0) as usize)
-        };
+        // Each line, and whether its paragraph ends with it.
+        let mut lines = Vec::new();
+        if !source.is_empty() {
+            for paragraph in source.split('\n') {
+                let width = (column * 10.0).max(1.0) as usize;
+                let set = wrap(paragraph, size * 10.0, width);
+                let last = set.len() - 1;
+                lines.extend(set.into_iter().enumerate().map(|(i, l)| (l, i == last)));
+            }
+        }
         let fits = lines.len().min(rows * columns);
         let rest = lines.split_off(fits);
         let set = lines
             .into_iter()
             .enumerate()
-            .map(|(i, text)| {
+            .map(|(i, (text, _))| {
                 let width = text_width(&text, size * 10.0) as f32 / 10.0;
                 let indent = match align {
                     Align::Left => 0.0,
@@ -198,8 +203,13 @@ pub fn flow(publication: &Publication) -> Flow {
             })
             .collect();
         out.lines.insert((*page, *number), set);
-        // A new line marks where a paragraph ended.
-        carried = rest.join("\n");
+        // What is left flows again, so only paragraph ends stay as new lines.
+        carried = String::new();
+        for (line, ends) in &rest {
+            carried.push_str(line);
+            carried.push(if *ends { '\n' } else { ' ' });
+        }
+        carried.pop();
         let goes_on = texts.get(index + 1).is_some_and(|(_, _, next)| {
             matches!(
                 next.content,
