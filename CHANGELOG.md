@@ -35,6 +35,7 @@
 - Engine: springs that throw the player high.
 - Photo: export every photo at once.
 - CAD: turn, mirror and duplicate shapes.
+- Code: move lines with Alt+Up and Alt+Down.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

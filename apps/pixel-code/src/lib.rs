@@ -272,6 +272,15 @@ impl App {
         Some(cursor)
     }
 
+    /// Moves the line at `cursor` one place up or down.
+    pub fn move_line(&mut self, cursor: usize, down: bool) -> Option<usize> {
+        let file = self.file_mut()?;
+        let (text, cursor) = edit::move_line(&file.text, cursor, down)?;
+        file.text = text;
+        file.changed = true;
+        Some(cursor)
+    }
+
     pub fn go_to_line(&mut self, line: usize) {
         if let Some(file) = self.file() {
             let start = edit::line_start(&file.text, line);
@@ -601,6 +610,10 @@ impl PixelApp for App {
             self.complete(at)
         } else if pressed(egui::Modifiers::COMMAND, egui::Key::D) {
             self.duplicate_line(at)
+        } else if pressed(egui::Modifiers::ALT, egui::Key::ArrowUp) {
+            self.move_line(at, false)
+        } else if pressed(egui::Modifiers::ALT, egui::Key::ArrowDown) {
+            self.move_line(at, true)
         } else {
             None
         };

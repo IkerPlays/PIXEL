@@ -109,6 +109,30 @@ pub fn completion(text: &str, cursor: usize) -> Option<String> {
     Some(word[typed.len()..].to_owned())
 }
 
+/// Swaps the line holding character `cursor` with the one above or below. The
+/// cursor goes with it. Nothing at the first or last line.
+pub fn move_line(text: &str, cursor: usize, down: bool) -> Option<(String, usize)> {
+    let number = text.chars().take(cursor).filter(|&c| c == '\n').count();
+    let mut lines: Vec<&str> = text.split('\n').collect();
+    let other = if down {
+        number + 1
+    } else {
+        number.checked_sub(1)?
+    };
+    // The empty text after a final line break is not a line to swap with.
+    if other >= lines.len() || (other + 1 == lines.len() && lines[other].is_empty()) {
+        return None;
+    }
+    let passed = lines[other].chars().count() + 1;
+    lines.swap(number, other);
+    let cursor = if down {
+        cursor + passed
+    } else {
+        cursor - passed
+    };
+    Some((lines.join("\n"), cursor))
+}
+
 /// Copies the line holding character `cursor` below itself. Returns the text and
 /// where the cursor goes: the same column of the copy.
 pub fn duplicate_line(text: &str, cursor: usize) -> (String, usize) {

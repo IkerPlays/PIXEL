@@ -173,3 +173,21 @@ fn words_are_completed_and_lines_duplicated() {
     );
     assert_eq!(duplicate_line("", 0), ("\n".to_owned(), 1));
 }
+
+#[test]
+fn lines_move_up_and_down() {
+    use pixel_code::edit::move_line;
+    let text = "one\ntwo\nthree\n";
+    assert_eq!(
+        move_line(text, 1, true),
+        Some(("two\none\nthree\n".into(), 5))
+    );
+    assert_eq!(
+        move_line(text, 5, false),
+        Some(("two\none\nthree\n".into(), 1))
+    );
+    assert_eq!(move_line(text, 0, false), None);
+    // The last line does not move past the final line break.
+    assert_eq!(move_line(text, 9, true), None);
+    assert_eq!(move_line("a\nb", 0, true), Some(("b\na".into(), 2)));
+}
