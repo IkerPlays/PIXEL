@@ -611,5 +611,9 @@
   "Checkbox": "체크박스",
   "Slider": "슬라이더",
   "Progress bar": "진행률 표시줄",
-  "Value": "값"
+  "Value": "값",
+  "Unite": "합치기",
+  "Intersect": "교차",
+  "Curves become short straight lines.": "곡선은 짧은 직선으로 바뀝니다.",
+  "nothing is left of those shapes": "도형에 남는 것이 없습니다"
 }

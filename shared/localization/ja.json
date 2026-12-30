@@ -611,5 +611,9 @@
   "Checkbox": "チェックボックス",
   "Slider": "スライダー",
   "Progress bar": "進行状況バー",
-  "Value": "値"
+  "Value": "値",
+  "Unite": "合体",
+  "Intersect": "交差",
+  "Curves become short straight lines.": "曲線は短い直線になります。",
+  "nothing is left of those shapes": "図形に何も残りません"
 }

@@ -1,5 +1,6 @@
 //! PIXEL Vector: logos, icons and illustrations made of editable curves.
 
+pub mod boolean;
 mod canvas;
 pub mod doc;
 pub mod render;
@@ -379,6 +380,33 @@ impl App {
         self.choose(Some(first));
     }
 
+    /// Unites, cuts or intersects the chosen shapes into one with the look of
+    /// the bottom one.
+    pub fn boolean(&mut self, operation: boolean::Operation) -> Result<()> {
+        let chosen = self.selection();
+        let Some((&first, rest)) = chosen.split_first() else {
+            return Ok(());
+        };
+        if rest.is_empty() {
+            return Ok(());
+        }
+        self.finish_path();
+        let others: Vec<&Shape> = rest.iter().map(|&i| &self.doc.shapes[i]).collect();
+        let contours = boolean::apply(operation, &self.doc.shapes[first], &others);
+        if contours.is_empty() {
+            return Err(Error::msg("nothing is left of those shapes"));
+        }
+        let shape = &mut self.doc.shapes[first];
+        shape.contours = contours;
+        shape.even_odd = true;
+        shape.group = 0;
+        for &i in rest.iter().rev() {
+            self.doc.shapes.remove(i);
+        }
+        self.choose(Some(first));
+        Ok(())
+    }
+
     /// Turns every contour of the selected shape into a shape of its own.
     pub fn break_apart(&mut self) {
         let Some(i) = self.selected.filter(|&i| i < self.doc.shapes.len()) else {
@@ -630,11 +658,29 @@ impl App {
     }
 
     /// Controls for several shapes at once.
-    fn group_properties(&mut self, ui: &mut egui::Ui, shell: &Shell) {
+    fn group_properties(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
         widgets::title(
             ui,
             &format!("{} {}", self.selection().len(), shell.t("Shapes")),
         );
+        let mut operation = None;
+        ui.horizontal_wrapped(|ui| {
+            for (label, op) in boolean::Operation::ALL {
+                if ui
+                    .button(shell.t(label))
+                    .on_hover_text(shell.t("Curves become short straight lines."))
+                    .clicked()
+                {
+                    operation = Some(op);
+                }
+            }
+        });
+        if let Some(operation) = operation {
+            if let Err(e) = self.boolean(operation) {
+                shell.error(e);
+            }
+            return;
+        }
         if ui
             .button(shell.t("Combine"))
             .on_hover_text(shell.t("Overlapping parts become holes."))

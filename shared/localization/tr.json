@@ -611,5 +611,9 @@
   "Checkbox": "Onay kutusu",
   "Slider": "Kaydırıcı",
   "Progress bar": "İlerleme çubuğu",
-  "Value": "Değer"
+  "Value": "Değer",
+  "Unite": "Birleştir",
+  "Intersect": "Kesiştir",
+  "Curves become short straight lines.": "Eğriler kısa düz çizgilere dönüşür.",
+  "nothing is left of those shapes": "bu şekillerden geriye bir şey kalmıyor"
 }

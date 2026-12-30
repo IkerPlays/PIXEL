@@ -611,5 +611,9 @@
   "Checkbox": "复选框",
   "Slider": "滑块",
   "Progress bar": "进度条",
-  "Value": "数值"
+  "Value": "数值",
+  "Unite": "合并",
+  "Intersect": "相交",
+  "Curves become short straight lines.": "曲线会变成短直线段。",
+  "nothing is left of those shapes": "这些形状没有剩下任何部分"
 }

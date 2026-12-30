@@ -611,5 +611,9 @@
   "Checkbox": "Checkbox",
   "Slider": "Slider",
   "Progress bar": "Progress bar",
-  "Value": "Value"
+  "Value": "Value",
+  "Unite": "Unite",
+  "Intersect": "Intersect",
+  "Curves become short straight lines.": "Curves become short straight lines.",
+  "nothing is left of those shapes": "nothing is left of those shapes"
 }

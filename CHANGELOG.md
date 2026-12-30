@@ -26,6 +26,7 @@
 - Font: the letter to trace now sits on the baseline and reaches the capital height.
 - UI: checkboxes, sliders and progress bars.
 - Comic and Publisher: duplicate and reorder pages.
+- Vector: unite, subtract and intersect shapes.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

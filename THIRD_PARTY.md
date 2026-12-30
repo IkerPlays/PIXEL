@@ -17,6 +17,7 @@ PIXEL is Apache-2.0. It builds on these libraries, under their own licenses:
 | ab_glyph | text shapes | Apache-2.0 |
 | usvg | SVG reading | Apache-2.0 or MIT |
 | tiny-skia | vector drawing | BSD-3-Clause |
+| i_overlay | boolean operations in PIXEL Vector | MIT or Apache-2.0 |
 | Inter (bundled) | interface text | OFL-1.1 |
 | Noto Sans CJK, subset (bundled) | Chinese, Japanese and Korean interface text | OFL-1.1 |
 | Fallback fonts bundled by egui | symbols | OFL-1.1, Ubuntu Font Licence, MIT |

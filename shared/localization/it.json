@@ -611,5 +611,9 @@
   "Checkbox": "Casella",
   "Slider": "Cursore",
   "Progress bar": "Barra di avanzamento",
-  "Value": "Valore"
+  "Value": "Valore",
+  "Unite": "Unisci",
+  "Intersect": "Interseca",
+  "Curves become short straight lines.": "Le curve diventano brevi segmenti dritti.",
+  "nothing is left of those shapes": "di quelle forme non resta nulla"
 }

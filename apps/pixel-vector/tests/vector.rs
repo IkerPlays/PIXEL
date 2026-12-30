@@ -165,3 +165,30 @@ fn every_tool_lays_out_narrow() {
         drag(&mut h, pos2(150.0, 300.0), pos2(250.0, 380.0));
     }
 }
+
+#[test]
+fn shapes_are_united_cut_and_intersected() {
+    use pixel_vector::boolean::{apply, Operation};
+    use pixel_vector::doc::{rectangle, Shape};
+    let square = |x: f32| Shape::new("s", vec![rectangle([x, 0.0], [x + 10.0, 10.0])]);
+    let (a, b) = (square(0.0), square(5.0));
+    let area = |operation, other: &Shape| {
+        let total: f32 = apply(operation, &a, &[other])
+            .iter()
+            .map(|c| {
+                c.segments()
+                    .map(|[p, _, _, q]| (p[0] * q[1] - q[0] * p[1]) / 2.0)
+                    .sum::<f32>()
+            })
+            .sum();
+        total.abs().round()
+    };
+    assert_eq!(area(Operation::Unite, &b), 150.0);
+    assert_eq!(area(Operation::Subtract, &b), 50.0);
+    assert_eq!(area(Operation::Intersect, &b), 50.0);
+    // A square inside leaves a hole, whose area counts against the outline.
+    let inside = Shape::new("i", vec![rectangle([2.0, 2.0], [8.0, 8.0])]);
+    assert_eq!(apply(Operation::Subtract, &a, &[&inside]).len(), 2);
+    assert_eq!(area(Operation::Subtract, &inside), 64.0);
+    assert!(apply(Operation::Intersect, &a, &[&square(50.0)]).is_empty());
+}

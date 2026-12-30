@@ -25,6 +25,7 @@ serde_json.workspace = true
 ab_glyph = "0.2"
 tiny-skia = "0.12"
 usvg = { version = "0.51", default-features = false }
+i_overlay = "9.5"
 
 [lints]
 workspace = true
