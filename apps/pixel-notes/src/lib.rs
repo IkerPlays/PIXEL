@@ -110,6 +110,22 @@ impl App {
         }
     }
 
+    /// The other notes with a `[[link]]` to the open one.
+    pub fn backlinks(&self) -> Vec<usize> {
+        let title = self.note().title().to_lowercase();
+        if title.is_empty() {
+            return Vec::new();
+        }
+        let link = format!("[[{title}]]");
+        self.book
+            .notes
+            .iter()
+            .enumerate()
+            .filter(|(i, n)| *i != self.current && n.body.to_lowercase().contains(&link))
+            .map(|(i, _)| i)
+            .collect()
+    }
+
     pub fn delete_note(&mut self) {
         self.book.notes.remove(self.current);
         if self.book.notes.is_empty() {
@@ -266,6 +282,21 @@ impl App {
     }
 
     fn attachments(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
+        let linked = self.backlinks();
+        if !linked.is_empty() {
+            ui.weak(shell.t("Linked from"));
+            let mut open = None;
+            for i in linked {
+                if ui.link(self.book.notes[i].title()).clicked() {
+                    open = Some(i);
+                }
+            }
+            if let Some(i) = open {
+                self.open_note(i);
+                return;
+            }
+            ui.separator();
+        }
         if ui.button(shell.t("Attach file…")).clicked() {
             shell.open_many("attach", "Attach file…", &[]);
         }

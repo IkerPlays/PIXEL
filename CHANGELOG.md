@@ -29,6 +29,7 @@
 - Vector: unite, subtract and intersect shapes.
 - Texture: an ambient occlusion map.
 - Recorder and Live: mirror, brightness, contrast and saturation per scene.
+- Notes: see which notes link to the open one.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

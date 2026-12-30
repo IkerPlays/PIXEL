@@ -103,3 +103,15 @@ fn every_mode_lays_out_wide_and_narrow() {
         assert!(h.host.app.status().contains("1 / 1"));
     }
 }
+
+#[test]
+fn notes_know_who_links_to_them() {
+    let mut app = App::default();
+    app.new_note("# Plan\n".into());
+    app.new_note("see [[plan]] later".into());
+    let from = app.current;
+    app.follow("Plan");
+    assert_eq!(app.backlinks(), vec![from]);
+    app.open_note(from);
+    assert!(app.backlinks().is_empty());
+}
