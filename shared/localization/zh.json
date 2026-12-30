@@ -599,5 +599,7 @@
   "Repeat": "重复",
   "Auto": "自动",
   "Kerning": "字偶距",
-  "Duplicates": "重复文件"
+  "Duplicates": "重复文件",
+  "Two columns": "两栏",
+  "A line with --- starts the second column": "只含 --- 的行开始第二栏"
 }

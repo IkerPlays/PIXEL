@@ -599,5 +599,7 @@
   "Repeat": "Wiederholen",
   "Auto": "Auto",
   "Kerning": "Unterschneidung",
-  "Duplicates": "Duplikate"
+  "Duplicates": "Duplikate",
+  "Two columns": "Zwei Spalten",
+  "A line with --- starts the second column": "Eine Zeile mit --- beginnt die zweite Spalte"
 }

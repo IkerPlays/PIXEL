@@ -599,5 +599,7 @@
   "Repeat": "반복",
   "Auto": "자동",
   "Kerning": "커닝",
-  "Duplicates": "중복 파일"
+  "Duplicates": "중복 파일",
+  "Two columns": "2단",
+  "A line with --- starts the second column": "--- 줄부터 둘째 단입니다"
 }

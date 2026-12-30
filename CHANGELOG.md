@@ -15,6 +15,7 @@
 - Photo: Auto picks exposure and contrast.
 - Font: kerning pairs, kept in the exported TTF.
 - Assets: find repeated files.
+- Slides: two column layout.
 - CAD: import lines, circles, arcs and polylines from DXF.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

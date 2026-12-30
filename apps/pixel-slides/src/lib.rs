@@ -425,10 +425,10 @@ impl PixelApp for App {
                             .background_color(background)
                             .desired_width(width),
                     );
-                    let hint = if slide.layout == Layout::Chart {
-                        "One “label: number” per line"
-                    } else {
-                        "Text; start a line with - for a bullet"
+                    let hint = match slide.layout {
+                        Layout::Chart => "One “label: number” per line",
+                        Layout::Columns => "A line with --- starts the second column",
+                        _ => "Text; start a line with - for a bullet",
                     };
                     ui.add(
                         egui::TextEdit::multiline(&mut slide.body)

@@ -599,5 +599,7 @@
   "Repeat": "繰り返し",
   "Auto": "自動",
   "Kerning": "カーニング",
-  "Duplicates": "重複"
+  "Duplicates": "重複",
+  "Two columns": "2段組み",
+  "A line with --- starts the second column": "--- の行から2段目になります"
 }

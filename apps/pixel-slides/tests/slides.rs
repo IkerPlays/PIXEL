@@ -50,3 +50,29 @@ fn editor_and_presentation_lay_out() {
         assert!(h.frame(Vec::new()) > 5);
     }
 }
+
+#[test]
+fn two_columns_split_the_text() {
+    use pixel_slides::deck::{columns, render, Layout, Slide, Theme};
+    assert_eq!(columns("a\n---\nb\nc"), ["a".to_owned(), "b\nc".to_owned()]);
+    assert_eq!(columns("a\nb\nc"), ["a\nb".to_owned(), "c".to_owned()]);
+    let slide = Slide {
+        layout: Layout::Columns,
+        body: "- left\n---\n- right".into(),
+        ..Slide::default()
+    };
+    let drawn = render(&slide, Theme::Night, None, 1);
+    let empty = render(
+        &Slide {
+            body: String::new(),
+            ..slide
+        },
+        Theme::Night,
+        None,
+        1,
+    );
+    let changed = |from: usize, to: usize| {
+        (210..300).any(|y| (from..to).any(|x| drawn.pixel(x, y) != empty.pixel(x, y)))
+    };
+    assert!(changed(90, 600) && changed(670, 1200) && !changed(620, 660));
+}

@@ -599,5 +599,7 @@
   "Repeat": "Répéter",
   "Auto": "Auto",
   "Kerning": "Crénage",
-  "Duplicates": "Doublons"
+  "Duplicates": "Doublons",
+  "Two columns": "Deux colonnes",
+  "A line with --- starts the second column": "Une ligne avec --- commence la deuxième colonne"
 }

@@ -15,14 +15,16 @@ pub enum Layout {
     Content,
     Picture,
     Chart,
+    Columns,
 }
 
 impl Layout {
-    pub const ALL: [(Layout, &'static str); 4] = [
+    pub const ALL: [(Layout, &'static str); 5] = [
         (Layout::Title, "Title slide"),
         (Layout::Content, "Text"),
         (Layout::Picture, "Picture"),
         (Layout::Chart, "Chart"),
+        (Layout::Columns, "Two columns"),
     ];
 }
 
@@ -122,16 +124,28 @@ pub fn chart_values(body: &str) -> Vec<(String, f32)> {
         .collect()
 }
 
-fn body_text(out: &mut Raster, body: &str, width: usize, colors: [[u8; 3]; 4]) {
+/// The two halves of a two column slide: split at a `---` line, or else down the middle.
+pub fn columns(body: &str) -> [String; 2] {
+    let lines: Vec<&str> = body.lines().collect();
+    match lines.iter().position(|l| l.trim() == "---") {
+        Some(at) => [lines[..at].join("\n"), lines[at + 1..].join("\n")],
+        None => {
+            let half = lines.len().div_ceil(2);
+            [lines[..half].join("\n"), lines[half..].join("\n")]
+        }
+    }
+}
+
+fn body_text(out: &mut Raster, body: &str, left: usize, width: usize, colors: [[u8; 3]; 4]) {
     let mut y = 210;
     for line in body.lines() {
         let (content, bullet) = match line.strip_prefix("- ") {
             Some(rest) => (rest, true),
             None => (line, false),
         };
-        let x = if bullet { 130 } else { 90 };
+        let x = if bullet { left + 40 } else { left };
         if bullet && y + 50 <= 690 {
-            fill(out, 96, y as i64 + 16, 12, 12, colors[3]);
+            fill(out, left as i64 + 6, y as i64 + 16, 12, 12, colors[3]);
         }
         y = paragraph(
             out,
@@ -139,7 +153,7 @@ fn body_text(out: &mut Raster, body: &str, width: usize, colors: [[u8; 3]; 4]) {
             36.0,
             x,
             y,
-            width - (x - 90),
+            width - (x - left),
             690,
             colors[2],
             false,
@@ -228,7 +242,7 @@ pub fn render(slide: &Slide, theme: Theme, picture: Option<&Raster>, number: usi
     match slide.layout {
         Layout::Chart => chart(&mut out, &slide.body, colors),
         Layout::Picture => {
-            body_text(&mut out, &slide.body, 480, colors);
+            body_text(&mut out, &slide.body, 90, 480, colors);
             if let Some(picture) = picture {
                 place(
                     &mut out,
@@ -240,7 +254,12 @@ pub fn render(slide: &Slide, theme: Theme, picture: Option<&Raster>, number: usi
                 );
             }
         }
-        _ => body_text(&mut out, &slide.body, 1100, colors),
+        Layout::Columns => {
+            for (body, left) in columns(&slide.body).iter().zip([90, 670]) {
+                body_text(&mut out, body, left, 520, colors);
+            }
+        }
+        _ => body_text(&mut out, &slide.body, 90, 1100, colors),
     }
     let number = number.to_string();
     line(&mut out, &number, 22.0, 1210, 676, accent);
