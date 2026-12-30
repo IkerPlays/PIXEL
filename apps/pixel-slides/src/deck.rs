@@ -1,6 +1,7 @@
 //! Slides and how they are drawn. The screen and the exported pages use the same
 //! drawing, so what is shown is what comes out.
 
+use pixel_media::pdf;
 use pixel_renderer::compose::{fill, line, place, wrap};
 use pixel_renderer::{text_width, Raster};
 use serde::{Deserialize, Serialize};
@@ -93,6 +94,7 @@ fn paragraph(
     bottom: usize,
     color: [u8; 3],
     centred: bool,
+    seen: &mut Vec<pdf::Line>,
 ) -> usize {
     let step = (size * 1.35) as usize;
     for text in wrap(content, size, width) {
@@ -106,6 +108,14 @@ fn paragraph(
                 x
             };
             line(out, &text, size, at as i64, y as i64, color);
+            // Slide pixels are three quarters of a point in the PDF.
+            seen.push(pdf::Line {
+                x: at as f32 * 0.75,
+                y: (HEIGHT as f32 - y as f32 - size * 0.95) * 0.75,
+                size: size * 0.75,
+                width: text_width(&text, size) as f32 * 0.75,
+                text,
+            });
         }
         y += step;
     }
@@ -136,7 +146,14 @@ pub fn columns(body: &str) -> [String; 2] {
     }
 }
 
-fn body_text(out: &mut Raster, body: &str, left: usize, width: usize, colors: [[u8; 3]; 4]) {
+fn body_text(
+    out: &mut Raster,
+    body: &str,
+    left: usize,
+    width: usize,
+    colors: [[u8; 3]; 4],
+    seen: &mut Vec<pdf::Line>,
+) {
     let mut y = 210;
     for line in body.lines() {
         let (content, bullet) = match line.strip_prefix("- ") {
@@ -157,6 +174,7 @@ fn body_text(out: &mut Raster, body: &str, left: usize, width: usize, colors: [[
             690,
             colors[2],
             false,
+            seen,
         );
     }
 }
@@ -208,6 +226,17 @@ fn chart(out: &mut Raster, body: &str, colors: [[u8; 3]; 4]) {
 }
 
 pub fn render(slide: &Slide, theme: Theme, picture: Option<&Raster>, number: usize) -> Raster {
+    draw(slide, theme, picture, number).0
+}
+
+/// The slide and where its titles and text are, for the PDF.
+pub fn draw(
+    slide: &Slide,
+    theme: Theme,
+    picture: Option<&Raster>,
+    number: usize,
+) -> (Raster, Vec<pdf::Line>) {
+    let mut seen = Vec::new();
     let colors = theme.colors();
     let [top, bottom, ink, accent] = colors;
     let mut out = Raster::filled(WIDTH, HEIGHT, [0, 0, 0, 255]);
@@ -222,7 +251,18 @@ pub fn render(slide: &Slide, theme: Theme, picture: Option<&Raster>, number: usi
         fill(&mut out, 0, y as i64, WIDTH as i64, 1, row);
     }
     if slide.layout == Layout::Title {
-        let y = paragraph(&mut out, &slide.title, 76.0, 90, 220, 1100, 520, ink, true);
+        let y = paragraph(
+            &mut out,
+            &slide.title,
+            76.0,
+            90,
+            220,
+            1100,
+            520,
+            ink,
+            true,
+            &mut seen,
+        );
         fill(&mut out, 560, y as i64 + 18, 160, 8, accent);
         paragraph(
             &mut out,
@@ -234,15 +274,27 @@ pub fn render(slide: &Slide, theme: Theme, picture: Option<&Raster>, number: usi
             690,
             ink,
             true,
+            &mut seen,
         );
-        return out;
+        return (out, seen);
     }
-    paragraph(&mut out, &slide.title, 52.0, 90, 70, 1100, 160, ink, false);
+    paragraph(
+        &mut out,
+        &slide.title,
+        52.0,
+        90,
+        70,
+        1100,
+        160,
+        ink,
+        false,
+        &mut seen,
+    );
     fill(&mut out, 90, 160, 110, 7, accent);
     match slide.layout {
         Layout::Chart => chart(&mut out, &slide.body, colors),
         Layout::Picture => {
-            body_text(&mut out, &slide.body, 90, 480, colors);
+            body_text(&mut out, &slide.body, 90, 480, colors, &mut seen);
             if let Some(picture) = picture {
                 place(
                     &mut out,
@@ -256,12 +308,12 @@ pub fn render(slide: &Slide, theme: Theme, picture: Option<&Raster>, number: usi
         }
         Layout::Columns => {
             for (body, left) in columns(&slide.body).iter().zip([90, 670]) {
-                body_text(&mut out, body, left, 520, colors);
+                body_text(&mut out, body, left, 520, colors, &mut seen);
             }
         }
-        _ => body_text(&mut out, &slide.body, 90, 1100, colors),
+        _ => body_text(&mut out, &slide.body, 90, 1100, colors, &mut seen),
     }
     let number = number.to_string();
     line(&mut out, &number, 22.0, 1210, 676, accent);
-    out
+    (out, seen)
 }

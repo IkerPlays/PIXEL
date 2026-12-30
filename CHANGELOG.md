@@ -37,7 +37,7 @@
 - CAD: turn, mirror and duplicate shapes.
 - Code: move lines with Alt+Up and Alt+Down.
 - Motion: add music or a sound to the MP4.
-- Publisher: the text of the PDF can be searched and copied.
+- Publisher and Slides: the text of the PDF can be searched and copied.
 - CAD: import lines, circles, arcs and polylines from DXF; draw arcs through three points.
 - Code: comment and uncomment lines with Ctrl+/; Ctrl+S now saves while typing, in every application.
 

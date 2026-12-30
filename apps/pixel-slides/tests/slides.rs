@@ -76,3 +76,19 @@ fn two_columns_split_the_text() {
     };
     assert!(changed(90, 600) && changed(670, 1200) && !changed(620, 660));
 }
+
+#[test]
+fn the_pdf_knows_where_the_text_is() {
+    use pixel_slides::deck::{draw, Layout, Slide, Theme};
+    let slide = Slide {
+        layout: Layout::Content,
+        title: "Plan".into(),
+        body: "- first".into(),
+        ..Slide::default()
+    };
+    let (_, text) = draw(&slide, Theme::Night, None, 1);
+    let words: Vec<&str> = text.iter().map(|l| l.text.as_str()).collect();
+    assert_eq!(words, ["Plan", "first"]);
+    // Inside the page, the title above the text.
+    assert!(text[0].y > text[1].y && text[1].y > 0.0 && text[0].y < 540.0);
+}

@@ -152,11 +152,14 @@ impl App {
     pub fn export_pdf(&self) -> Result<Vec<u8>> {
         let pages = (0..self.deck.slides.len())
             .map(|i| {
+                let slide = &self.deck.slides[i];
+                let picture = self.decoded.get(&slide.picture);
+                let (image, text) = deck::draw(slide, self.deck.theme, picture, i + 1);
                 Ok(pdf::Page {
-                    jpeg: pixel_media::images::encode_jpeg(&self.render(i), 90)?,
+                    jpeg: pixel_media::images::encode_jpeg(&image, 90)?,
                     pixels: (deck::WIDTH, deck::HEIGHT),
                     points: (960.0, 540.0),
-                    text: Vec::new(),
+                    text,
                 })
             })
             .collect::<Result<Vec<_>>>()?;
