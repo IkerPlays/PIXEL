@@ -78,3 +78,45 @@ fn timing_editing_undo_and_projects() {
         assert!(h.frame(Vec::new()) > 5);
     }
 }
+
+#[test]
+fn a_video_gets_a_subtitle_track() {
+    if !pixel_media::ffmpeg::available() {
+        return;
+    }
+    let dir = std::env::temp_dir().join(format!("pixel-subtitled-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let video = dir.join("in.mp4");
+    let mut args: Vec<std::ffi::OsString> =
+        ["-f", "lavfi", "-i", "testsrc2=size=64x64:rate=5", "-t", "1"]
+            .map(Into::into)
+            .to_vec();
+    args.push(video.clone().into());
+    pixel_media::ffmpeg::run_job(&args).unwrap();
+    let mut app = App::default();
+    assert!(app.add_to_video(&dir.join("out.mp4")).is_err());
+    app.open_media(&video).unwrap();
+    app.add();
+    app.cues[0].text = "Hello".into();
+    assert!(app.add_to_video(&video).is_err());
+    for name in ["out.mp4", "out.mkv"] {
+        let job = app.add_to_video(&dir.join(name)).unwrap();
+        let path = loop {
+            if let Some(done) = job.poll() {
+                break done.unwrap().unwrap();
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        };
+        let back = dir.join("back.srt");
+        let args = [
+            "-i".into(),
+            path.into(),
+            "-map".into(),
+            "0:s".into(),
+            back.clone().into(),
+        ];
+        pixel_media::ffmpeg::run_job(&args).unwrap();
+        assert!(std::fs::read_to_string(&back).unwrap().contains("Hello"));
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}

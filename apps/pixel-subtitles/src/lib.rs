@@ -56,6 +56,8 @@ pub struct App {
     pub shift_ms: i64,
     undo: Vec<Vec<Cue>>,
     committed: Vec<Cue>,
+    /// A video with the subtitles being written in the background.
+    writing: Option<Job<Result<PathBuf>>>,
 }
 
 impl Default for App {
@@ -74,6 +76,7 @@ impl Default for App {
             shift_ms: 500,
             undo: Vec::new(),
             committed: Vec::new(),
+            writing: None,
         }
     }
 }
@@ -180,6 +183,46 @@ impl App {
         self.time = 0;
         self.frame = None;
         Ok(())
+    }
+
+    /// Copies the open video into `path` with the subtitles as a track the
+    /// player can turn on. Picture and sound are not encoded again.
+    pub fn add_to_video(&self, path: &Path) -> Result<Job<Result<PathBuf>>> {
+        let video = self
+            .media
+            .as_ref()
+            .filter(|m| m.has_video)
+            .ok_or_else(|| Error::msg("open a video first"))?
+            .path
+            .clone();
+        let mkv = path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("mkv"));
+        let path = path.with_extension(if mkv { "mkv" } else { "mp4" });
+        // Writing over the file being read would destroy it.
+        if std::fs::canonicalize(&path).ok() == std::fs::canonicalize(&video).ok() {
+            return Err(Error::msg(
+                "choose a different file from the original video",
+            ));
+        }
+        let text = cues::srt(&self.cues);
+        Ok(Job::spawn(move || {
+            let name = format!("pixel-subtitles-{}.srt", std::process::id());
+            let subtitles = std::env::temp_dir().join(name);
+            std::fs::write(&subtitles, text)?;
+            let codec = if mkv { "srt" } else { "mov_text" };
+            let mut args: Vec<std::ffi::OsString> = vec!["-i".into(), ffmpeg::arg_path(&video)];
+            args.extend(["-i".into(), ffmpeg::arg_path(&subtitles)]);
+            for a in [
+                "-map", "0:v", "-map", "0:a?", "-map", "1:0", "-c", "copy", "-c:s", codec,
+            ] {
+                args.push(a.into());
+            }
+            args.push(ffmpeg::arg_path(&path));
+            let result = ffmpeg::run_job(&args);
+            let _ = std::fs::remove_file(&subtitles);
+            result.map(|()| path)
+        }))
     }
 
     fn length(&self) -> u64 {
@@ -565,6 +608,16 @@ impl PixelApp for App {
                     shell.save("vtt", "Export VTT…", "subtitles.vtt", &["vtt"]);
                     ui.close();
                 }
+                let video = self.media.as_ref().is_some_and(|m| m.has_video);
+                if video && ui.button(shell.t("Save video with subtitles…")).clicked() {
+                    shell.save(
+                        "video",
+                        "Save video with subtitles…",
+                        "subtitled.mp4",
+                        &["mp4", "mkv"],
+                    );
+                    ui.close();
+                }
             });
         });
     }
@@ -578,6 +631,21 @@ impl PixelApp for App {
     }
 
     fn update(&mut self, ctx: &egui::Context, shell: &mut Shell) {
+        match self.writing.as_ref().map(Job::poll) {
+            Some(None) => ctx.request_repaint_after(std::time::Duration::from_millis(100)),
+            Some(Some(outcome)) => {
+                self.writing = None;
+                match outcome {
+                    Some(Ok(path)) => {
+                        shell.exported(&path);
+                        shell.info(shell.t("Video exported"));
+                    }
+                    Some(Err(e)) => shell.error(e),
+                    None => shell.error("the export stopped unexpectedly"),
+                }
+            }
+            None => {}
+        }
         if let Some(outcome) = self.decoding.as_ref().map(Job::poll) {
             match outcome {
                 None => ctx.request_repaint_after(std::time::Duration::from_millis(100)),
@@ -642,6 +710,7 @@ impl PixelApp for App {
                 return shell.report(result, "Project saved");
             }
             "import" => self.import(&path),
+            "video" => self.add_to_video(&path).map(|job| self.writing = Some(job)),
             "media" => self.open_media(&path),
             "srt" | "vtt" => {
                 let path = path.with_extension(tag);
