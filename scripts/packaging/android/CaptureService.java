@@ -60,7 +60,8 @@ public class CaptureService extends Service implements FloatingControls.Actions 
     private static final String CHANNEL = "capture";
     private static final int NOTE = 1;
     private static final int RATE = 44100;
-    private static final int BLOCK = 1024;
+    // About 93 ms: a slow device cannot keep up when it is woken for every AAC frame.
+    private static final int BLOCK = 4096;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private Intent options;
@@ -505,9 +506,17 @@ public class CaptureService extends Service implements FloatingControls.Actions 
                         Thread.sleep(wait);
                     }
                 }
+                // Sound lost in a long stall leaves a gap, not a shift against the picture.
+                long late = now() - (begun + samples * 1_000_000 / RATE);
+                if (late > 2_000_000) {
+                    samples += (late - 1_000_000) * RATE / 1_000_000;
+                }
                 long time = begun + samples * 1_000_000 / RATE;
                 samples += BLOCK;
-                int input = audio.dequeueInputBuffer(100_000);
+                int input = -1;
+                while (running && (input = audio.dequeueInputBuffer(10_000)) < 0) {
+                    drain(audio, false, 0);
+                }
                 if (input >= 0) {
                     ByteBuffer into = audio.getInputBuffer(input);
                     into.clear();
