@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.3.0 (in development)
+## 0.4.0 (in development)
+
+- The same message no longer piles up: it shows once and stays a little longer.
+
+## 0.3.0 (2026-12-31)
+
+- Updates: the check no longer fails when the list of releases is very long.
+- Android: the interface stays clear of the status and navigation bars.
 
 - Recorder and Live: see what is being captured while it runs.
 - Every application has a Recent menu with its latest projects (desktop).

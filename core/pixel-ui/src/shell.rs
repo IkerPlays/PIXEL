@@ -68,6 +68,23 @@ struct Toast {
     until: f64,
 }
 
+/// Shows a message; one already on screen stays longer instead of appearing twice.
+fn add_toast(toasts: &mut Vec<Toast>, text: String, error: bool, now: f64) {
+    let until = now + if error { 8.0 } else { 3.5 };
+    match toasts
+        .iter_mut()
+        .find(|t| t.text == text && t.error == error && t.until > now)
+    {
+        Some(shown) => shown.until = until,
+        None => toasts.push(Toast {
+            text,
+            error,
+            born: now,
+            until,
+        }),
+    }
+}
+
 pub struct Shell {
     pub settings: Settings,
     strings: Strings,
@@ -950,13 +967,7 @@ impl<A: PixelApp> Host<A> {
         let now = ctx.input(|i| i.time);
         let shell = &mut self.shell;
         for (text, error) in shell.pending_toasts.drain(..) {
-            let until = now + if error { 8.0 } else { 3.5 };
-            shell.toasts.push(Toast {
-                text,
-                error,
-                born: now,
-                until,
-            });
+            add_toast(&mut shell.toasts, text, error, now);
         }
         shell.toasts.retain(|t| t.until > now);
         if shell.toasts.is_empty() {
@@ -1081,5 +1092,19 @@ mod safe_area_tests {
         let (top, bottom) = panels.unwrap();
         assert_eq!(top.top(), 30.0);
         assert_eq!(bottom.bottom(), 550.0);
+    }
+}
+
+#[cfg(test)]
+mod toast_tests {
+    #[test]
+    fn a_repeated_message_shows_once() {
+        let mut toasts = Vec::new();
+        super::add_toast(&mut toasts, "offline".into(), true, 0.0);
+        super::add_toast(&mut toasts, "offline".into(), true, 5.0);
+        assert_eq!(toasts.len(), 1);
+        assert_eq!(toasts[0].until, 13.0);
+        super::add_toast(&mut toasts, "saved".into(), false, 5.0);
+        assert_eq!(toasts.len(), 2);
     }
 }
