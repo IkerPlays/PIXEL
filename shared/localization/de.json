@@ -637,5 +637,15 @@
   "Channels": "Kanäle",
   "Devices": "Geräte",
   "No devices found": "Keine Geräte gefunden",
-  "Could not check for updates": "Suche nach Updates fehlgeschlagen"
+  "Could not check for updates": "Suche nach Updates fehlgeschlagen",
+  "Live": "Live",
+  "Paused": "Pausiert",
+  "Resume": "Fortsetzen",
+  "Starting…": "Wird gestartet…",
+  "Start recording": "Aufnahme starten",
+  "Device sound": "Geräteton",
+  "Camera bubble": "Kamerablase",
+  "Floating buttons": "Schwebende Tasten",
+  "You can leave PIXEL: the capture goes on in the background.": "Du kannst PIXEL verlassen: Die Aufnahme läuft im Hintergrund weiter.",
+  "Allow PIXEL to show over other apps, then press the button again.": "Erlaube PIXEL, über anderen Apps zu erscheinen, und tippe erneut."
 }

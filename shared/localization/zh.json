@@ -637,5 +637,15 @@
   "Channels": "通道",
   "Devices": "设备",
   "No devices found": "未找到设备",
-  "Could not check for updates": "无法检查更新"
+  "Could not check for updates": "无法检查更新",
+  "Live": "直播中",
+  "Paused": "已暂停",
+  "Resume": "继续",
+  "Starting…": "正在启动…",
+  "Start recording": "开始录制",
+  "Device sound": "设备声音",
+  "Camera bubble": "摄像头气泡",
+  "Floating buttons": "悬浮按钮",
+  "You can leave PIXEL: the capture goes on in the background.": "可以离开 PIXEL：录制会在后台继续。",
+  "Allow PIXEL to show over other apps, then press the button again.": "请允许 PIXEL 显示在其他应用上层，然后再次点按按钮。"
 }

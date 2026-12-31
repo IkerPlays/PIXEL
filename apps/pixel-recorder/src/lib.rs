@@ -1,5 +1,7 @@
 //! PIXEL Recorder: screen and camera recording. PIXEL Live shares its scenes.
 
+pub mod phone;
+
 use pixel_core::{AppInfo, Error, Result};
 use pixel_media::capture::{self, Corner, DeviceKind, Output, Session, Settings, System, Video};
 use pixel_media::{kind_of, MediaKind, IMAGE_EXTENSIONS};
@@ -513,6 +515,10 @@ impl PixelApp for App {
     }
 
     fn panels(&self) -> Vec<PanelSpec> {
+        // On a phone everything fits one page.
+        if pixel_ui::phone::capture_supported() {
+            return Vec::new();
+        }
         vec![
             PanelSpec {
                 id: "scenes",
@@ -547,6 +553,9 @@ impl PixelApp for App {
     }
 
     fn workspace(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
+        if pixel_ui::phone::capture_supported() {
+            return phone::page(ui, shell, self.scenes.current_mut(), None);
+        }
         self.monitor.ui(ui, shell);
     }
 

@@ -637,5 +637,15 @@
   "Channels": "チャンネル",
   "Devices": "デバイス",
   "No devices found": "デバイスが見つかりません",
-  "Could not check for updates": "アップデートを確認できませんでした"
+  "Could not check for updates": "アップデートを確認できませんでした",
+  "Live": "配信中",
+  "Paused": "一時停止中",
+  "Resume": "再開",
+  "Starting…": "開始しています…",
+  "Start recording": "録画を開始",
+  "Device sound": "端末の音",
+  "Camera bubble": "カメラの吹き出し",
+  "Floating buttons": "フローティングボタン",
+  "You can leave PIXEL: the capture goes on in the background.": "PIXEL を閉じても、キャプチャはバックグラウンドで続きます。",
+  "Allow PIXEL to show over other apps, then press the button again.": "PIXEL を他のアプリの上に表示できるようにしてから、もう一度押してください。"
 }

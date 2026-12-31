@@ -254,6 +254,10 @@ pub struct Settings {
     pub height: u32,
     /// Video kilobits per second.
     pub bitrate: u32,
+    /// Phones: the front camera floats in a circle over everything, and so is recorded.
+    pub bubble: bool,
+    /// Phones: buttons float over other applications during a capture.
+    pub floating: bool,
 }
 
 impl Default for Settings {
@@ -273,6 +277,8 @@ impl Default for Settings {
             fps: 30,
             height: 720,
             bitrate: 4500,
+            bubble: false,
+            floating: true,
         }
     }
 }

@@ -1,31 +1,36 @@
 package studio.iker.pixel;
 
+import android.Manifest;
 import android.app.NativeActivity;
 import android.app.PendingIntent;
 import android.content.ContentValues;
-import android.database.Cursor;
-import android.net.Uri;
-import android.os.Build;
-import android.os.Environment;
-import android.provider.MediaStore;
-import android.provider.OpenableColumns;
-import android.view.View;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.media.projection.MediaProjectionManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.FileObserver;
+import android.provider.MediaStore;
+import android.provider.OpenableColumns;
+import android.provider.Settings;
+import android.view.View;
 import android.widget.Toast;
-
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.util.Map;
 
 /**
  * The native activity plus what native code cannot do on its own: installing updates, the
@@ -34,6 +39,10 @@ import java.io.OutputStream;
 public class PixelActivity extends NativeActivity {
     private static final String STATUS = "studio.iker.pixel.INSTALL_STATUS";
     private static final int PICK = 1;
+    private static final int SCREEN = 2;
+    private static final int PERMISSIONS = 3;
+    /** What the capture now being set up was asked to do. */
+    private HashMap<String, String> capture;
     private FileObserver observer;
     private FileObserver requests;
     private File data;
@@ -64,6 +73,11 @@ public class PixelActivity extends NativeActivity {
                 if ("pick".equals(name)) {
                     final boolean many = "many".equals(read(name));
                     runOnUiThread(() -> pick(many));
+                } else if ("capture".equals(name)) {
+                    final String text = read(name);
+                    // It can hold a stream key: it does not stay on disk.
+                    new File(bridge, name).delete();
+                    runOnUiThread(() -> capture(text));
                 } else if ("publish".equals(name)) {
                     publish(new File(read(name)));
                 }
@@ -116,9 +130,114 @@ public class PixelActivity extends NativeActivity {
         startActivityForResult(intent, PICK);
     }
 
+    /** A line "key=value" per option; the action says what to do with the capture. */
+    private void capture(String text) {
+        HashMap<String, String> options = new HashMap<>();
+        for (String line : text.split("\n")) {
+            int equals = line.indexOf('=');
+            if (equals > 0) {
+                options.put(line.substring(0, equals), line.substring(equals + 1));
+            }
+        }
+        String action = options.get("action");
+        if ("stop".equals(action)) {
+            startService(new Intent(this, CaptureService.class).setAction(CaptureService.STOP));
+        } else if ("pause".equals(action)) {
+            startService(new Intent(this, CaptureService.class).setAction(CaptureService.PAUSE));
+        } else if ("start".equals(action)) {
+            capture = options;
+            askPermissions();
+        }
+    }
+
+    private boolean wants(String option) {
+        return "1".equals(capture.get(option));
+    }
+
+    private void askPermissions() {
+        List<String> missing = new ArrayList<>();
+        if ((wants("mic") || wants("device")) && !granted(Manifest.permission.RECORD_AUDIO)) {
+            missing.add(Manifest.permission.RECORD_AUDIO);
+        }
+        if (wants("camera") && !granted(Manifest.permission.CAMERA)) {
+            missing.add(Manifest.permission.CAMERA);
+        }
+        if (Build.VERSION.SDK_INT >= 33 && !granted("android.permission.POST_NOTIFICATIONS")) {
+            missing.add("android.permission.POST_NOTIFICATIONS");
+        }
+        if (missing.isEmpty()) {
+            askScreen();
+        } else {
+            requestPermissions(missing.toArray(new String[0]), PERMISSIONS);
+        }
+    }
+
+    private boolean granted(String permission) {
+        return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        if (request != PERMISSIONS || capture == null) {
+            return;
+        }
+        // Without the permission the capture goes on without that source.
+        if (!granted(Manifest.permission.RECORD_AUDIO)) {
+            capture.put("mic", "0");
+            capture.put("device", "0");
+        }
+        if (!granted(Manifest.permission.CAMERA)) {
+            capture.put("camera", "0");
+        }
+        askScreen();
+    }
+
+    private void askScreen() {
+        // Floating windows are allowed on a settings screen, not with a dialog.
+        if ((wants("floating") || wants("camera")) && !Settings.canDrawOverlays(this)) {
+            state("overlay", "");
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+            capture = null;
+            return;
+        }
+        MediaProjectionManager screen = getSystemService(MediaProjectionManager.class);
+        startActivityForResult(screen.createScreenCaptureIntent(), SCREEN);
+    }
+
+    private void state(String state, String message) {
+        write("capture-status", state + "\n0\n" + message);
+    }
+
+    private void start(int result, Intent grant) {
+        if (result != RESULT_OK || grant == null) {
+            state("done", "");
+            capture = null;
+            return;
+        }
+        Intent service = new Intent(this, CaptureService.class).setAction(CaptureService.START)
+                .putExtra("code", result)
+                .putExtra("grant", grant);
+        for (Map.Entry<String, String> option : capture.entrySet()) {
+            if (!"action".equals(option.getKey())) {
+                service.putExtra(option.getKey(), option.getValue());
+            }
+        }
+        capture = null;
+        try {
+            startForegroundService(service);
+        } catch (RuntimeException e) {
+            state("error", String.valueOf(e.getMessage()));
+        }
+    }
+
     @Override
     protected void onActivityResult(int request, int result, Intent chosen) {
         super.onActivityResult(request, result, chosen);
+        if (request == SCREEN && capture != null) {
+            start(result, chosen);
+            return;
+        }
         if (request != PICK) {
             return;
         }

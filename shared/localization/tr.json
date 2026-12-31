@@ -637,5 +637,15 @@
   "Channels": "Kanallar",
   "Devices": "Aygıtlar",
   "No devices found": "Aygıt bulunamadı",
-  "Could not check for updates": "Güncellemeler denetlenemedi"
+  "Could not check for updates": "Güncellemeler denetlenemedi",
+  "Live": "Canlı",
+  "Paused": "Duraklatıldı",
+  "Resume": "Sürdür",
+  "Starting…": "Başlatılıyor…",
+  "Start recording": "Kaydı başlat",
+  "Device sound": "Cihaz sesi",
+  "Camera bubble": "Kamera balonu",
+  "Floating buttons": "Kayan düğmeler",
+  "You can leave PIXEL: the capture goes on in the background.": "PIXEL’den çıkabilirsiniz: yakalama arka planda sürer.",
+  "Allow PIXEL to show over other apps, then press the button again.": "PIXEL’in diğer uygulamaların üzerinde görünmesine izin verin, sonra yeniden basın."
 }

@@ -637,5 +637,15 @@
   "Channels": "Channels",
   "Devices": "Devices",
   "No devices found": "No devices found",
-  "Could not check for updates": "Could not check for updates"
+  "Could not check for updates": "Could not check for updates",
+  "Live": "Live",
+  "Paused": "Paused",
+  "Resume": "Resume",
+  "Starting…": "Starting…",
+  "Start recording": "Start recording",
+  "Device sound": "Device sound",
+  "Camera bubble": "Camera bubble",
+  "Floating buttons": "Floating buttons",
+  "You can leave PIXEL: the capture goes on in the background.": "You can leave PIXEL: the capture goes on in the background.",
+  "Allow PIXEL to show over other apps, then press the button again.": "Allow PIXEL to show over other apps, then press the button again."
 }

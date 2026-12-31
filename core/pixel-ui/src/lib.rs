@@ -11,6 +11,7 @@ pub mod jobs;
 mod launch;
 pub mod media;
 pub mod motion;
+pub mod phone;
 mod shell;
 pub mod testing;
 pub mod theme;

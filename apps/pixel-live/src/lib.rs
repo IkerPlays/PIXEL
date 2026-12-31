@@ -130,6 +130,9 @@ impl PixelApp for App {
     }
 
     fn panels(&self) -> Vec<PanelSpec> {
+        if pixel_ui::phone::capture_supported() {
+            return Vec::new();
+        }
         vec![
             PanelSpec {
                 id: "scenes",
@@ -163,6 +166,11 @@ impl PixelApp for App {
     }
 
     fn workspace(&mut self, ui: &mut egui::Ui, shell: &mut Shell) {
+        if pixel_ui::phone::capture_supported() {
+            let target = Some((&mut self.setup.server, &mut self.key));
+            let settings = self.setup.scenes.current_mut();
+            return pixel_recorder::phone::page(ui, shell, settings, target);
+        }
         self.monitor.ui(ui, shell);
     }
 

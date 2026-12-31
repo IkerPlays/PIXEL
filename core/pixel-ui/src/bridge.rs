@@ -44,6 +44,24 @@ pub(crate) fn opened() -> Vec<PathBuf> {
     text.lines().map(PathBuf::from).collect()
 }
 
+/// Hands the capture service a request.
+pub(crate) fn capture(text: &str) {
+    request("capture", text);
+}
+
+/// The last report of the capture service and how long ago it was written.
+pub(crate) fn capture_status() -> Option<(String, std::time::Duration)> {
+    let file = dir().join("capture-status");
+    let age = std::fs::metadata(&file).ok()?.modified().ok()?.elapsed();
+    let text = std::fs::read_to_string(file).ok()?;
+    Some((text, age.unwrap_or_default()))
+}
+
+/// Drops the report of an earlier capture.
+pub(crate) fn forget_capture() {
+    let _ = std::fs::remove_file(dir().join("capture-status"));
+}
+
 /// Copies a saved file to the public Downloads folder.
 pub(crate) fn publish(path: &Path) {
     request("publish", &path.to_string_lossy());

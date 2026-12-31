@@ -46,9 +46,20 @@ view=""
 if [[ $app == pixel-hub ]]; then
   view='<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><data android:scheme="content" android:mimeType="application/octet-stream" /><data android:mimeType="application/x-pixel-project" /></intent-filter>'
 fi
-sed "s/@ID@/$id/; s/@LABEL@/$label/; s/@LIB@/$lib/; s|@VIEW@|$view|" "$here/android/AndroidManifest.xml" > "$work/AndroidManifest.xml"
+# Only the applications that capture the screen ask for what that takes.
+permissions="" service=""
+if [[ $app == pixel-hub || $app == pixel-recorder || $app == pixel-live ]]; then
+  for permission in RECORD_AUDIO CAMERA SYSTEM_ALERT_WINDOW POST_NOTIFICATIONS FOREGROUND_SERVICE \
+    FOREGROUND_SERVICE_MEDIA_PROJECTION FOREGROUND_SERVICE_MICROPHONE FOREGROUND_SERVICE_CAMERA; do
+    permissions+="<uses-permission android:name=\"android.permission.$permission\" />"
+  done
+  permissions+='<uses-feature android:name="android.hardware.camera" android:required="false" />'
+  permissions+='<uses-feature android:name="android.hardware.microphone" android:required="false" />'
+  service='<service android:name="studio.iker.pixel.CaptureService" android:process=":capture" android:exported="false" android:foregroundServiceType="mediaProjection|microphone|camera" />'
+fi
+sed "s/@ID@/$id/; s/@LABEL@/$label/; s/@LIB@/$lib/; s|@VIEW@|$view|; s#@PERMISSIONS@#$permissions#; s#@SERVICE@#$service#" "$here/android/AndroidManifest.xml" > "$work/AndroidManifest.xml"
 
-javac -nowarn --release 11 -classpath "$platform" -d "$work/classes" "$here/android/PixelActivity.java"
+javac -nowarn --release 11 -classpath "$platform" -d "$work/classes" "$here"/android/*.java
 "$tools/d8" --lib "$platform" --min-api 26 --output "$work/apk" "$work"/classes/studio/iker/pixel/*.class
 
 # Grows with time so that newer builds are always accepted as updates.

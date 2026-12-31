@@ -2,6 +2,9 @@
 
 ## 0.4.0 (in development)
 
+- Android: Recorder and Live work. The screen is recorded to MP4 or streamed to an RTMP
+  or RTMPS server while you use other apps, with microphone and device sound, a
+  notification to pause and stop, floating buttons and a bubble with the front camera.
 - The same message no longer piles up: it shows once and stays a little longer.
 - Hub: long descriptions in the side column wrap instead of being cut off.
 - A failed update check says so in your language.

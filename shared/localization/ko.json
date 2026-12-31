@@ -637,5 +637,15 @@
   "Channels": "채널",
   "Devices": "장치",
   "No devices found": "장치를 찾을 수 없습니다",
-  "Could not check for updates": "업데이트를 확인할 수 없습니다"
+  "Could not check for updates": "업데이트를 확인할 수 없습니다",
+  "Live": "라이브",
+  "Paused": "일시 정지됨",
+  "Resume": "계속",
+  "Starting…": "시작하는 중…",
+  "Start recording": "녹화 시작",
+  "Device sound": "기기 소리",
+  "Camera bubble": "카메라 버블",
+  "Floating buttons": "플로팅 버튼",
+  "You can leave PIXEL: the capture goes on in the background.": "PIXEL을 나가도 캡처는 백그라운드에서 계속됩니다.",
+  "Allow PIXEL to show over other apps, then press the button again.": "PIXEL이 다른 앱 위에 표시되도록 허용한 다음 버튼을 다시 누르세요."
 }

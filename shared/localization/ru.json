@@ -637,5 +637,15 @@
   "Channels": "Каналы",
   "Devices": "Устройства",
   "No devices found": "Устройства не найдены",
-  "Could not check for updates": "Не удалось проверить обновления"
+  "Could not check for updates": "Не удалось проверить обновления",
+  "Live": "В эфире",
+  "Paused": "Пауза",
+  "Resume": "Продолжить",
+  "Starting…": "Запуск…",
+  "Start recording": "Начать запись",
+  "Device sound": "Звук устройства",
+  "Camera bubble": "Окошко камеры",
+  "Floating buttons": "Плавающие кнопки",
+  "You can leave PIXEL: the capture goes on in the background.": "Из PIXEL можно выйти: запись продолжится в фоне.",
+  "Allow PIXEL to show over other apps, then press the button again.": "Разрешите PIXEL показываться поверх других приложений и нажмите кнопку ещё раз."
 }
