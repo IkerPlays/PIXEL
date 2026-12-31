@@ -636,5 +636,6 @@
   "Dissolve with previous": "Fondu enchaîné avec le précédent",
   "Channels": "Canaux",
   "Devices": "Périphériques",
-  "No devices found": "Aucun périphérique trouvé"
+  "No devices found": "Aucun périphérique trouvé",
+  "Could not check for updates": "Impossible de rechercher des mises à jour"
 }

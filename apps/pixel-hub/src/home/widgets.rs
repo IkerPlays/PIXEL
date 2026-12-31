@@ -355,7 +355,15 @@ pub(crate) fn list_row(
 
 /// A row of the right column.
 pub(crate) fn info_row(ui: &mut egui::Ui, icon: Icon, title: &str, about: &str) -> egui::Response {
-    let (rect, response, hover) = clickable(ui, vec2(ui.available_width(), 50.0), title);
+    let room = ui.available_width() - 62.0;
+    let weak = ui.visuals().weak_text_color();
+    // Some languages need two lines for the description.
+    let mut job =
+        egui::text::LayoutJob::simple(about.into(), FontId::proportional(12.0), weak, room);
+    job.wrap.max_rows = 2;
+    let second = ui.painter().layout_job(job);
+    let height = (second.size().y + 35.0).max(50.0);
+    let (rect, response, hover) = clickable(ui, vec2(ui.available_width(), height), title);
     let ink = ui.visuals().text_color();
     ui.painter()
         .rect_filled(rect, 10.0, card_fill(ui).gamma_multiply(hover));
@@ -366,8 +374,6 @@ pub(crate) fn info_row(ui: &mut egui::Ui, icon: Icon, title: &str, about: &str) 
     let strong = FontId::new(14.0, theme::strong_family());
     let name = line(ui, title, strong, ink, width);
     ui.painter().galley(rect.min + vec2(54.0, 8.0), name, ink);
-    let weak = ui.visuals().weak_text_color();
-    let second = line(ui, about, FontId::proportional(12.0), weak, width);
     ui.painter()
         .galley(rect.min + vec2(54.0, 28.0), second, weak);
     response

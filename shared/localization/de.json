@@ -636,5 +636,6 @@
   "Dissolve with previous": "In das vorige überblenden",
   "Channels": "Kanäle",
   "Devices": "Geräte",
-  "No devices found": "Keine Geräte gefunden"
+  "No devices found": "Keine Geräte gefunden",
+  "Could not check for updates": "Suche nach Updates fehlgeschlagen"
 }

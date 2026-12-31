@@ -300,7 +300,9 @@ impl Shell {
                     ctx.request_repaint();
                 }
                 Some(Some(Ok(None))) if manual => self.info(self.t("PIXEL is up to date")),
-                Some(Some(Err(e))) if manual => self.error(e),
+                Some(Some(Err(e))) if manual => {
+                    self.error(format!("{}: {e}", self.t("Could not check for updates")));
+                }
                 _ => {}
             },
             Updater::Available(update) => {

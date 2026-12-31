@@ -3,6 +3,8 @@
 ## 0.4.0 (in development)
 
 - The same message no longer piles up: it shows once and stays a little longer.
+- Hub: long descriptions in the side column wrap instead of being cut off.
+- A failed update check says so in your language.
 
 ## 0.3.0 (2026-12-31)
 

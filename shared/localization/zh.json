@@ -636,5 +636,6 @@
   "Dissolve with previous": "与前一段叠化",
   "Channels": "通道",
   "Devices": "设备",
-  "No devices found": "未找到设备"
+  "No devices found": "未找到设备",
+  "Could not check for updates": "无法检查更新"
 }

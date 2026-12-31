@@ -636,5 +636,6 @@
   "Dissolve with previous": "Dissolvi con il precedente",
   "Channels": "Canali",
   "Devices": "Dispositivi",
-  "No devices found": "Nessun dispositivo trovato"
+  "No devices found": "Nessun dispositivo trovato",
+  "Could not check for updates": "Impossibile cercare aggiornamenti"
 }

@@ -636,5 +636,6 @@
   "Dissolve with previous": "前のクリップとディゾルブ",
   "Channels": "チャンネル",
   "Devices": "デバイス",
-  "No devices found": "デバイスが見つかりません"
+  "No devices found": "デバイスが見つかりません",
+  "Could not check for updates": "アップデートを確認できませんでした"
 }

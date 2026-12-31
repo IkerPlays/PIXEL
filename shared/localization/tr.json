@@ -636,5 +636,6 @@
   "Dissolve with previous": "Öncekiyle çapraz geçiş",
   "Channels": "Kanallar",
   "Devices": "Aygıtlar",
-  "No devices found": "Aygıt bulunamadı"
+  "No devices found": "Aygıt bulunamadı",
+  "Could not check for updates": "Güncellemeler denetlenemedi"
 }

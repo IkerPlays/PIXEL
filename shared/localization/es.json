@@ -636,5 +636,6 @@
   "Dissolve with previous": "Encadenar con el anterior",
   "Channels": "Canales",
   "Devices": "Dispositivos",
-  "No devices found": "No se han encontrado dispositivos"
+  "No devices found": "No se han encontrado dispositivos",
+  "Could not check for updates": "No se pudo buscar actualizaciones"
 }

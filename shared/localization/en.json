@@ -636,5 +636,6 @@
   "Dissolve with previous": "Dissolve with previous",
   "Channels": "Channels",
   "Devices": "Devices",
-  "No devices found": "No devices found"
+  "No devices found": "No devices found",
+  "Could not check for updates": "Could not check for updates"
 }

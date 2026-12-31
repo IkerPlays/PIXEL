@@ -636,5 +636,6 @@
   "Dissolve with previous": "Наплыв с предыдущим",
   "Channels": "Каналы",
   "Devices": "Устройства",
-  "No devices found": "Устройства не найдены"
+  "No devices found": "Устройства не найдены",
+  "Could not check for updates": "Не удалось проверить обновления"
 }

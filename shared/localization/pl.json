@@ -636,5 +636,6 @@
   "Dissolve with previous": "Przenikanie z poprzednim",
   "Channels": "Kanały",
   "Devices": "Urządzenia",
-  "No devices found": "Nie znaleziono urządzeń"
+  "No devices found": "Nie znaleziono urządzeń",
+  "Could not check for updates": "Nie udało się sprawdzić aktualizacji"
 }
