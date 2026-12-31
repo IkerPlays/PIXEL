@@ -1030,6 +1030,56 @@ impl<A: PixelApp> eframe::App for Host<A> {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        self.frame(ui);
+        inside_safe_area(ui, |ui| self.frame(ui));
+    }
+}
+
+/// egui gives the root interface the whole screen, system bars and notches included,
+/// so the application goes in what is left and only the background reaches the edges.
+fn inside_safe_area(ui: &mut egui::Ui, content: impl FnOnce(&mut egui::Ui)) {
+    let safe = ui.ctx().content_rect();
+    if safe == ui.ctx().viewport_rect() {
+        return content(ui);
+    }
+    let fill = ui.visuals().panel_fill;
+    ui.painter()
+        .rect_filled(ui.ctx().viewport_rect(), 0.0, fill);
+    ui.scope_builder(egui::UiBuilder::new().max_rect(safe), |ui| {
+        ui.shrink_clip_rect(safe);
+        content(ui);
+    });
+}
+
+#[cfg(test)]
+mod safe_area_tests {
+    #[test]
+    fn panels_stay_clear_of_the_system_bars() {
+        let ctx = egui::Context::default();
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
+        let input = egui::RawInput {
+            screen_rect: Some(screen),
+            safe_area_insets: Some(egui::SafeAreaInsets(egui::epaint::MarginF32 {
+                left: 0.0,
+                top: 30.0,
+                right: 0.0,
+                bottom: 50.0,
+            })),
+            ..Default::default()
+        };
+        let mut panels = None;
+        // A panel takes its size from the frame before, so the second one counts.
+        for _ in 0..2 {
+            let output = ctx.run_ui(input.clone(), |ui| {
+                super::inside_safe_area(ui, |ui| {
+                    let top = egui::Panel::top("top").show(ui, |ui| ui.label("title"));
+                    let bottom = egui::Panel::bottom("bottom").show(ui, |ui| ui.label("status"));
+                    panels = Some((top.response.rect, bottom.response.rect));
+                });
+            });
+            output.drop_without_applying_deltas();
+        }
+        let (top, bottom) = panels.unwrap();
+        assert_eq!(top.top(), 30.0);
+        assert_eq!(bottom.bottom(), 550.0);
     }
 }

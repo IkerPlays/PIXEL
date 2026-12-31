@@ -15,6 +15,8 @@ use std::time::Duration;
 pub const REPOSITORY: &str = "IkerPlays/PIXEL";
 pub const CHECKSUMS: &str = "SHA256SUMS";
 const MAX_DOWNLOAD: u64 = 1 << 30;
+/// The list of releases names every file of each one, so it runs to many megabytes.
+const MAX_ANSWER: u64 = 64 << 20;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Asset {
@@ -142,6 +144,8 @@ fn fetch_text(url: &str) -> Result<String> {
         .call()
         .map_err(net)?
         .body_mut()
+        .with_config()
+        .limit(MAX_ANSWER)
         .read_to_string()
         .map_err(net)
 }
@@ -281,6 +285,23 @@ mod tests {
         assert!(eligible(&v("0.1.0-dev.9"), &v("0.1.0"), false));
         assert!(!eligible(&v("0.1.0"), &v("0.2.0-dev.1"), false));
         assert!(!eligible(&v("0.2.0"), &v("0.1.0"), true));
+    }
+
+    #[test]
+    fn reads_long_release_lists() {
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", server.local_addr().unwrap());
+        // More than the 10 MB the HTTP library accepts by default.
+        let size = 20 << 20;
+        let answer = std::thread::spawn(move || {
+            let (mut stream, _) = server.accept().unwrap();
+            let _ = stream.read(&mut [0; 4096]).unwrap();
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {size}\r\n\r\n");
+            stream.write_all(head.as_bytes()).unwrap();
+            stream.write_all(&vec![b' '; size]).unwrap();
+        });
+        assert_eq!(fetch_text(&url).unwrap().len(), size);
+        answer.join().unwrap();
     }
 
     #[test]
